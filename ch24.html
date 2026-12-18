@@ -4,23 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>24-bob. PL/SQL arxitekturasi</title>
+<meta name="color-scheme" content="light dark">
+<script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ch24">
 <div class="layout">
 <nav class="toc" id="toc"></nav>
-<main>
-<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<main id="main">
 <section class="chapter">
 <div class="chapter-label">VI qism · 24-bob</div>
 <h2>PL/SQL arxitekturasi</h2>
 <p>PL/SQL'ni ichkaridan qanday ishlashini bilmasdan ham yozish mumkin. Ammo uning arxitekturasini tushunish yaxshiroq dasturlar yozishga yordam beradi: nega kod bog'liqliklar tufayli yaroqsiz bo'ladi, xotira qayerga ketadi, imtiyozlar qanday tekshiriladi, kodni versiyaga qarab qanday moslashtirish mumkin. Bu bob shu "ichki" mavzularni ko'rib chiqadi.</p>
 
-<h3>DIANA</h3>
-<p>PL/SQL kompilyatori manba kodni ikki bosqichda qayta ishlaydi. Avval kod tahlil qilinib, <b>DIANA</b> deb ataladigan oraliq ko'rinishga aylantiriladi (Descriptive Intermediate Attributed Notation for Ada — PL/SQL Ada tilidan kelib chiqqan). DIANA dasturning daraxt ko'rinishidagi to'liq tavsifi: barcha identifikatorlar, turlar va ularning bog'lanishlari. Keyin undan bajariladigan <b>m-kod</b> (machine code, bayt-kod) hosil qilinadi.</p>
+<h3 id="diana">DIANA</h3>
+<p>PL/SQL kompilyatori manba kodni ikki bosqichda qayta ishlaydi. Avval kod tahlil qilinib, <b>DIANA</b> deb ataladigan oraliq ko'rinishga aylantiriladi (kitobda: Distributed Intermediate Annotated Notation for Ada; boshqa manbalarda Descriptive Intermediate Attributed Notation for Ada — PL/SQL Ada tilidan kelib chiqqan). Dasturchi u bilan bevosita ishlamaydi. DIANA dasturning daraxt ko'rinishidagi to'liq tavsifi: barcha identifikatorlar, turlar va ularning bog'lanishlari. Keyin undan bajariladigan <b>m-kod</b> (machine code, bayt-kod) hosil qilinadi.</p>
 <p>DIANA nima uchun kerak: boshqa dasturlar sizning dasturingizni chaqirganda, kompilyator uning parametrlari va turlarini DIANA'dan oladi. Bu ma'lumot <code>USER_OBJECT_SIZE.PARSED_SIZE</code>da ko'rinadi. DIANA hajmi cheklangan. Juda katta paketlar (ayniqsa spetsifikatsiyalar) kompilyatsiyada <code>PLS-00123: program too large</code> xatosini berishi mumkin. Bu holda paketni kichikroq qismlarga bo'lish kerak.</p>
 
-<h3>Oracle PL/SQL kodini qanday bajaradi</h3>
+<h3 id="oracle-pl-sql-kodini-qanday-bajaradi">Oracle PL/SQL kodini qanday bajaradi</h3>
 <p>PL/SQL kodi baza serverida <b>PL/SQL dvigateli</b> (PL/SQL runtime engine, PVM — PL/SQL Virtual Machine) tomonidan bajariladi. Asosiy bosqichlar:</p>
 <ol>
 <li><b>Kompilyatsiya</b> (<code>CREATE OR REPLACE</code>): manba → tahlil → DIANA → m-kod. Manba, DIANA, m-kod va bog'liqlik ma'lumotlari ma'lumotlar lug'atida saqlanadi.</li>
@@ -29,18 +30,22 @@
 </ol>
 <p>Anonim bloklar har safar kompilyatsiya qilinadi (lekin SQL kabi kutubxona keshida qayta ishlatilishi mumkin). Saqlangan dasturlar esa bir marta kompilyatsiya qilinadi. Bu ularning afzalliklaridan biri.</p>
 
-<h4>Misol</h4>
-<p>Kitob oddiy misolni qadamma-qadam ko'rib chiqadi. Mijoz (masalan, SQL*Plus) anonim blokni yuboradi, u esa saqlangan protsedurani chaqiradi:</p>
-<ul>
-<li>Server anonim blokni oladi, kompilyatsiya qiladi (yoki keshdan topadi) va bajara boshlaydi.</li>
-<li>Protsedura chaqiruviga yetganda Oracle uning m-kodi keshda bor-yo'qligini tekshiradi. Bo'lmasa, lug'atdan yuklaydi. Shuningdek, chaqiruvchi foydalanuvchining protseduraga <code>EXECUTE</code> huquqi borligi tekshiriladi.</li>
-<li>Protsedura yaroqsiz (<code>INVALID</code>) bo'lsa, Oracle uni avtomatik qayta kompilyatsiya qilishga urinadi.</li>
-<li>Protsedura ichidagi SQL operatorlari kursorlar orqali SQL dvigateliga uzatiladi. Kursorlar ham keshlanadi (pastda).</li>
-<li>Natija mijozga qaytariladi.</li>
-</ul>
-<p>Kitob shuningdek bog'liq obyekt o'zgarganda nima bo'lishini ko'rsatadi: masalan, protsedura ishlatadigan jadval o'zgarsa, protsedura yaroqsiz bo'ladi va keyingi chaqiruvda qayta kompilyatsiya qilinadi (20-bob).</p>
+<h4 id="misol">Misol</h4>
+<p>Kitob eng oddiy blokdan boshlaydi: <code>BEGIN NULL; END;</code>. Hatto u ham bir necha bosqichdan o'tadi:</p>
+<ol>
+<li>SQL*Plus blokni (oxirgi <code>/</code> belgisisiz) serverga yuboradi.</li>
+<li>PL/SQL kompilyatori uni tahlil qiladi va bayt-kod yaratadi. Natija umumiy xotirada keshlanadi.</li>
+<li>PL/SQL virtual mashinasi (PVM) bayt-kodni bajaradi va mijozga muvaffaqiyat yoki xato holatini qaytaradi.</li>
+</ol>
+<p>Keyingi misolda blok ichida SQL bor. Endi PL/SQL kompilyatori SQL qismini <b>SQL kompilyatoriga</b> uzatadi, bajarishda esa PVM uni SQL dvigateliga beradi. Statik SQL yo'l-yo'lakay qayta yoziladi: <code>INTO</code> bandi va izohlar olib tashlanadi, PL/SQL o'zgaruvchilari bog'lanuvchi o'zgaruvchilarga (<code>:B1</code>) aylanadi, identifikatorlar katta harfga o'tadi.</p>
+<pre><code><span class="com">-- Siz yozgan kod</span>
+<span class="kw">SELECT</span> nomi <span class="kw">INTO</span> l_nomi <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> id = l_id;   <span class="com">-- izoh</span>
+<span class="com">-- SQL dvigateli taxminan shuni ko'radi</span>
+<span class="kw">SELECT</span> NOMI <span class="kw">FROM</span> KITOBLAR <span class="kw">WHERE</span> ID = :B1</code></pre>
+<p>Ikki kompilyator alohida bo'lgani uchun ba'zi SQL funksiyalari PL/SQL ifodalarida ishlamaydi. Masalan, <code>l_x := NVL2(a, b, c)</code> <code>PLS-00201</code> xatosini beradi, <code>SELECT NVL2(...)</code> ichida esa ishlaydi. PL/SQL'dan Java metodlari va tashqi (masalan, C) protseduralar ham chaqirilishi mumkin: ularni PVM emas, o'z muhitlari bajaradi (27–28-boblar).</p>
+<p>Saqlangan dastur chaqirilganda esa qo'shimcha tekshiruvlar bo'ladi: m-kod keshda bormi, foydalanuvchida <code>EXECUTE</code> huquqi bormi, dastur yaroqlimi. Yaroqsiz bo'lsa, Oracle uni avtomatik qayta kompilyatsiya qilishga urinadi (20-bob).</p>
 
-<h4>Kompilyator chegaralari</h4>
+<h4 id="kompilyator-chegaralari">Kompilyator chegaralari</h4>
 <p>Katta dasturlar <code>PLS-00123: program too large</code> xatosini berishi mumkin. Bu kompilyator tahlil daraxtidagi <b>tugunlar</b> (nodes) soni chegarasiga yetganini bildiradi. Tugunlarni qatorlar yoki so'zlar soni bilan aniq bog'lab bo'lmaydi. Oracle "odatiy" kodda bir qatorga taxminan to'rtta tugun to'g'ri keladi deb hisoblaydi va shunga ko'ra taxminiy chegaralarni beradi:</p>
 <table>
 <tr><th>Dastur turi</th><th>Taxminiy yuqori chegara</th></tr>
@@ -61,25 +66,40 @@
 </table>
 <p>Ularning ko'pchiligi amalda muammo tug'dirmaydi. To'liq ro'yxat "PL/SQL Language Reference" qo'llanmasida. <code>PLS-00123</code> bo'lsa, odatiy yechim — dasturni bir nechta kichikroq dasturlarga bo'lish yoki qayta loyihalash (masalan, 10 000 ta parametr o'rniga vaqtinchalik jadval ishlatish). Bu dizayn uchun ham foydali.</p>
 
-<h3>PL/SQL'ning standart paketlari</h3>
-<p>PL/SQL'ning "o'rnatilgan" deb hisoblanadigan ko'p imkoniyatlari aslida oddiy paketlarda amalga oshirilgan. Eng muhimi — <b><code>STANDARD</code></b> paketi (<code>SYS</code> sxemasida). U PL/SQL'ning asosiy muhitini belgilaydi:</p>
+<h3 id="pl-sqlning-standart-paketlari">PL/SQL'ning standart paketlari</h3>
+<p>PL/SQL'ning "o'rnatilgan" deb hisoblanadigan ko'p imkoniyatlari aslida oddiy paketlarda amalga oshirilgan. Ikkita standart paket bor: <code>STANDARD</code> va <code>DBMS_STANDARD</code>. Ular paket nomisiz ishlatiladi, bu g'oya Ada tilidan olingan. Eng muhimi — <b><code>STANDARD</code></b> paketi (<code>SYS</code> sxemasida). U PL/SQL'ning asosiy muhitini belgilaydi:</p>
 <ul>
 <li>asosiy ma'lumot turlari va subtiplar (<code>NUMBER</code>, <code>VARCHAR2</code>, <code>POSITIVE</code>, <code>NATURAL</code>...);</li>
 <li>o'rnatilgan funksiyalar (<code>UPPER</code>, <code>SUBSTR</code>, <code>TO_CHAR</code>, <code>NVL</code>...) — ularning ko'pi SQL funksiyalarini chaqiruvchi o'ramlar;</li>
 <li>oldindan belgilangan istisnolar (<code>NO_DATA_FOUND</code>, <code>TOO_MANY_ROWS</code>, <code>ZERO_DIVIDE</code>...);</li>
 <li>operatorlar.</li>
 </ul>
-<p>Shuning uchun <code>UPPER('x')</code>ni aslida <code>STANDARD.UPPER('x')</code> deb ham yozish mumkin. PL/SQL nomlarni hal qilishda <code>STANDARD</code>ni oxirgi bo'lib qidiradi. Shu sababli o'z dasturingizni <code>TO_CHAR</code> deb nomlasangiz, u o'rnatilgan funksiyani "yashiradi" (20-bobdagi <code>PLW-05004</code> ogohlantirishi). <code>DBMS_STANDARD</code> paketi ham bor: unda <code>RAISE_APPLICATION_ERROR</code>, trigger predikatlari (<code>INSERTING</code>...) va boshqalar. Kitob <code>STANDARD</code> manba kodini (<code>stdspec.sql</code>) o'qib ko'rishni tavsiya qiladi: u PL/SQL qanday qurilganini ko'rsatadi.</p>
+<p>Shuning uchun <code>UPPER('x')</code>ni aslida <code>STANDARD.UPPER('x')</code> deb ham yozish mumkin. PL/SQL nomlarni hal qilishda <code>STANDARD</code>ni oxirgi bo'lib qidiradi. Shu sababli o'z dasturingizni <code>TO_CHAR</code> deb nomlasangiz, u o'rnatilgan funksiyani "yashiradi" (20-bobdagi <code>PLW-05004</code> ogohlantirishi). <code>DBMS_STANDARD</code> paketi ham bor: unda <code>RAISE_APPLICATION_ERROR</code>, <code>COMMIT</code>, <code>ROLLBACK</code>, trigger predikatlari (<code>INSERTING</code>...) va boshqalar. Kitob <code>STANDARD</code> manba kodini (<code>stdspec.sql</code>) o'qib ko'rishni tavsiya qiladi: u PL/SQL qanday qurilganini ko'rsatadi.</p>
+<p>Oldindan belgilangan istisnolarni ham xuddi shunday yashirib qo'yish mumkin:</p>
+<pre><code><span class="kw">DECLARE</span>
+   no_data_found   <span class="kw">EXCEPTION</span>;          <span class="com">-- STANDARD'dagi nomni yashiradi</span>
+   l_kitob         kitoblar%<span class="kw">ROWTYPE</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">SELECT</span> * <span class="kw">INTO</span> l_kitob <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> id = -1;
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> no_data_found <span class="kw">THEN</span>             <span class="com">-- mahalliy istisno: bu yerga tushmaydi</span>
+      DBMS_OUTPUT.PUT_LINE(<span class="str">'Mahalliy'</span>);
+   <span class="kw">WHEN</span> STANDARD.NO_DATA_FOUND <span class="kw">THEN</span>    <span class="com">-- haqiqiysi shu yerda ushlanadi</span>
+      DBMS_OUTPUT.PUT_LINE(<span class="str">'Kitob topilmadi'</span>);
+<span class="kw">END</span>;</code></pre>
+<p>Kitob manba fayllari haqida yana ikki narsani eslatadi: tana fayli (<code>stdbody.sql</code>) ham ochiq, uni o'qish mumkin. <code>DECODE</code> kabi ba'zi funksiyalar <code>STANDARD</code>da e'lon qilingan, lekin faqat SQL ichida ishlaydi. Bu paketlarni hech qachon o'zgartirmang.</p>
 <p>Bundan tashqari, Oracle yuzlab boshqa o'rnatilgan paketlarni taqdim etadi (<code>DBMS_*</code>, <code>UTL_*</code>). Ularning ro'yxati va hujjatlari "PL/SQL Packages and Types Reference" qo'llanmasida.</p>
 
-<h3>Bajarish huquqi modellari</h3>
+<h3 id="bajarish-huquqi-modellari">Bajarish huquqi modellari</h3>
 <p>Saqlangan dastur bajarilganda Oracle undagi SQL operatorlari uchun <b>kimning imtiyozlari</b> tekshirilishini va <b>qaysi sxemadagi</b> obyektlarga murojaat qilinishini aniqlashi kerak. Ikki model mavjud: <b>egasining huquqlari</b> (definer rights) va <b>chaqiruvchining huquqlari</b> (invoker rights).</p>
 
-<h4>Egasining huquqlari modeli</h4>
+<h4 id="egasining-huquqlari-modeli">Egasining huquqlari modeli</h4>
 <p>Standart model (<code>AUTHID DEFINER</code>). Dastur <b>egasining</b> imtiyozlari bilan bajariladi, nomlar esa egasining sxemasida hal qilinadi:</p>
 <ul>
 <li>foydalanuvchiga faqat dasturni bajarish huquqi (<code>EXECUTE</code>) kerak. Jadvallarga to'g'ridan-to'g'ri huquq kerak emas;</li>
 <li>bu ma'lumotlarga kirishni boshqarishning kuchli usuli: foydalanuvchilar jadvallarni faqat siz yozgan dasturlar orqali, siz belgilagan qoidalar bilan o'zgartiradi (18-bobdagi jadval API);</li>
+<li>dastur doim <b>to'g'ri jadval</b> bilan ishlaydi: kim chaqirmasin, nomlar egasining sxemasida hal qilinadi;</li>
+<li>unumdorlik yaxshiroq: SQL imtiyozlari kompilyatsiyada tekshiriladi, har bir bajarishda emas;</li>
 <li>dasturda ishlatilgan imtiyozlar egaga <b>to'g'ridan-to'g'ri</b> berilgan bo'lishi kerak, <b>rol orqali emas</b>. Saqlangan dasturlarni kompilyatsiya va bajarishda rollar hisobga olinmaydi. Bu ko'pincha "SQL*Plus'da so'rov ishlayapti, protsedurada esa <code>ORA-00942: table or view does not exist</code>" holatiga olib keladi.</li>
 </ul>
 <pre><code><span class="com">-- KUTUBXONA sxemasi</span>
@@ -94,10 +114,11 @@
 <ul>
 <li><b>Umumiy kod va ko'p sxemalar.</b> Agar bir xil tuzilmali jadvallar har xil sxemalarda bo'lsa (masalan, har bir filial o'z sxemasida), egasining huquqlari bilan ishlaydigan dastur faqat o'z egasi sxemasidagi jadvallar bilan ishlaydi. Har bir sxemaga kodni nusxalash kerak bo'ladi.</li>
 <li><b>Dinamik SQL va xavfsizlik.</b> Egasining huquqlari bilan bajariladigan dinamik SQL egasining barcha imtiyozlariga ega. Agar SQL inyeksiyasiga zaif bo'lsa (16-bob), hujumchi egasining huquqlari bilan istalgan narsani bajarishi mumkin.</li>
+<li><b>Kutilmagan natija.</b> Kitobdagi misol: DDL bajaruvchi umumiy <code>execDDL</code> protsedurasini boshqa foydalanuvchi chaqirsa, jadval uning sxemasida emas, protsedura <b>egasining</b> sxemasida yaratiladi. Bu bir vaqtda ham xato, ham imtiyozlarni oshirish yo'li. Bunday utilitalar <code>AUTHID CURRENT_USER</code> bilan yozilishi kerak.</li>
 <li><b>Rollar ishlamaydi</b> — imtiyozlarni to'g'ridan-to'g'ri berish kerak.</li>
 </ul>
 
-<h4>Chaqiruvchining huquqlari modeli</h4>
+<h4 id="chaqiruvchining-huquqlari-modeli">Chaqiruvchining huquqlari modeli</h4>
 <p>8i'da qo'shilgan <code>AUTHID CURRENT_USER</code>. Dastur uni <b>chaqirgan foydalanuvchining</b> imtiyozlari bilan bajariladi. SQL operatorlaridagi nomlar ham chaqiruvchining sxemasida hal qilinadi:</p>
 <pre><code><span class="kw">CREATE OR REPLACE PROCEDURE</span> jadval_hisobot (p_jadval <span class="kw">IN VARCHAR2</span>)
    <span class="kw">AUTHID CURRENT_USER</span>
@@ -111,45 +132,50 @@
 /</code></pre>
 <p>Qoidalar va xususiyatlar:</p>
 <ul>
-<li>chaqiruvchining <b>rollari</b> hisobga olinadi (bajarilish paytida);</li>
-<li>faqat SQL operatorlaridagi (va dinamik SQL'dagi) nomlar chaqiruvchi sxemasida hal qilinadi. PL/SQL nomlari (boshqa dasturlar chaqiruvlari, turlar) esa <b>kompilyatsiya</b> paytida egasining sxemasida hal qilinadi;</li>
+<li>chaqiruvchining <b>rollari</b> hisobga olinadi (bajarilish paytida), lekin faqat dastur definer rights dasturdan chaqirilmagan bo'lsa;</li>
+<li>imtiyozlar bajarilish paytida tekshiriladi, bu unumdorlikka biroz ta'sir qiladi. Foydalanuvchilarga jadvallarga o'z imtiyozlari ham kerak;</li>
+<li>faqat SQL operatorlaridagi (va dinamik SQL'dagi) nomlar chaqiruvchi sxemasida hal qilinadi. PL/SQL nomlari (boshqa dasturlar chaqiruvlari, turlar) esa <b>kompilyatsiya</b> paytida egasining sxemasida hal qilinadi. Dastur chaqiruvini ham chaqiruvchi sxemasida hal qilish uchun uni dinamik blokka o'rang: <code>EXECUTE IMMEDIATE 'BEGIN tekshir; END;'</code>;</li>
 <li>kompilyatsiya uchun egasi sxemasida tegishli obyektlar (yoki ularning shablonlari) mavjud bo'lishi kerak. Ular kod to'g'ri kompilyatsiya bo'lishi uchun kerak, bajarilishda esa chaqiruvchining obyektlari ishlatiladi;</li>
 <li><code>AUTHID</code> faqat dasturning yuqori darajasida (protsedura, funksiya, paket spetsifikatsiyasi, obyekt turi) yoziladi. Paketning alohida dasturlariga berib bo'lmaydi;</li>
 <li>umumiy utilitalar, ko'p sxemali (multi-tenant) ilovalar va ma'lumotlar lug'ati bilan ishlovchi vositalar uchun ideal.</li>
 </ul>
 
-<h4>Huquq modellarini birlashtirish</h4>
+<h4 id="huquq-modellarini-birlashtirish">Huquq modellarini birlashtirish</h4>
 <p>Ikki model bir ilovada birga ishlatilishi mumkin. Muhim qoida: chaqiruv zanjirida egasining huquqlari bilan ishlovchi dastur <b>"huquq kontekstini" o'zgartiradi</b>. Agar invoker rights dastur definer rights dasturni chaqirsa, ichki dastur o'z egasining huquqlari bilan ishlaydi. Agar definer rights dastur invoker rights dasturni chaqirsa, ichki dastur uchun "chaqiruvchi" — tashqi dasturning <b>egasi</b>, haqiqiy foydalanuvchi emas.</p>
-<p>Kitob tavsiya qiladigan keng tarqalgan arxitektura: umumiy, sxemadan mustaqil mantiq invoker rights paketlarida, ma'lumotlarga xavfsiz kirish esa har bir sxemadagi definer rights API'larida.</p>
+<p>Ya'ni egasining huquqlari ustun turadi. Hech bir modelni ko'r-ko'rona qoida qilib olmang. Kitob bob oxirida definer rights'ni asosiy tanlov sifatida tavsiya qiladi: u tezroq va imtiyozlarni boshqarishni soddalashtiradi. Invoker rights esa muayyan vazifalar uchun, masalan, dinamik SQL bilan obyekt yaratuvchi yoki o'chiruvchi utilitalar uchun.</p>
 
-<h4>PL/SQL dastur birliklariga rol berish (Oracle Database 12c)</h4>
+<h4 id="pl-sql-dastur-birliklariga-rol-berish-oracle-database-12c">PL/SQL dastur birliklariga rol berish (Oracle Database 12c)</h4>
 <p>12c'da rollarni bevosita <b>dasturlarga</b> berish mumkin. Bu "kodga asoslangan kirish nazorati" (code-based access control, CBAC) deb ataladi. Rol dasturga berilganda, dastur bajarilayotganda ushbu rolning imtiyozlari faollashadi.</p>
 <p>Bu asosan invoker rights dasturlar uchun foydali. Masalan, invoker rights dastur lug'at ko'rinishini o'qishi kerak, lekin barcha chaqiruvchilarga bu huquqni berishni xohlamaysiz:</p>
 <pre><code><span class="kw">CREATE ROLE</span> hisobot_roli;
 <span class="kw">GRANT SELECT ON</span> kutubxona.ijara <span class="kw">TO</span> hisobot_roli;
 <span class="kw">GRANT</span> hisobot_roli <span class="kw">TO PROCEDURE</span> kutubxona.ijara_hisoboti;   <span class="com">-- 12c</span></code></pre>
 <p>Endi <code>ijara_hisoboti</code> (invoker rights) har qanday chaqiruvchi uchun <code>ijara</code>ni o'qiy oladi, lekin chaqiruvchilarning o'zlari jadvalga to'g'ridan-to'g'ri kira olmaydi. Definer rights dasturlarda ham rollar shu tarzda ishlatilishi mumkin: masalan, dinamik SQL uchun, chunki unga rolsiz to'g'ridan-to'g'ri imtiyoz kerak edi. Rolni dasturga berish uchun dastur egasi o'sha rolga <code>WITH ADMIN OPTION</code> bilan ega bo'lishi (yoki rolni o'zi yaratgan bo'lishi) kerak. Dastur qayta kompilyatsiya qilinsa ham rol saqlanadi, lekin dastur o'chirib qayta yaratilsa, yo'qoladi.</p>
+<p>Muhim cheklov: dasturga berilgan rol <b>kompilyatsiyaga ta'sir qilmaydi</b>, faqat bajarilish paytidagi SQL tekshiruvlarida ishlaydi. Statik SQL'li definer rights dastur kompilyatsiya bo'lishi uchun egaga hali ham to'g'ridan-to'g'ri imtiyoz kerak.</p>
 
-<h4>"Meni kim chaqirdi?" funksiyalari (Oracle Database 12c)</h4>
-<p>12c <code>USERENV</code> kontekstiga yangi atributlar qo'shdi, ular joriy huquq kontekstini aniqlashga yordam beradi:</p>
+<h4 id="meni-kim-chaqirdi-funksiyalari-oracle-database-12c">"Meni kim chaqirdi?" funksiyalari (Oracle Database 12c)</h4>
+<p>12c ikkita yangi funksiya qo'shdi. Ular joriy operator yoki ko'rinishni kim chaqirganini aytadi:</p>
 <table>
-<tr><th>Atribut</th><th>Qaytaradi</th></tr>
-<tr><td><code>SESSION_USER</code></td><td>sessiyani ochgan foydalanuvchi (o'zgarmaydi)</td></tr>
-<tr><td><code>CURRENT_USER</code></td><td>joriy huquqlari faol bo'lgan foydalanuvchi (definer rights dasturda — egasi)</td></tr>
-<tr><td><code>CURRENT_SCHEMA</code></td><td>nomlar hal qilinadigan joriy sxema</td></tr>
-<tr><td><code>ORIGIN_CON_ID</code> va boshqalar</td><td>(12c) multitenant uchun</td></tr>
+<tr><th>Funksiya</th><th>Qaytaradi</th></tr>
+<tr><td><code>ORA_INVOKING_USER</code></td><td>chaqiruvchi foydalanuvchining nomi. Real Application Security foydalanuvchisi bo'lsa, <code>XS$NULL</code></td></tr>
+<tr><td><code>ORA_INVOKING_USERID</code></td><td>chaqiruvchining identifikator raqami</td></tr>
 </table>
-<p>12c'da shuningdek <code>UTL_CALL_STACK</code> (20-bob) chaqiruvchi dastur va uning egasini aniqlash imkonini beradi.</p>
+<p>Bu SQL funksiyalari: ularni PL/SQL ifodasida bevosita chaqirib bo'lmaydi, faqat SQL ichida:</p>
+<pre><code><span class="kw">SELECT</span> ORA_INVOKING_USER, ORA_INVOKING_USERID
+  <span class="kw">INTO</span> l_nomi, l_id
+  <span class="kw">FROM</span> dual;</code></pre>
+<p>Kitobdan tashqari: shunga yaqin ma'lumotni <code>SYS_CONTEXT('USERENV', ...)</code>ning <code>SESSION_USER</code> (sessiyani ochgan foydalanuvchi) va <code>CURRENT_USER</code> (huquqlari faol foydalanuvchi) atributlari ham beradi. Chaqiruvlar zanjiri uchun esa <code>UTL_CALL_STACK</code> (20-bob) bor.</p>
 
-<h4>Ko'rinishlar uchun BEQUEATH CURRENT_USER (Oracle Database 12c)</h4>
-<p>12c'gacha ko'rinish (view) doim <b>egasining</b> huquqlari bilan ishlardi. Ko'rinish ichida chaqirilgan invoker rights funksiya ham chaqiruvchi sifatida ko'rinish egasini "ko'rardi", haqiqiy foydalanuvchini emas. 12c'da <code>BEQUEATH CURRENT_USER</code> bandi ko'rinishni chaqiruvchining huquqlari bilan ishlaydigan qiladi:</p>
+<h4 id="korinishlar-uchun-bequeath-current-user-oracle-database-12c">Ko'rinishlar uchun BEQUEATH CURRENT_USER (Oracle Database 12c)</h4>
+<p>12c'gacha ko'rinish (view) ichida chaqirilgan invoker rights funksiya ham chaqiruvchi sifatida ko'rinish egasini "ko'rardi", haqiqiy foydalanuvchini emas. 12c'da <code>BEQUEATH CURRENT_USER</code> bandi shu holatni o'zgartiradi:</p>
 <pre><code><span class="kw">CREATE OR REPLACE VIEW</span> mening_ijaralarim
    <span class="kw">BEQUEATH CURRENT_USER</span>
 <span class="kw">AS</span>
    <span class="kw">SELECT</span> * <span class="kw">FROM</span> ijara <span class="kw">WHERE</span> oquvchi_login = <span class="kw">SYS_CONTEXT</span>(<span class="str">'USERENV'</span>, <span class="str">'CURRENT_USER'</span>);</code></pre>
 <p>Ko'rinishdagi invoker rights funksiyalar endi haqiqiy chaqiruvchi huquqlari bilan ishlaydi. <code>BEQUEATH DEFINER</code> esa standart xatti-harakat.</p>
+<div class="box warn"><b class="t">Noto'g'ri tushunmang</b>Ko'rinishning o'zi invoker rights obyektga aylanmaydi. Uning ichidagi jadval nomlari va ularga imtiyozlar avvalgidek ko'rinish <b>egasi</b> bo'yicha hal qilinadi. Faqat ko'rinish chaqiradigan funksiyalar (shu jumladan <code>SYS_CONTEXT</code> va <code>USERENV</code> natijalari) haqiqiy chaqiruvchiga mos bo'ladi.</div>
 
-<h4>Chaqiruvchining huquqlarini cheklash (Oracle Database 12c)</h4>
+<h4 id="chaqiruvchining-huquqlarini-cheklash-oracle-database-12c">Chaqiruvchining huquqlarini cheklash (Oracle Database 12c)</h4>
 <p>Invoker rights'ning yashirin xavfi bor. Agar <b>yuqori huquqli</b> foydalanuvchi (masalan, DBA) boshqa birovning invoker rights dasturini chaqirsa, dastur DBA huquqlari bilan bajariladi. Agar dastur egasi zararli kod yozgan bo'lsa (masalan, o'ziga <code>GRANT DBA</code> qilish), u DBA nomidan bajariladi. Bu "huquqlarni oshirish" hujumi.</p>
 <p>12c buni <code>INHERIT PRIVILEGES</code> imtiyozi bilan nazorat qiladi. Invoker rights dastur chaqiruvchining huquqlaridan foydalanishi uchun chaqiruvchi dastur egasiga bu imtiyozni bergan bo'lishi kerak:</p>
 <pre><code><span class="com">-- Standart bo'yicha har bir foydalanuvchi uchun PUBLIC'ga berilgan (moslik uchun)</span>
@@ -158,9 +184,10 @@
 
 <span class="com">-- Faqat ishonchli sxema egasiga berish</span>
 <span class="kw">GRANT INHERIT PRIVILEGES ON USER</span> admin_user <span class="kw">TO</span> utils_owner;</code></pre>
+<p>E'tibor bering: standart holatda imtiyoz <code>PUBLIC</code>ga berilgan, shuning uchun <code>REVOKE</code> qilinmaguncha himoya amalda ishlamaydi. Keng qamrovli <code>INHERIT ANY PRIVILEGES</code> tizim imtiyozi ham bor. U egaga istalgan chaqiruvchining huquqlaridan foydalanish imkonini beradi, shuning uchun uni juda ehtiyot bo'lib bering.</p>
 <p>Endi <code>admin_user</code> ishonchsiz sxemadagi invoker rights dasturni chaqirsa, <code>ORA-06598: insufficient INHERIT PRIVILEGES privilege</code> xatosi chiqadi va dastur bajarilmaydi.</p>
 
-<h3>Shartli kompilyatsiya</h3>
+<h3 id="shartli-kompilyatsiya">Shartli kompilyatsiya</h3>
 <p>10g R2'da qo'shilgan <b>shartli kompilyatsiya</b> kompilyatorga kodning qaysi qismlarini kompilyatsiya qilishni shartlar asosida tanlash imkonini beradi. Bu C tilidagi <code>#ifdef</code>ga o'xshaydi. Kodning tanlanmagan qismlari kompilyatsiya qilinmaydi va bajariladigan kodga kirmaydi.</p>
 <p>Uch turdagi <b>direktivalar</b> mavjud (ular <code>$</code> belgisi bilan boshlanadi):</p>
 <ul>
@@ -169,7 +196,7 @@
 <li><b>Xato direktivasi</b> — <code>$ERROR ... $END</code>: kompilyatsiyani xato bilan to'xtatadi.</li>
 </ul>
 
-<h4>Shartli kompilyatsiya misollari</h4>
+<h4 id="shartli-kompilyatsiya-misollari">Shartli kompilyatsiya misollari</h4>
 <p><b>Versiyaga qarab kod.</b> Bitta manba kodni turli Oracle versiyalarida ishlatish, yangi versiyalarda yangi imkoniyatlardan foydalanish:</p>
 <pre><code><span class="kw">CREATE OR REPLACE FUNCTION</span> kategoriya_nomi (p_id <span class="kw">IN NUMBER</span>)
    <span class="kw">RETURN VARCHAR2</span>
@@ -179,24 +206,25 @@
       <span class="kw">RESULT_CACHE</span>
    $<span class="kw">END</span>
 <span class="kw">IS</span> ...</code></pre>
-<p><b>Disk raskadrovka va kuzatish kodi.</b> Ishlab chiqish muhitida qo'shimcha tekshiruvlar va kuzatish kodi ishlaydi, ishlab chiqarishda esa u umuman kompilyatsiya qilinmaydi, shuning uchun hech qanday xarajat yo'q:</p>
+<p><b>Debug va kuzatish kodi.</b> Ishlab chiqish muhitida qo'shimcha tekshiruvlar va kuzatish kodi ishlaydi, ishlab chiqarishda esa u umuman kompilyatsiya qilinmaydi, shuning uchun hech qanday xarajat yo'q:</p>
 <pre><code>$<span class="kw">IF</span> $$debug_rejim $<span class="kw">THEN</span>
    DBMS_OUTPUT.PUT_LINE(<span class="str">'l_soni = '</span> || l_soni);
 $<span class="kw">END</span></code></pre>
 <p><b>Yopiq dasturlarni sinash.</b> Paket tanasidagi yopiq dasturlarni sinov uchun vaqtincha ochiq qilish (spetsifikatsiyada shartli e'lon qilish).</p>
+<p><b>Litsenziyalangan qismlar.</b> Mijoz sotib olgan komponentlargina kompilyatsiya qilinadi, qolganlari kodga umuman kirmaydi.</p>
 
-<h4>So'rov direktivasi</h4>
+<h4 id="sorov-direktivasi">So'rov direktivasi</h4>
 <p><code>$$nom</code> kompilyatsiya paytida qiymatga almashtiriladi. Manbalar:</p>
 <ul>
 <li><b>Kompilyator sozlamalari:</b> <code>$$PLSQL_OPTIMIZE_LEVEL</code>, <code>$$PLSQL_CODE_TYPE</code>, <code>$$PLSQL_DEBUG</code>, <code>$$PLSQL_WARNINGS</code>, <code>$$NLS_LENGTH_SEMANTICS</code>;</li>
-<li><b>Joylashuv ma'lumoti:</b> <code>$$PLSQL_UNIT</code> (joriy dastur birligi nomi; anonim blokda <code>NULL</code>), <code>$$PLSQL_LINE</code> (joriy qator raqami), 12c'dan <code>$$PLSQL_UNIT_OWNER</code> va <code>$$PLSQL_UNIT_TYPE</code>. Ular xatolarni jurnalga yozishda juda qulay: <code>jurnal.yoz($$PLSQL_UNIT, $$PLSQL_LINE, ...)</code>;</li>
+<li><b>Joylashuv ma'lumoti:</b> <code>$$PLSQL_UNIT</code> (joriy dastur birligi nomi; paketda ichki dastur emas, <b>paketning</b> nomi; anonim blokda <code>NULL</code>), <code>$$PLSQL_LINE</code> (joriy qator raqami), 12c'dan <code>$$PLSQL_UNIT_OWNER</code> va <code>$$PLSQL_UNIT_TYPE</code>. Ular xatolarni jurnalga yozishda juda qulay: <code>jurnal.yoz($$PLSQL_UNIT, $$PLSQL_LINE, ...)</code>;</li>
 <li><b>O'z bayroqlaringiz</b> — <code>PLSQL_CCFLAGS</code> parametri orqali:</li>
 </ul>
-<pre><code><span class="kw">ALTER SESSION SET</span> plsql_ccflags = <span class="str">'debug_rejim:TRUE, mijoz:''TOSHKENT'''</span>;
+<pre><code><span class="kw">ALTER SESSION SET</span> plsql_ccflags = <span class="str">'debug_rejim:TRUE, kuzatish_darajasi:3'</span>;
 <span class="kw">ALTER PACKAGE</span> kitob_api <span class="kw">COMPILE</span> plsql_ccflags = <span class="str">'debug_rejim:FALSE'</span> <span class="kw">REUSE SETTINGS</span>;</code></pre>
-<p>Bayroq qiymatlari <code>BOOLEAN</code>, <code>PLS_INTEGER</code> yoki <code>NULL</code> bo'lishi mumkin (satrlar emas). Aniqlanmagan bayroq <code>NULL</code> qiymatini oladi va <code>PLW-06003</code> ogohlantirishini beradi. <b><code>DBMS_DB_VERSION</code></b> paketi versiya konstantalarini beradi: <code>VERSION</code>, <code>RELEASE</code>, <code>VER_LE_10_2</code>, <code>VER_LE_11</code>, <code>VER_LE_12_1</code> va boshqalar.</p>
+<p>Bayroq qiymatlari <code>BOOLEAN</code>, <code>PLS_INTEGER</code> yoki <code>NULL</code> bo'lishi mumkin (satrlar emas). Aniqlanmagan bayroq <code>NULL</code> qiymatini oladi va <code>PLW-06003</code> ogohlantirishini beradi. So'rov direktivasini oddiy o'zgaruvchi qo'yib bo'lmaydigan joyda ham ishlatish mumkin, masalan <code>l_matn VARCHAR2($$max_uzunlik);</code>. <b><code>DBMS_DB_VERSION</code></b> paketi versiya konstantalarini beradi: <code>VERSION</code>, <code>RELEASE</code>, <code>VER_LE_10_2</code>, <code>VER_LE_11</code>, <code>VER_LE_12_1</code> va boshqalar.</p>
 
-<h4>$IF direktivasi</h4>
+<h4 id="if-direktivasi">$IF direktivasi</h4>
 <pre><code>$<span class="kw">IF</span> statik_mantiqiy_ifoda $<span class="kw">THEN</span>
    kod
 [$<span class="kw">ELSIF</span> ifoda $<span class="kw">THEN</span>
@@ -204,18 +232,18 @@ $<span class="kw">END</span></code></pre>
 [$<span class="kw">ELSE</span>
    kod]
 $<span class="kw">END</span></code></pre>
-<p>Shart <b>statik ifoda</b> bo'lishi kerak, ya'ni kompilyatsiya paytida hisoblanadigan: literallar, so'rov direktivalari, paket konstantalari (<code>BOOLEAN</code> yoki <code>PLS_INTEGER</code> turidagi, statik ifoda bilan initsializatsiya qilingan), <code>DBMS_DB_VERSION</code> konstantalari. Oddiy o'zgaruvchilar yoki funksiya chaqiruvlari bo'lmaydi. E'tibor bering: oddiy <code>IF</code>dan farqli o'laroq, <code>$END</code>dan keyin nuqtali vergul yo'q. <code>$IF</code> istalgan joyda ishlatilishi mumkin: e'lonlarda, operatorlar orasida, hatto ifoda ichida.</p>
+<p>Shart <b>statik ifoda</b> bo'lishi kerak, ya'ni kompilyatsiya paytida hisoblanadigan: literallar, so'rov direktivalari, paket konstantalari (<code>BOOLEAN</code> yoki <code>PLS_INTEGER</code> turidagi, statik ifoda bilan initsializatsiya qilingan), <code>DBMS_DB_VERSION</code> konstantalari. Oddiy o'zgaruvchilar yoki funksiya chaqiruvlari bo'lmaydi, aks holda <code>PLS-00174: a static boolean expression must be used</code> xatosi chiqadi. Hisoblanmaydigan tarmoqdagi hali mavjud bo'lmagan konstanta (masalan, kelajak versiyaniki) zarar qilmaydi. E'tibor bering: oddiy <code>IF</code>dan farqli o'laroq, <code>$END</code>dan keyin nuqtali vergul yo'q. <code>$IF</code> istalgan joyda ishlatilishi mumkin: e'lonlarda, operatorlar orasida, hatto ifoda ichida.</p>
 
-<h4>$ERROR direktivasi</h4>
+<h4 id="error-direktivasi">$ERROR direktivasi</h4>
 <p>Kompilyatsiyani o'z xabaringiz bilan to'xtatadi. Masalan, kod qo'llab-quvvatlanmaydigan versiyada kompilyatsiya qilinayotganda:</p>
 <pre><code>$<span class="kw">IF</span> DBMS_DB_VERSION.VER_LE_10_2 $<span class="kw">THEN</span>
    $<span class="kw">ERROR</span> <span class="str">'Bu paket Oracle 11g yoki undan yangi versiyani talab qiladi: '</span>
           || $$PLSQL_UNIT || <span class="str">', qator '</span> || $$PLSQL_LINE
    $<span class="kw">END</span>
 $<span class="kw">END</span></code></pre>
-<p>Natijada <code>PLS-00179</code> xatosi sizning xabaringiz bilan chiqadi.</p>
+<p>Xabar satr literallari va so'rov direktivalaridan tuziladi, o'zgaruvchi bo'lmaydi. Natijada <code>PLS-00179</code> xatosi sizning xabaringiz bilan chiqadi.</p>
 
-<h4>Kodni paket konstantalari bilan sinxronlash</h4>
+<h4 id="kodni-paket-konstantalari-bilan-sinxronlash">Kodni paket konstantalari bilan sinxronlash</h4>
 <p>Bayroqlarni <code>PLSQL_CCFLAGS</code> orqali boshqarish noqulay bo'lishi mumkin: har bir dasturni to'g'ri parametrlar bilan kompilyatsiya qilish kerak. Muqobil yo'l — maxsus paketdagi <b>statik konstantalar</b>:</p>
 <pre><code><span class="kw">CREATE OR REPLACE PACKAGE</span> sozlama_cc <span class="kw">IS</span>
    debug_rejim  <span class="kw">CONSTANT BOOLEAN</span> := <span class="kw">FALSE</span>;
@@ -228,89 +256,119 @@ $<span class="kw">IF</span> sozlama_cc.debug_rejim $<span class="kw">THEN</span>
 $<span class="kw">END</span></code></pre>
 <p>Paketdagi konstantani o'zgartirsangiz, Oracle unga bog'liq barcha dasturlarni yaroqsiz deb belgilaydi va ular keyingi chaqiruvda yangi qiymat bilan avtomatik qayta kompilyatsiya qilinadi. Shu tariqa butun ilovaning xatti-harakati bitta joydan boshqariladi.</p>
 
-<h4>So'rov direktivalari bilan dasturga xos sozlamalar</h4>
-<p>Agar har bir dastur uchun turli sozlamalar kerak bo'lsa, <code>$$</code> bayroqlaridan foydalaniladi. Masalan, faqat bitta paketda kuzatishni yoqish uchun <code>ALTER PACKAGE x COMPILE PLSQL_CCFLAGS = 'kuzatish:TRUE' REUSE SETTINGS</code>. Sozlamalar <code>USER_PLSQL_OBJECT_SETTINGS.PLSQL_CCFLAGS</code>da saqlanadi va <code>REUSE SETTINGS</code> bilan qayta kompilyatsiyada saqlanib qoladi.</p>
+<h4 id="sorov-direktivalari-bilan-dasturga-xos-sozlamalar">So'rov direktivalari bilan dasturga xos sozlamalar</h4>
+<p>Agar har bir dastur uchun turli sozlamalar kerak bo'lsa, <code>$$</code> bayroqlaridan foydalaniladi. Masalan, faqat bitta paketda kuzatishni yoqish uchun <code>ALTER PACKAGE x COMPILE PLSQL_CCFLAGS = 'kuzatish:TRUE' REUSE SETTINGS</code>. Sozlamalar <code>USER_PLSQL_OBJECT_SETTINGS.PLSQL_CCFLAGS</code>da saqlanadi va <code>REUSE SETTINGS</code> bilan qayta kompilyatsiyada saqlanib qoladi. Qayta kompilyatsiya aynan bir xil kod berishi uchun <code>$IF</code> shartlari faqat so'rov direktivalariga tayanishi va <code>REUSE SETTINGS</code> ishlatilishi kerak. Paket konstantasi esa o'rtada o'zgargan bo'lishi mumkin.</p>
 
-<h4>Qayta ishlangan kod bilan ishlash</h4>
+<h4 id="qayta-ishlangan-kod-bilan-ishlash">Qayta ishlangan kod bilan ishlash</h4>
 <p>Shartli kompilyatsiyadan keyin kompilyator aslida ko'radigan kodni <code>DBMS_PREPROCESSOR</code> paketi ko'rsatadi:</p>
 <pre><code><span class="kw">BEGIN</span>
    DBMS_PREPROCESSOR.PRINT_POST_PROCESSED_SOURCE(<span class="str">'PACKAGE BODY'</span>, <span class="kw">USER</span>, <span class="str">'KITOB_API'</span>);
 <span class="kw">END</span>;</code></pre>
 <p>Natija joriy sozlamalar bilan tanlangan qismlarni ko'rsatadi. Tanlanmagan qismlar o'rnida bo'sh qatorlar qoladi, shuning uchun qator raqamlari asl manba bilan mos keladi. <code>GET_POST_PROCESSED_SOURCE</code> esa natijani to'plam sifatida qaytaradi. Bu xatolarni tushunish va sinash uchun foydali.</p>
 
-<h3>PL/SQL va ma'lumotlar bazasi instansi xotirasi</h3>
+<h3 id="pl-sql-va-malumotlar-bazasi-instansi-xotirasi">PL/SQL va ma'lumotlar bazasi instansi xotirasi</h3>
 <p>PL/SQL kodi va ma'lumotlari xotiradan qanday foydalanishini tushunish katta, ko'p foydalanuvchili tizimlar uchun muhim. Bitta sessiyadagi kichik isrofgarchilik ming sessiyada jiddiy muammoga aylanadi.</p>
 
-<h4>SGA, PGA va UGA</h4>
+<h4 id="sga-pga-va-uga">SGA, PGA va UGA</h4>
 <table>
 <tr><th>Hudud</th><th>To'liq nomi</th><th>Nima saqlanadi</th></tr>
 <tr><td><b>SGA</b></td><td>System Global Area</td><td>barcha sessiyalar uchun umumiy: umumiy hovuz (kompilyatsiya qilingan PL/SQL kodi, SQL kursorlari, lug'at keshi), bufer keshi, natijalar keshi</td></tr>
 <tr><td><b>PGA</b></td><td>Program Global Area</td><td>har bir server jarayoniga xos: saralash, hash, bajarilish steki</td></tr>
+<tr><td><b>CGA</b></td><td>Call Global Area</td><td>bitta server chaqiruvi davomidagi vaqtinchalik ma'lumotlar; chaqiruv tugashi bilan bo'shaydi. PGA ichida joylashadi</td></tr>
 <tr><td><b>UGA</b></td><td>User Global Area</td><td>sessiya holati: paket o'zgaruvchilari, to'plamlar, ochiq kursorlar holati</td></tr>
 </table>
 <p>UGA qayerda joylashishi ulanish turiga bog'liq: <b>ajratilgan server</b> (dedicated server) rejimida u PGA ichida, <b>umumiy server</b> (shared server) rejimida esa SGA'da (large pool yoki shared pool). Umumiy server rejimida katta paket ma'lumotlari va to'plamlar SGA'ni to'ldirib, boshqa sessiyalarga ta'sir qilishi mumkin.</p>
 
-<h4>Kursorlar, xotira va boshqalar</h4>
+<h4 id="kursorlar-xotira-va-boshqalar">Kursorlar, xotira va boshqalar</h4>
 <p>SQL operatori bajarilganda Oracle umumiy hovuzda uning <b>umumiy</b> qismini (tahlil qilingan ko'rinish va bajarish rejasi) va sessiya xotirasida <b>shaxsiy</b> qismini (bog'lanuvchi qiymatlar, bajarish holati) yaratadi. Bir xil matnli SQL umumiy qismni qayta ishlatadi (soft parse). Shuning uchun bog'lanuvchi o'zgaruvchilar (16-bob) xotira va unumdorlik uchun juda muhim: literallar bilan yozilgan dinamik SQL har bir qiymat uchun yangi kursor yaratadi va umumiy hovuzni to'ldiradi.</p>
-<p><b>PL/SQL kursor keshi.</b> PL/SQL statik SQL operatorlari uchun kursorlarni yopilgandan keyin ham ochiq holda saqlaydi. Dastur yana chaqirilganda kursor qayta tahlil qilinmaydi. Saqlanadigan kursorlar soni <code>SESSION_CACHED_CURSORS</code> parametri bilan cheklanadi (10.2.0.2'dan; ilgari <code>OPEN_CURSORS</code> bilan). Bu yashirin optimallashtirish: kodingizda <code>CLOSE</code> bo'lsa ham, kursor keshda qolishi mumkin. Lekin bu faqat statik SQL va <code>EXECUTE IMMEDIATE</code>ga taalluqli. <code>DBMS_SQL</code> va <code>OPEN FOR</code> kursorlari uchun bu qo'llanmaydi.</p>
+<p><b>PL/SQL kursor keshi.</b> PL/SQL statik SQL operatorlari uchun kursorlarni yopilgandan keyin ham ochiq holda saqlaydi. Dastur yana chaqirilganda kursor qayta tahlil qilinmaydi. Bunday kursor "yumshoq yopilgan" (soft-closed) deyiladi, joy kerak bo'lsa, eng uzoq ishlatilmaganlari (LRU) haqiqatan yopiladi. Kitob chegara sifatida <code>OPEN_CURSORS</code> parametrini ko'rsatadi. Oracle hujjatlariga ko'ra, yangi versiyalarda bu keshni <code>SESSION_CACHED_CURSORS</code> boshqaradi, shuning uchun o'z versiyangiz hujjatidan tekshiring. Bu yashirin optimallashtirish: kodingizda <code>CLOSE</code> bo'lsa ham, kursor keshda qolishi mumkin. Lekin bu faqat statik SQL va <code>EXECUTE IMMEDIATE</code>ga taalluqli. <code>DBMS_SQL</code> va <code>OPEN FOR</code> kursorlari uchun bu qo'llanmaydi. Ochiq (explicit) kursorni esa o'qib bo'lishingiz bilan yoping.</p>
 
-<h4>Xotira sarfini kamaytirish bo'yicha maslahatlar</h4>
-<p>Kitob batafsil tavsiyalar beradi:</p>
+<h4 id="xotira-sarfini-kamaytirish-boyicha-maslahatlar">Xotira sarfini kamaytirish bo'yicha maslahatlar</h4>
+<p>Asosiy tavsiyalar:</p>
 <ul>
-<li><b>SQL'ni bo'lishing.</b> Bog'lanuvchi o'zgaruvchilardan foydalaning va bir xil SQL'ni bir xil yozing (iloji boricha uni bitta joyda — paket funksiyasida — saqlang). Shunda umumiy hovuzda bitta kursor bo'ladi.</li>
+<li><b>SQL'ni bo'lishing.</b> Bog'lanuvchi o'zgaruvchilardan foydalaning va bir xil SQL'ni bir xil yozing (iloji boricha uni bitta joyda — paket funksiyasida — saqlang). Shunda umumiy hovuzda bitta kursor bo'ladi. Bo'lishish uchun matn (bo'shliq va harflar registrigacha), obyektlar, bog'lanuvchi o'zgaruvchilar turlari, optimallashtiruvchi va NLS sozlamalari mos kelishi kerak. Statik SQL'da PL/SQL bog'lashni o'zi bajaradi. Dinamik SQL'da matnga qo'shishdan boshqa iloj bo'lmasa, <code>DBMS_ASSERT</code> bilan tekshiring. <code>CURSOR_SHARING</code> parametri faqat vaqtinchalik chora.</li>
 <li><b>Paket ma'lumotlari bilan ehtiyot bo'ling.</b> Paket o'zgaruvchilari sessiya davomida UGA'da qoladi. Katta to'plamlarni paket darajasida saqlasangiz, ular xotirani bo'shatmaydi. Kerak bo'lmaganda <code>DELETE</code> bilan tozalang, sessiya keshlarini o'lchamini cheklang.</li>
-<li><b>To'plamlarni bo'shating.</b> <code>l_kolleksiya.DELETE</code> elementlarni o'chiradi. To'plamga <code>NULL</code> qiymatli bo'sh to'plamni o'zlashtirish ham shunday qiladi. Ammo kitob ko'rsatadiki, bo'shatilgan xotira operatsion tizimga darhol qaytarilmaydi: u sessiya ichida qayta ishlatish uchun qoladi. <code>DBMS_SESSION.FREE_UNUSED_USER_MEMORY</code> uni majburan qaytaradi (kamdan-kam hollarda va ehtiyotkorlik bilan ishlating).</li>
-<li><b><code>BULK COLLECT</code>da <code>LIMIT</code></b> ishlating (21-bob). Million qatorni bir to'plamga yuklamang.</li>
+<li><b>To'plamlarni bo'shating.</b> Katta to'plamlar ko'p joy oladi: kitobdagi o'lchovda million elementli <code>NUMBER</code> massivi taxminan 38 MB. Nested table yoki VARRAY o'zgaruvchisiga shunchaki <code>NULL</code> o'zlashtirish xotirani <b>bo'shatmaydi</b>. <code>l_kolleksiya.DELETE</code> ishlating yoki initsializatsiya qilingan bo'sh to'plamni o'zlashtiring. Bo'shagan xotira avval sessiya ichida qoladi, <code>DBMS_SESSION.FREE_UNUSED_USER_MEMORY</code> uni qaytaradi (kamdan-kam va ehtiyotkorlik bilan ishlating).</li>
+<li><b>Paket holatini tozalang.</b> <code>DBMS_SESSION.RESET_PACKAGE</code> sessiyadagi barcha paketlar holatini bo'shatadi. <code>DBMS_SESSION.MODIFY_PACKAGE_STATE</code> esa xotirani bo'shatish yoki faqat qiymatlarni qayta initsializatsiya qilishni tanlash imkonini beradi.</li>
+<li><b><code>BULK COLLECT</code>da <code>LIMIT</code></b> ishlating (21-bob). Million qatorni bir to'plamga yuklamang. Kitobdagi o'lchovda <code>LIMIT 10000</code> bilan PGA taxminan 1,6 MB ga, <code>LIMIT</code>siz esa 18 MB ga o'sgan va <code>LIMIT</code>li variant tezroq ham ishlagan.</li>
 <li><b><code>SERIALLY_REUSABLE</code></b> paketlar (18-bob) — holat faqat bitta chaqiruv davomida saqlanadi. Ko'p sessiyali umumiy server muhitida UGA'ni tejaydi.</li>
-<li><b>Katta paketlar.</b> Paket elementiga birinchi murojaatda butun paket xotiraga yuklanadi. Juda katta, kam ishlatiladigan qismlar bo'lsa, ularni alohida paketlarga bo'lish yuklash vaqtini va xotira sarfini kamaytiradi.</li>
+<li><b>Bog'liq dasturlarni paketga jamlang.</b> Har bir alohida obyektning o'z xotira xarajati bor, shuning uchun kitob ko'p mayda dasturlar o'rniga vazifasi bo'yicha bog'liq qismlardan iborat kamroq va yirikroq paketlarni tavsiya qiladi. Bir-biriga aloqasi yo'q dasturlarni esa bitta paketga yig'mang: bittasi kerak bo'lsa ham, hammasi yuklanadi.</li>
 <li><b>Paketlarni pinlash.</b> Katta va tez-tez ishlatiladigan paketlarni <code>DBMS_SHARED_POOL.KEEP</code> bilan umumiy hovuzda doimiy saqlash. Ular xotiradan chiqarib tashlanmaydi va qayta yuklanmaydi, shuningdek umumiy hovuz bo'linishini (fragmentatsiya) kamaytiradi. Bu odatda baza ishga tushganda (masalan, <code>STARTUP</code> triggerida) bajariladi.</li>
 <li><b><code>NOCOPY</code></b> katta parametrlarni nusxalashni oldini oladi (21-bob).</li>
 
 </ul>
 <p>Sessiya xotirasini kuzatish uchun <code>V$SESSTAT</code> (<code>session pga memory</code>, <code>session uga memory</code>, ularning <code>max</code> variantlari) va 11g'dagi <code>V$PROCESS_MEMORY</code> (PL/SQL, SQL, Freeable kategoriyalari bo'yicha) ishlatiladi.</p>
 
-<h4>Xotira tugasa nima qilish kerak</h4>
+<h4 id="paket-holatining-saqlanishi">Paket holatining saqlanishi</h4>
+<p>Paket darajasidagi ma'lumotlar odatda sessiya oxirigacha saqlanadi. Quyidagilar holatni yo'q qiladi:</p>
+<ul>
+<li>sessiya tugashi;</li>
+<li>paketning qayta kompilyatsiya qilinishi yoki yaroqsiz bo'lib qolishi (keyingi chaqiruvda <code>ORA-04068</code>);</li>
+<li><code>RESET_PACKAGE</code> yoki <code>MODIFY_PACKAGE_STATE</code> chaqiruvi;</li>
+<li>paket <code>SERIALLY_REUSABLE</code> bo'lsa, har bir server chaqiruvining tugashi.</li>
+</ul>
+<p>Spetsifikatsiyada e'lon qilingan o'zgaruvchini <code>EXECUTE</code> huquqi bor har qanday kod o'zgartira oladi. Shuning uchun holatni paket <b>tanasida</b> yashiring va unga faqat funksiya va protseduralar orqali murojaat qildiring (18-bob).</p>
+
+<h4 id="xotira-tugasa-nima-qilish-kerak">Xotira tugasa nima qilish kerak</h4>
+<p>Kitob to'rt qadamni taklif qiladi:</p>
+<ol>
+<li>SQL bo'lishilayotganini tekshiring: bog'lanuvchi o'zgaruvchilar ishlatilganmi.</li>
+<li>Katta to'plamlarni kichraytiring: <code>LIMIT</code>, <code>DELETE</code>.</li>
+<li>Xotiradagi kodni kamaytiring. Yirik obyektlarni <code>DBMS_SHARED_POOL.SIZES</code> ko'rsatadi.</li>
+<li>Shundan keyingina xotira parametrlarini sozlang yoki xotira qo'shing. Umumiy server rejimida og'ir sessiyalarni ajratilgan serverga o'tkazish ham yordam beradi.</li>
+</ol>
 <p>Odatiy xatolar va ularga yondashuv:</p>
 <ul>
 <li><b><code>ORA-04031: unable to allocate n bytes of shared memory</code></b> — umumiy hovuzda (SGA) joy qolmadi. Sabablari: bog'lanuvchi o'zgaruvchisiz SQL tufayli minglab noyob kursorlar, fragmentatsiya, katta paketlarni yuklash. Yechimlar: SQL'ni bog'lanuvchi o'zgaruvchilar bilan qayta yozish, katta paketlarni pinlash, <code>SHARED_POOL_SIZE</code>ni oshirish, oxirgi chora sifatida <code>ALTER SYSTEM FLUSH SHARED_POOL</code> (bu barcha keshlangan kodni o'chiradi va vaqtincha sekinlashuvga olib keladi).</li>
 <li><b><code>ORA-04030: out of process memory</code></b> — jarayon xotirasi (PGA/UGA) tugadi. Sabablari: juda katta to'plamlar, <code>LIMIT</code>siz <code>BULK COLLECT</code>, chuqur rekursiya, xotira "oqishi" (paket to'plamlari hech qachon tozalanmaydi). Yechimlar: kodni tahlil qilish (<code>V$PROCESS_MEMORY</code>), to'plamlarni cheklash va tozalash, operatsion tizim chegaralarini va <code>PGA_AGGREGATE_LIMIT</code> (12c) sozlamalarini tekshirish.</li>
 </ul>
-<p>Muallif tavsiyasi: xotira muammolarini oldini olish uchun katta hajmdagi ma'lumotlar bilan ishlaydigan kodni ishlab chiqarishga o'tkazishdan oldin realistik hajmlar bilan sinang va xotira sarfini o'lchang.</p>
+<p>Amaliy maslahat: xotira muammolarini oldini olish uchun katta hajmdagi ma'lumotlar bilan ishlaydigan kodni ishlab chiqarishga o'tkazishdan oldin realistik hajmlar bilan sinang va xotira sarfini o'lchang.</p>
 
-<h3>Native kompilyatsiya</h3>
+<h3 id="native-kompilyatsiya">Native kompilyatsiya</h3>
 <p>Standart bo'yicha PL/SQL kodi <b>interpretatsiya qilinadi</b> (<code>PLSQL_CODE_TYPE = INTERPRETED</code>): m-kod PL/SQL virtual mashinasi tomonidan bajariladi. <b>Native kompilyatsiya</b> (<code>NATIVE</code>) esa kodni protsessorning mashina kodiga aylantiradi. 11g'dan bu C kompilyatorisiz, Oracle'ning o'zi tomonidan bajariladi (9i–10g'da tashqi C kompilyatori kerak edi va sozlash murakkab edi).</p>
 <pre><code><span class="kw">ALTER SESSION SET</span> plsql_code_type = <span class="str">'NATIVE'</span>;
 <span class="kw">ALTER PACKAGE</span> hisob_kitob <span class="kw">COMPILE</span>;
 <span class="com">-- yoki</span>
 <span class="kw">ALTER PACKAGE</span> hisob_kitob <span class="kw">COMPILE</span> plsql_code_type = <span class="kw">NATIVE</span>;</code></pre>
 
-<h4>Qachon interpretatsiya rejimida ishlash kerak</h4>
+<h4 id="qachon-interpretatsiya-rejimida-ishlash-kerak">Qachon interpretatsiya rejimida ishlash kerak</h4>
 <ul>
-<li>ishlab chiqish va disk raskadrovka paytida — debugger interpretatsiya qilingan kod bilan yaxshiroq ishlaydi va kompilyatsiya tezroq;</li>
+<li>ishlab chiqish va debug paytida — debugger uchun interpretatsiya rejimi va past (0–1) optimallashtirish darajasi kerak;</li>
 <li>kod asosan SQL bajarsa — native kompilyatsiya SQL'ni tezlashtirmaydi, faqat PL/SQL'ning o'z hisob-kitoblarini.</li>
 </ul>
 
-<h4>Qachon native rejimga o'tish kerak</h4>
+<h4 id="qachon-native-rejimga-otish-kerak">Qachon native rejimga o'tish kerak</h4>
 <ul>
 <li>kod <b>hisob-kitobga og'ir</b> bo'lsa: sikllar, arifmetika, satr ishlovlari, to'plamlar bilan ishlash. Bunday kodda yutuq sezilarli bo'lishi mumkin (ayniqsa <code>SIMPLE_INTEGER</code> va <code>BINARY_DOUBLE</code> bilan);</li>
-<li>ishlab chiqarish muhitida, sinovdan o'tgan kod uchun.</li>
+<li>ishlab chiqarish muhitida, sinovdan o'tgan kod uchun, yuqori optimallashtirish darajasi bilan.</li>
 </ul>
-<p>Native va interpretatsiya qilingan kod bir-birini erkin chaqira oladi. Butun bazani native rejimga o'tkazish mumkin (<code>dbmsupgnv.sql</code> skripti), lekin odatda faqat hisob-kitobga og'ir modullarni o'tkazish yetarli. O'tishdan oldin va keyin o'lchang.</p>
+<p>Native va interpretatsiya qilingan kod bir-birini erkin chaqira oladi. Butun bazani native rejimga o'tkazish mumkin (<code>dbmsupgnv.sql</code> skripti), lekin odatda faqat hisob-kitobga og'ir modullarni o'tkazish yetarli. O'tishdan oldin va keyin o'lchang. Native kod ko'proq umumiy xotira oladi; kitobga ko'ra, bu taxminan 15 000 ta native dasturdan keyin sezilishi mumkin.</p>
 
-<h4>Native kompilyatsiya va baza versiyasi</h4>
-<p>9i va 10g'da native kompilyatsiya C kompilyatori va <code>PLSQL_NATIVE_LIBRARY_DIR</code> kabi parametrlarni talab qilardi. Kompilyatsiya qilingan kutubxonalar fayl tizimida saqlanardi. 11g'dan boshlab mashina kodi bazaning o'zida (lug'atda) saqlanadi, tashqi vositalar kerak emas va sozlash bitta parametrga tushdi. Baza versiyasi yangilanganda native kod qayta kompilyatsiya qilinishi kerak, odatda bu avtomatik bo'ladi.</p>
-
-<h3>Nimalarni bilishingiz kerak</h3>
-<p>Muallif bob oxirida asosiy xulosalarni sanab o'tadi:</p>
+<h4 id="native-kompilyatsiya-va-baza-versiyasi">Native kompilyatsiya va baza versiyasi</h4>
 <ul>
-<li>kompilyatsiya qilingan kod SGA'da bo'lishiladi, sessiya ma'lumotlari esa har bir sessiyada alohida. Katta to'plamlar va paket holati xotirani ko'p oladi;</li>
-<li>egasining huquqlari — standart va ma'lumotlarga xavfsiz kirish uchun kuchli. Chaqiruvchining huquqlari — umumiy, ko'p sxemali kod uchun. 12c'da rollarni dasturlarga berish va <code>INHERIT PRIVILEGES</code> xavfsizlikni kuchaytiradi;</li>
-<li>saqlangan dasturlarda rollar orqali olingan imtiyozlar ishlamaydi (definer rights);</li>
-<li>shartli kompilyatsiya bitta manba kodni turli versiyalar va muhitlar uchun moslashtiradi;</li>
-<li>hisob-kitobga og'ir kod uchun native kompilyatsiyadan foydalaning.</li>
+<li><b>9i</b> — native kompilyatsiya paydo bo'ldi. C kompilyatori kerak edi, RAC qo'llab-quvvatlanmasdi, umumiy kutubxonalar fayl tizimida turardi va RMAN zaxira nusxasiga tushmasdi.</li>
+<li><b>10g</b> — RAC va umumiy server qo'llab-quvvatlandi, lekin har bir RAC tugunida C kompilyatori va kutubxonalar nusxasi kerak edi. Zaxira muammosi ham qoldi.</li>
+<li><b>11g</b> — C kompilyatori kerak emas, native kod ma'lumotlar lug'atida saqlanadi, shuning uchun har qanday zaxira vositasi uni ham oladi. Sozlash deyarli bitta parametrga tushdi.</li>
 </ul>
 
-<div class="summary"><h4>Bob xulosasi</h4>
+<h3 id="nimalarni-bilishingiz-kerak">Nimalarni bilishingiz kerak</h3>
+<p>Muallif bularning barchasini yodda saqlash shart emasligini, bu bilimlar ko'proq DBA'ga kerakligini aytadi. Dasturchi uchun asosiy xulosalar:</p>
+<ul>
+<li>bir necha martadan ko'p ishlatiladigan kodni anonim bloklarda emas, saqlangan dasturlarda saqlang;</li>
+<li>ilova mantig'ining asosiy qismini paket tanalariga joylang: bu unumdorlik uchun ham, holatni saqlash uchun ham foydali;</li>
+<li>Oracle versiyasini yangilaganda ilovani to'liq sinang: optimallashtiruvchi kompilyator bajarish tartibini biroz o'zgartirishi mumkin;</li>
+<li>ishlab turgan bazada kodni juda ehtiyot bo'lib yangilang: obyektlar qulflanadi va paket holati yo'qoladi;</li>
+<li>masofaviy bog'liqliklarda imzo (signature) tekshiruvini ishlatsangiz, o'tkazib yuborilgan o'zgarishlarni qo'lda nazorat qiling;</li>
+<li>asosan definer rights'ni, muayyan vazifalar (dinamik SQL, DDL) uchungina invoker rights'ni tanlang;</li>
+<li>ba'zan bazaga yordam bering: keraksiz xotirani bo'shating, muhim obyektlarni xotiraga mahkamlang;</li>
+<li>mantiq imkon bersa, kursorli <code>FOR</code> sikldan foydalaning: 10g'dan u qatorlarni avtomatik to'plamlab o'qiydi;</li>
+<li>ochiq kursorni o'qib bo'lgach darhol yoping;</li>
+<li>native kompilyatsiya hisob-kitobga og'ir kodni tezlashtiradi, SQL'ga og'ir kodga deyarli yordam bermaydi;</li>
+<li>masofaviy paketning protsedura, funksiya va turlaridan boshqa elementlariga (masalan, o'zgaruvchilariga) murojaat alohida yondashuv talab qiladi;</li>
+<li>statik SQL'da dastur o'zgaruvchilarini, dinamik SQL'da bog'lanuvchi o'zgaruvchilarni ishlating.</li>
+</ul>
+
+<div class="summary"><h4 id="bob-xulosasi">Bob xulosasi</h4>
 <ul>
 <li>Kompilyator manbani DIANA va m-kodga aylantiradi. Kod SGA'da keshlanadi, PL/SQL dvigateli tomonidan bajariladi va SQL'ni SQL dvigateliga uzatadi.</li>
 <li><code>STANDARD</code> paketi PL/SQL turlari, funksiyalari va istisnolarini belgilaydi.</li>
@@ -324,6 +382,7 @@ $<span class="kw">END</span></code></pre>
 </main>
 </div>
 <button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/sections.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

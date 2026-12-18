@@ -4,20 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>27-bob. PL/SQL'dan Java chaqirish</title>
+<meta name="color-scheme" content="light dark">
+<script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ch27">
 <div class="layout">
 <nav class="toc" id="toc"></nav>
-<main>
-<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<main id="main">
 <section class="chapter">
 <div class="chapter-label">VI qism · 27-bob</div>
 <h2>PL/SQL'dan Java chaqirish</h2>
 <p>Java tilida PL/SQL'da to'g'ridan-to'g'ri mavjud bo'lmagan ko'p imkoniyatlar bor: fayl tizimi bilan to'liq ishlash, siqish, tarmoq protokollari, murakkab matn ishlovlari va hokazo. Oracle 8i'dan boshlab baza serveri ichida <b>Java virtual mashinasi</b> (JVM) ishlaydi. Shu tufayli Java kodini bazaga yuklab, uni PL/SQL'dan chaqirish mumkin. Bunday kod <b>Java saqlangan protseduralari</b> (Java stored procedures) deb ataladi.</p>
 <p>Bu bob Java bo'yicha qo'llanma emas. Uning maqsadi: Java klasslarini bazaga yuklash, ularni boshqarish va PL/SQL'da "nashr qilish" uchun kerakli ma'lumotlarni berish, hamda oddiy Java klasslarini yozish bo'yicha boshlang'ich ko'rsatma.</p>
 
-<h3>Oracle va Java</h3>
+<h3 id="oracle-va-java">Oracle va Java</h3>
 <p>Java saqlangan protsedurasini yaratish va ishlatishning odatiy bosqichlari:</p>
 <ol>
 <li>Java manba kodini yozish (istalgan muharrir yoki IDE, masalan JDeveloper).</li>
@@ -37,7 +38,7 @@
 <tr><td><code>DBMS_JAVA</code></td><td>JVM sozlamalari va boshqa jihatlarni boshqarish uchun o'rnatilgan paket</td></tr>
 </table>
 
-<h3>Oracle'da Java'dan foydalanishga tayyorgarlik</h3>
+<h3 id="oracleda-javadan-foydalanishga-tayyorgarlik">Oracle'da Java'dan foydalanishga tayyorgarlik</h3>
 <p>Java metodlarini PL/SQL'dan chaqirishdan oldin:</p>
 <ul>
 <li>baza serverida Java opsiyasi o'rnatilganiga ishonch hosil qilish;</li>
@@ -45,14 +46,14 @@
 <li>ba'zi hollarda foydalanuvchiga Java'ga xos ruxsatlar berish.</li>
 </ul>
 
-<h4>Java'ni o'rnatish</h4>
+<h4 id="javani-ornatish">Java'ni o'rnatish</h4>
 <p>Java imkoniyatlari Oracle versiyasiga va DBA o'rnatish paytidagi tanloviga qarab o'rnatilgan yoki o'rnatilmagan bo'lishi mumkin. Tekshirish:</p>
 <pre><code><span class="kw">SELECT</span> <span class="kw">COUNT</span>(*) <span class="kw">FROM</span> all_objects <span class="kw">WHERE</span> object_type <span class="kw">LIKE</span> <span class="str">'JAVA%'</span>;</code></pre>
 <p>Natija 0 bo'lsa, Java o'rnatilmagan. DBA uni <code>$ORACLE_HOME/javavm/install/initjvm.sql</code> skripti bilan o'rnatishi mumkin.</p>
 <p>Ish stantsiyangizda Java dasturlarini yozish va sinash uchun <b>JDK</b> (Java Development Kit) kerak. Kompilyatsiya uchun JRE emas, aynan JDK kerak. Kitob JDK versiyasini Oracle serveridagi JVM versiyasiga moslashtirishni tavsiya qiladi: masalan, 10g R2 uchun J2SE 1.4.2. Agar Java kodi kompilyatsiya bo'lmasa, <code>CLASSPATH</code> muhit o'zgaruvchisi sizning klasslaringizni va Oracle klasslarini o'z ichiga olganini tekshiring.</p>
-<div class="box note"><b class="t">Bugungi kun uchun</b>Oracle'ning ichki JVM versiyasi baza versiyasiga bog'liq: masalan, 12.1'da JDK 6 yoki 7, 12.2–19c'da JDK 8, 21c va 23ai'da JDK 11. O'z kodingizni shu versiyaga mos qilib kompilyatsiya qiling (<code>javac --release 8</code> va hokazo). Bazaning qaysi JVM versiyasini ishlatishini <code>SELECT DBMS_JAVA.GET_JDK_VERSION FROM dual</code> bilan bilish mumkin (yangi versiyalarda).</div>
+<div class="box note"><b class="t">Bugungi kun uchun</b>Oracle'ning ichki JVM versiyasi baza versiyasiga bog'liq: masalan, 12.1'da JDK 6 yoki 7, 12.2–21c'da JDK 8, 23ai/26ai'da JDK 11. O'z kodingizni shu versiyaga mos qilib kompilyatsiya qiling (<code>javac --release 8</code> va hokazo). Bazaning qaysi JVM versiyasini ishlatishini <code>SELECT DBMS_JAVA.GET_JDK_VERSION FROM dual</code> bilan bilish mumkin (bu funksiya rasmiy hujjatda tavsiflanmagan). Hujjatlashtirilgan yo'l — <code>ojvmjava</code> vositasidagi <code>version</code> buyrug'i.</div>
 
-<h4>Java kodini yaratish va kompilyatsiya qilish</h4>
+<h4 id="java-kodini-yaratish-va-kompilyatsiya-qilish">Java kodini yaratish va kompilyatsiya qilish</h4>
 <p>Muallif o'zining tajribasidan quyidagi xulosalarni chiqaradi:</p>
 <ul>
 <li>oddiy Java klasslarini yaratish uchun kerakli sintaksisni o'rganish ko'p vaqt olmaydi;</li>
@@ -61,7 +62,7 @@
 </ul>
 <p>U Java'ni o'rganish uchun bir nechta klassik kitoblarni tavsiya qiladi (Java yaratuvchisi Jeyms Gosling hammualliflikdagi "The Java Programming Language", "Java in a Nutshell", "Thinking in Java").</p>
 
-<h4>Java ishlab chiqish va bajarish uchun ruxsatlarni sozlash</h4>
+<h4 id="java-ishlab-chiqish-va-bajarish-uchun-ruxsatlarni-sozlash">Java ishlab chiqish va bajarish uchun ruxsatlarni sozlash</h4>
 <p><b>8.1.5 gacha bo'lgan model.</b> Ikki rol bor edi: <code>JAVAUSERPRIV</code> (cheklangan Java ruxsatlari) va <code>JAVASYSPRIV</code> (keng ruxsatlar, masalan, fayl yaratish). Fayllarni o'qish va yozish huquqlari <code>UTL_FILE_DIR</code> qoidalari bo'yicha tekshirilardi.</p>
 <p><b>8.1.6'dan boshlab — Java 2 xavfsizlik modeli.</b> Ruxsatlar klass va resurs darajasida nozik beriladi. Asosiy vosita — <code>DBMS_JAVA.GRANT_PERMISSION</code>:</p>
 <pre><code><span class="com">/* DBA sifatida ulangan holda */</span>
@@ -85,7 +86,7 @@
 <p>Oracle oldindan belgilagan ruxsat turlari: <code>java.util.PropertyPermission</code>, <code>java.io.SerializablePermission</code>, <code>java.io.FilePermission</code>, <code>java.net.NetPermission</code>, <code>java.net.SocketPermission</code>, <code>java.lang.RuntimePermission</code>, <code>java.lang.reflect.ReflectPermission</code>, <code>java.security.SecurityPermission</code> va Oracle'ning ikki maxsus ruxsati. O'z ruxsat turlaringizni yaratish ham mumkin.</p>
 <p>Ruxsat yetishmasa, <code>ORA-29532: Java call terminated by uncaught Java exception: java.security.AccessControlException</code> xatosi chiqadi.</p>
 
-<h3>Oddiy namoyish</h3>
+<h3 id="oddiy-namoyish">Oddiy namoyish</h3>
 <p>Kitob butun jarayonni oddiy vazifa misolida ko'rsatadi: <b>PL/SQL'dan faylni o'chirish</b>. 8i'gacha buning uchun noqulay yo'llar bor edi: quvur (pipe) orqali C dasturiga xabar yuborish yoki tashqi protsedura (28-bob). Java yechimi soddaroq: Java'ning tayyor klasslarida fayllar bilan ishlash uchun qulay API bor. (9i R2'dan <code>UTL_FILE.FREMOVE</code> ham bor, 22-bob, lekin misol Java bilan ishlash bosqichlarini yaxshi ko'rsatadi.)</p>
 <p>Bosqichlar:</p>
 <ol>
@@ -96,10 +97,10 @@
 <li>PL/SQL'dan fayllarni o'chirish.</li>
 </ol>
 
-<h4>Java imkoniyatini topish</h4>
+<h4 id="java-imkoniyatini-topish">Java imkoniyatini topish</h4>
 <p>Java'da fayllar <code>java.io.File</code> klassi bilan ifodalanadi. Uning konstruktori fayl nomini qabul qiladi, <code>delete()</code> metodi esa faylni o'chiradi va muvaffaqiyatli bo'lsa <code>true</code> qaytaradi. Kerakli imkoniyat shu.</p>
 
-<h4>O'z Java klassingizni yaratish</h4>
+<h4 id="oz-java-klassingizni-yaratish">O'z Java klassingizni yaratish</h4>
 <p>Nega <code>File.delete</code>ni to'g'ridan-to'g'ri chaqirib bo'lmaydi? Chunki PL/SQL faqat <b>statik</b> (<code>static</code>) metodlarni chaqira oladi, <code>delete</code> esa obyekt (nusxa) metodi: avval <code>File</code> obyektini yaratish kerak. Shuning uchun kichik "o'ram" klass yozamiz:</p>
 <pre><code><span class="kw">import</span> java.io.File;
 
@@ -116,15 +117,22 @@
    }
 }</code></pre>
 <p>Metod <code>boolean</code> emas, <code>int</code> qaytaradi, chunki PL/SQL <code>BOOLEAN</code> turi Java'ga avtomatik moslashtirilmaydi. <code>main</code> metodi klassni bazaga yuklashdan oldin buyruq qatorida sinab ko'rish uchun qo'shilgan.</p>
+<p>PL/SQL dasturchisi uchun Java'ning asosiy farqlari:</p><ul>
+<li>bloklar <code>BEGIN … END</code> bilan emas, <code>{ }</code> qavslari bilan belgilanadi;</li>
+<li>katta-kichik harf farqlanadi: <code>if</code> va <code>IF</code> boshqa-boshqa;</li>
+<li>o'zlashtirish belgisi <code>:=</code> emas, <code>=</code>;</li>
+<li>argumentsiz metod ham qavs bilan chaqiriladi: <code>myFile.delete()</code>. Aks holda kompilyator uni klass a'zosi deb tushunadi;</li>
+<li>ayrim metodlar maxsus ma'noga ega: <code>main</code> klassni buyruq qatoridan ishga tushiradi, <code>toString</code> esa obyektni matn sifatida chiqarishda avtomatik chaqiriladi.</li>
+</ul>
 
-<h4>Kompilyatsiya qilish va Oracle'ga yuklash</h4>
+<h4 id="kompilyatsiya-qilish-va-oraclega-yuklash">Kompilyatsiya qilish va Oracle'ga yuklash</h4>
 <pre><code><span class="com"># buyruq qatorida</span>
 javac JDelete.java
 java JDelete /tmp/sinov.txt        <span class="com"># 1 — o'chirildi; qayta ishga tushirilsa 0</span>
 loadjava -user kutubxona@baza -oci8 -resolve JDelete.class</code></pre>
 <p>Klass bazaga yuklangach, u <code>USER_OBJECTS</code>da <code>JAVA CLASS</code> turidagi obyekt sifatida ko'rinadi.</p>
 
-<h4>PL/SQL o'ramini yaratish</h4>
+<h4 id="pl-sql-oramini-yaratish">PL/SQL o'ramini yaratish</h4>
 <p>Endi tashqi ko'rinishi oddiy PL/SQL funksiyasi bo'lgan, lekin aslida Java metodini chaqiruvchi o'ram yaratamiz. Bu <b>chaqiruv spetsifikatsiyasi</b> (call spec) deyiladi:</p>
 <pre><code><span class="kw">CREATE OR REPLACE FUNCTION</span> fdelete (p_fayl <span class="kw">IN VARCHAR2</span>)
    <span class="kw">RETURN NUMBER</span>
@@ -133,7 +141,7 @@ loadjava -user kutubxona@baza -oci8 -resolve JDelete.class</code></pre>
 /</code></pre>
 <p><code>NAME</code> satrida Java metodining to'liq tavsifi beriladi. Parametr turlari <b>to'liq nomlar</b> bilan yoziladi (<code>String</code> emas, <code>java.lang.String</code>). <code>int</code> esa primitiv tur, shuning uchun qisqa yoziladi. <code>main</code> metodini ham o'rash mumkin: <code>NAME 'JDelete.main(java.lang.String[])'</code>. <code>main</code> maxsus: u String massivini qabul qilsa ham, chaqiruv spetsifikatsiyasida istalgan sondagi parametr bo'lishi mumkin.</p>
 
-<h4>PL/SQL'dan fayllarni o'chirish</h4>
+<h4 id="pl-sqldan-fayllarni-ochirish">PL/SQL'dan fayllarni o'chirish</h4>
 <pre><code><span class="kw">EXEC</span> DBMS_OUTPUT.PUT_LINE(fdelete(<span class="str">'/tmp/sinov.txt'</span>))
 <span class="com">-- ORA-29532: ... java.security.AccessControlException:
 --   the Permission (java.io.FilePermission /tmp/sinov.txt delete) has not been granted to KUTUBXONA.
@@ -144,9 +152,10 @@ loadjava -user kutubxona@baza -oci8 -resolve JDelete.class</code></pre>
 
 <span class="kw">EXEC</span> DBMS_OUTPUT.PUT_LINE(fdelete(<span class="str">'/tmp/sinov.txt'</span>))   <span class="com">-- 1</span>
 <span class="kw">EXEC</span> DBMS_OUTPUT.PUT_LINE(fdelete(<span class="str">'/tmp/sinov.txt'</span>))   <span class="com">-- 0 (allaqachon o'chirilgan)</span></code></pre>
+<p>Bu yerda ham <code>COMMIT</code>ni unutmang: ruxsat lug'at jadvaliga yoziladi. Amalda butun katalog emas, kerakli fayllarning o'ziga ruxsat bergan xavfsizroq.</p>
 <p>Ishlaydi! Bu funksiya ustiga yangi utilitalar qurish mumkin. Masalan, katalogdagi niqob bo'yicha (<code>*.tmp</code>) fayllarni o'chiruvchi protsedura. Ammo eng to'g'risi — bularning hammasini paketga joylashtirish. Kitob bob davomida aynan shunday qiladi.</p>
 
-<h3>loadjava'dan foydalanish</h3>
+<h3 id="loadjavadan-foydalanish">loadjava'dan foydalanish</h3>
 <p><code>loadjava</code> — Java fayllarini bazaga yuklovchi operatsiya tizimi dasturi. Sxemada birinchi marta ishga tushirilganda u yordamchi obyektlarni yaratadi:</p>
 <ul>
 <li><code>CREATE$JAVA$LOB$TABLE</code> — yuklangan Java elementlari saqlanadigan jadval. Har bir klass BLOB ustunida bitta qator;</li>
@@ -167,7 +176,7 @@ loadjava -user kutubxona@baza -oci8 -resolve JDelete.class</code></pre>
 <tr><td><code>-schema</code></td><td>obyektlarni boshqa sxemaga yuklash (<code>CREATE ANY PROCEDURE</code> kerak)</td></tr>
 <tr><td><code>-synonym</code></td><td>yuklangan klasslar uchun ommaviy sinonim yaratish</td></tr>
 <tr><td><code>-verbose</code></td><td>jarayon haqida batafsil xabarlar — juda foydali</td></tr>
-<tr><td><code>-debug</code></td><td><code>loadjava</code>ning o'zini disk raskadrovka qilish uchun (kamdan-kam kerak)</td></tr>
+<tr><td><code>-debug</code></td><td><code>loadjava</code>ning o'zini debug qilish uchun (kamdan-kam kerak)</td></tr>
 </table>
 <p><code>loadjava</code> o'rniga SQL'dan to'g'ridan-to'g'ri ham yuklash mumkin:</p>
 <pre><code><span class="kw">CREATE OR REPLACE AND COMPILE JAVA SOURCE NAMED</span> <span class="str">"JDelete"</span> <span class="kw">AS</span>
@@ -179,18 +188,18 @@ loadjava -user kutubxona@baza -oci8 -resolve JDelete.class</code></pre>
 };
 /</code></pre>
 
-<h3>dropjava'dan foydalanish</h3>
+<h3 id="dropjavadan-foydalanish">dropjava'dan foydalanish</h3>
 <p><code>dropjava</code> <code>loadjava</code>ning teskarisini bajaradi: fayl nomlarini sxema obyektlari nomlariga aylantiradi va ularni bog'liq ma'lumotlar bilan birga o'chiradi. Klassni o'chirish unga bevosita yoki bilvosita bog'liq klasslarni yaroqsiz qiladi. Manba obyektini o'chirish undan hosil qilingan klasslarni ham o'chiradi. Sintaksis deyarli bir xil:</p>
 <pre><code>dropjava {-user | -u} foydalanuvchi/parol[@baza] [opsiyalar ...] fayl [fayl ...]</code></pre>
 <p>SQL'da esa: <code>DROP JAVA CLASS "JDelete"</code>, <code>DROP JAVA SOURCE "JDelete"</code>.</p>
 
-<h3>Bazadagi Java'ni boshqarish</h3>
+<h3 id="bazadagi-javani-boshqarish">Bazadagi Java'ni boshqarish</h3>
 
-<h4>Oracle'dagi Java nomlar fazosi</h4>
+<h4 id="oracledagi-java-nomlar-fazosi">Oracle'dagi Java nomlar fazosi</h4>
 <p>Oracle har bir Java klassini sxema obyekti sifatida saqlaydi. Obyekt nomi klassning to'liq nomidan (paket nomlari bilan) hosil qilinadi, lekin nuqtalar o'rniga <b>qiya chiziqlar</b> qo'yiladi: <code>oracle.sqlj.checker.OracleSimpleChecker</code> klassi bazada <code>oracle/sqlj/checker/OracleSimpleChecker</code> nomini oladi.</p>
 <p>Oracle obyekt nomlari 30 belgi bilan cheklangan (12.2'dan 128 bayt), Java nomlari esa ancha uzun bo'lishi mumkin. Oracle 4000 belgigacha nomli Java klassini yuklashga ruxsat beradi. Agar nom chegaradan uzun bo'lsa, baza avtomatik ravishda qisqa taxallus yaratadi. Kodda uni ishlatish shart emas: siz haqiqiy nomni yozaverasiz, Oracle esa uni kerak bo'lganda taxallusga moslaydi.</p>
 
-<h4>Yuklangan Java elementlarini ko'rish</h4>
+<h4 id="yuklangan-java-elementlarini-korish">Yuklangan Java elementlarini ko'rish</h4>
 <table>
 <tr><th>Ko'rinish</th><th>Mazmuni</th></tr>
 <tr><td><code>USER_OBJECTS</code>, <code>ALL_OBJECTS</code>, <code>DBA_OBJECTS</code></td><td><code>JAVA SOURCE</code>, <code>JAVA CLASS</code>, <code>JAVA RESOURCE</code> turidagi obyektlar haqida ma'lumot</td></tr>
@@ -207,7 +216,7 @@ loadjava -user kutubxona@baza -oci8 -resolve JDelete.class</code></pre>
  <span class="kw">ORDER BY</span> object_type, object_name;</code></pre>
 <p><code>WHERE</code> sharti Oracle Java obyektlarini boshqarish uchun yaratgan yordamchi obyektlarni chiqarib tashlaydi. Nomi uzun yoki tarjima qilib bo'lmaydigan Unicode belgilari bor obyektlar uchun <code>OBJECT_NAME</code>da qisqa nom ko'rinadi. To'liq nomni olish uchun <code>DBMS_JAVA.LONGNAME</code> ishlatiladi.</p>
 
-<h3>DBMS_JAVA'dan foydalanish</h3>
+<h3 id="dbms-javadan-foydalanish">DBMS_JAVA'dan foydalanish</h3>
 <p><code>DBMS_JAVA</code> o'rnatilgan paketi bazadagi JVM'ning turli xususiyatlariga kirish va ularni o'zgartirish imkonini beradi. Unda ko'p dasturlar bor, ularning ko'pi Oracle'ning ichki foydalanishi uchun. Foydali dasturlarning ko'pini SQL'dan ham chaqirish mumkin. Bundan tashqari, yuqorida ko'rilgan xavfsizlik dasturlari ham shu paketda.</p>
 <table>
 <tr><th>Dastur</th><th>Tavsif</th></tr>
@@ -219,7 +228,7 @@ loadjava -user kutubxona@baza -oci8 -resolve JDelete.class</code></pre>
 <tr><td><code>EXPORT_SOURCE</code>, <code>EXPORT_RESOURCE</code>, <code>EXPORT_CLASS</code></td><td>Java sxema obyektini LOB'ga eksport qiladi</td></tr>
 </table>
 
-<h4>LONGNAME: uzun Java nomlarini aylantirish</h4>
+<h4 id="longname-uzun-java-nomlarini-aylantirish">LONGNAME: uzun Java nomlarini aylantirish</h4>
 <pre><code><span class="com">-- Qisqa va uzun nomlari farq qiladigan klasslar</span>
 <span class="kw">SELECT</span> object_name <span class="kw">AS</span> qisqa_nom, DBMS_JAVA.LONGNAME(object_name) <span class="kw">AS</span> uzun_nom
   <span class="kw">FROM</span> user_objects
@@ -227,7 +236,7 @@ loadjava -user kutubxona@baza -oci8 -resolve JDelete.class</code></pre>
    <span class="kw">AND</span> object_name != DBMS_JAVA.LONGNAME(object_name);</code></pre>
 <p>Masalan, <code>DropAnyObjectIdentifiedByTypeAndName</code> klassi uchun Oracle <code>/247421b0_DropAnyObjectIdentif</code> kabi qisqa nom yaratadi.</p>
 
-<h4>GET_, SET_ va RESET_COMPILER_OPTION: kompilyator opsiyalari</h4>
+<h4 id="get-set-va-reset-compiler-option-kompilyator-opsiyalari">GET_, SET_ va RESET_COMPILER_OPTION: kompilyator opsiyalari</h4>
 <p>Kompilyatorning 40 ga yaqin opsiyasidan faqat uchtasini <code>JAVA$OPTIONS</code> jadvalida saqlash mumkin:</p>
 <ul>
 <li><b><code>encoding</code></b> — manba kod kodlashi. Ko'rsatilmasa, <code>System.getProperty("file.encoding")</code> natijasi ishlatiladi;</li>
@@ -239,7 +248,7 @@ loadjava -user kutubxona@baza -oci8 -resolve JDelete.class</code></pre>
 l_qiymat := DBMS_JAVA.GET_COMPILER_OPTION(<span class="str">''</span>, <span class="str">'encoding'</span>);</code></pre>
 <p><code>what</code> — Java paket nomi, klassning to'liq nomi yoki bo'sh satr. Kompilyator obyektning to'liq nomiga eng yaqin mos keladigan qatorni tanlaydi. Bo'sh satr har qanday obyektga mos keladi.</p>
 
-<h4>SET_OUTPUT: Java chiqishini yoqish</h4>
+<h4 id="set-output-java-chiqishini-yoqish">SET_OUTPUT: Java chiqishini yoqish</h4>
 <p>Baza ichida bajarilganda <code>System.out</code> va <code>System.err</code> chiqishi ekranga emas, server <b>kuzatuv fayllariga</b> ketadi. Bu kodni sinashda noqulay. <code>SET_OUTPUT</code> chiqishni <code>DBMS_OUTPUT</code> buferiga yo'naltiradi:</p>
 <pre><code><span class="kw">SET SERVEROUTPUT ON SIZE</span> 1000000
 <span class="kw">CALL</span> DBMS_JAVA.SET_OUTPUT(1000000);</code></pre>
@@ -252,7 +261,7 @@ l_qiymat := DBMS_JAVA.GET_COMPILER_OPTION(<span class="str">''</span>, <span cla
 <li><code>DBMS_OUTPUT</code> kabi, chiqish faqat chaqiruvchi dastur tugagandan keyin ko'rinadi.</li>
 </ul>
 
-<h4>EXPORT_SOURCE, EXPORT_RESOURCE va EXPORT_CLASS: sxema obyektlarini eksport qilish</h4>
+<h4 id="export-source-export-resource-va-export-class-sxema-obyektla">EXPORT_SOURCE, EXPORT_RESOURCE va EXPORT_CLASS: sxema obyektlarini eksport qilish</h4>
 <p>Bu protseduralar Java manbasi, resursi yoki klassini <code>BLOB</code> yoki <code>CLOB</code>ga yozadi. Masalan, bazaga yuklangan Java manba kodini olish uchun:</p>
 <pre><code><span class="kw">DECLARE</span>
    l_manba <span class="kw">CLOB</span>;
@@ -263,9 +272,9 @@ l_qiymat := DBMS_JAVA.GET_COMPILER_OPTION(<span class="str">''</span>, <span cla
 <span class="kw">END</span>;</code></pre>
 <p>Sxema nomini ikkinchi parametr sifatida berib, boshqa sxemadagi obyektni ham eksport qilish mumkin. Klasslar ikkilik bo'lgani uchun <code>EXPORT_CLASS</code> <code>BLOB</code> bilan ishlaydi.</p>
 
-<h3>Java'ni PL/SQL'da nashr qilish va ishlatish</h3>
+<h3 id="javani-pl-sqlda-nashr-qilish-va-ishlatish">Java'ni PL/SQL'da nashr qilish va ishlatish</h3>
 
-<h4>Chaqiruv spetsifikatsiyalari</h4>
+<h4 id="chaqiruv-spetsifikatsiyalari">Chaqiruv spetsifikatsiyalari</h4>
 <p>Chaqiruv spetsifikatsiyasi — bu tanasi <code>AS LANGUAGE JAVA NAME '...'</code> bilan almashtirilgan oddiy PL/SQL sarlavhasi:</p>
 <pre><code>{<span class="kw">IS</span> | <span class="kw">AS</span>} <span class="kw">LANGUAGE JAVA</span>
    <span class="kw">NAME</span> <span class="str">'metodning_to''liq_nomi (java_tur[, java_tur]...) [return java_tur]'</span></code></pre>
@@ -277,7 +286,7 @@ l_qiymat := DBMS_JAVA.GET_COMPILER_OPTION(<span class="str">''</span>, <span cla
 <li><b><code>OUT</code> parametrli protsedura</b>: Java tomonida mos parametr <b>bir elementli massiv</b> bo'ladi: <code>NAME 'utils.ReadFile.read(java.lang.String, java.lang.String[])'</code>.</li>
 </ul>
 
-<h4>Chaqiruv spetsifikatsiyalari uchun ba'zi qoidalar</h4>
+<h4 id="chaqiruv-spetsifikatsiyalari-uchun-bazi-qoidalar">Chaqiruv spetsifikatsiyalari uchun ba'zi qoidalar</h4>
 <ul>
 <li>PL/SQL chaqiruv spetsifikatsiyasi va u nashr qiladigan Java metodi <b>bir sxemada</b> bo'lishi kerak.</li>
 <li>Faqat <b><code>public static</code></b> metodlarni nashr qilish mumkin. Istisno — SQL obyekt turining <code>MEMBER</code> metodlari: ular uchun nusxa metodlari nashr qilinadi.</li>
@@ -286,7 +295,7 @@ l_qiymat := DBMS_JAVA.GET_COMPILER_OPTION(<span class="str">''</span>, <span cla
 <li><code>OUT</code> yoki <code>IN OUT</code> parametrli funksiyani SQL DML operatorlaridan chaqirib bo'lmaydi.</li>
 </ul>
 
-<h4>Ma'lumot turlarini moslashtirish</h4>
+<h4 id="malumot-turlarini-moslashtirish">Ma'lumot turlarini moslashtirish</h4>
 <p>PL/SQL va Java parametrlari hamda funksiya natijasi <b>pozitsiya bo'yicha</b> bog'lanadi va mos turlarga ega bo'lishi kerak. Ruxsat etilgan moslashtirishlar uchun Oracle aylantirishni avtomatik bajaradi:</p>
 <table>
 <tr><th>SQL turi</th><th>Java klasslari</th></tr>
@@ -306,7 +315,7 @@ l_qiymat := DBMS_JAVA.GET_COMPILER_OPTION(<span class="str">''</span>, <span cla
 </table>
 <p>Muhim: avtomatik aylantirish faqat <b>SQL</b> turlari uchun. PL/SQL'ga xos turlar — <code>BINARY_INTEGER</code>, <code>PLS_INTEGER</code>, <code>BOOLEAN</code>, assotsiativ massivlar — qo'llab-quvvatlanmaydi. Ular uchun qo'lda aylantirish kerak (pastdagi <code>BOOLEAN</code> misoliga qarang).</p>
 
-<h4>SQL'da Java metodini chaqirish</h4>
+<h4 id="sqlda-java-metodini-chaqirish">SQL'da Java metodini chaqirish</h4>
 <p>PL/SQL'ga o'ralgan Java metodlarini SQL operatorlaridan ham chaqirish mumkin. Ammo ular PL/SQL funksiyalari kabi "tozalik" qoidalariga bo'ysunishi kerak:</p>
 <ul>
 <li><code>SELECT</code> yoki parallel <code>INSERT</code>/<code>UPDATE</code>/<code>MERGE</code>/<code>DELETE</code>dan chaqirilgan metod jadvallarni o'zgartira olmaydi;</li>
@@ -315,7 +324,7 @@ l_qiymat := DBMS_JAVA.GET_COMPILER_OPTION(<span class="str">''</span>, <span cla
 </ul>
 <p>Qoida buzilsa, SQL operatori tahlil qilinayotganda xato chiqadi.</p>
 
-<h4>Java bilan istisnolarni qayta ishlash</h4>
+<h4 id="java-bilan-istisnolarni-qayta-ishlash">Java bilan istisnolarni qayta ishlash</h4>
 <p>Java istisnolar arxitekturasi PL/SQL'nikiga o'xshaydi: Java'da istisno "tashlanadi" (throw) va "ushlanadi" (catch). Lekin u kuchliroq: barcha istisnolar <code>Exception</code> klassi yoki uning vorislari obyektlari. Ularni parametr sifatida uzatish va boshqa obyektlar kabi ishlatish mumkin. Java saqlangan metodida SQL operatori xato bersa, <code>java.sql.SQLException</code> vorisi bo'lgan obyekt tashlanadi. Uning <code>getErrorCode</code> va <code>getMessage</code> metodlari Oracle xato kodi va xabarini qaytaradi.</p>
 <p>Kitob JDBC orqali obyektlarni o'chiradigan klass misolini ko'rsatadi:</p>
 <pre><code><span class="kw">import</span> java.sql.*;
@@ -340,6 +349,7 @@ l_qiymat := DBMS_JAVA.GET_COMPILER_OPTION(<span class="str">''</span>, <span cla
 <span class="kw">AS LANGUAGE JAVA</span>
    <span class="kw">NAME</span> <span class="str">'DropAny.object (java.lang.String, java.lang.String)'</span>;</code></pre>
 <p>(Bu ishni PL/SQL'da dinamik SQL bilan ancha oson qilish mumkin, lekin Java'da yozilsa, uni PL/SQL'siz boshqa Java dasturlari ham ishlata oladi.)</p>
+<p>Nomlar SQL matniga to'g'ridan-to'g'ri qo'shilgani uchun bu misolni tashqi kiritma bilan ishlatmang. Amalda tur va nomni avval PL/SQL tomonda <code>DBMS_ASSERT</code> yoki ruxsat etilgan ro'yxat bilan tekshiring (16-bob).</p>
 <p>Mavjud bo'lmagan jadvalni o'chirishga urinilsa:</p>
 <ul>
 <li>istisno Java ichida ushlangani uchun PL/SQL'ga hech qanday xato qaytmaydi: "PL/SQL procedure successfully completed";</li>
@@ -350,18 +360,16 @@ l_qiymat := DBMS_JAVA.GET_COMPILER_OPTION(<span class="str">''</span>, <span cla
 -29532
 ORA-29532: Java call terminated by uncaught Java exception: java.sql.SQLException:
 ORA-00942: table or view does not exist</code></pre>
-<p>Ya'ni PL/SQL'da <code>SQLCODE</code> doim umumiy <code>-29532</code> bo'ladi. Haqiqiy xatoni bilish uchun <code>SQLERRM</code> matnidan <code>java.sql.SQLException:</code> qismidan keyingi <code>ORA-NNNNN</code> kodini ajratib olish kerak. Kitob buning uchun yordamchi protsedura taklif qiladi:</p>
-<pre><code><span class="kw">FUNCTION</span> asl_xato_kodi <span class="kw">RETURN PLS_INTEGER</span> <span class="kw">IS</span>
-   l_xabar <span class="kw">VARCHAR2</span>(4000) := <span class="kw">SQLERRM</span>;
-   l_joy   <span class="kw">PLS_INTEGER</span> := <span class="kw">INSTR</span>(l_xabar, <span class="str">'java.sql.SQLException: ORA-'</span>);
+<p>Ya'ni PL/SQL'da <code>SQLCODE</code> doim umumiy <code>-29532</code> bo'ladi. Haqiqiy xatoni bilish uchun <code>SQLERRM</code> matnidan <code>java.sql.SQLException:</code> qismidan keyingi <code>ORA-NNNNN</code> kodini ajratib olish kerak. Kitob buning uchun saytidagi <code>getErrorInfo</code> dasturiga ishora qiladi. Yangi JDBC drayverlari boshqa klass nomini (masalan, <code>java.sql.SQLSyntaxErrorException</code>) chiqarishi mumkin, shuning uchun quyidagi variantimiz matndagi ikkinchi <code>ORA-</code> kodini qidiradi:</p>
+<pre><code><span class="kw">FUNCTION</span> asl_xato_kodi <span class="kw">RETURN</span> <span class="kw">PLS_INTEGER</span> <span class="kw">IS</span>
+   l_kod <span class="kw">VARCHAR2</span>(5);
 <span class="kw">BEGIN</span>
-   <span class="kw">IF</span> l_joy &gt; 0 <span class="kw">THEN</span>
-      <span class="kw">RETURN</span> -<span class="kw">TO_NUMBER</span>(<span class="kw">SUBSTR</span>(l_xabar, l_joy + <span class="kw">LENGTH</span>(<span class="str">'java.sql.SQLException: ORA-'</span>), 5));
-   <span class="kw">END IF</span>;
-   <span class="kw">RETURN SQLCODE</span>;
+   <span class="com">-- birinchi ORA-29532, ikkinchisi asl xato</span>
+   l_kod := REGEXP_SUBSTR(SQLERRM, <span class="str">'ORA-([0-9]{5})'</span>, 1, 2, <span class="kw">NULL</span>, 1);
+   <span class="kw">RETURN</span> <span class="kw">CASE</span> <span class="kw">WHEN</span> l_kod <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">THEN</span> -TO_NUMBER(l_kod) <span class="kw">ELSE</span> SQLCODE <span class="kw">END</span>;
 <span class="kw">END</span>;</code></pre>
 
-<h4>Fayl I/O imkoniyatlarini kengaytirish</h4>
+<h4 id="fayl-i-o-imkoniyatlarini-kengaytirish">Fayl I/O imkoniyatlarini kengaytirish</h4>
 <p>Kitob yozilgan paytdagi <code>UTL_FILE</code> fayllarni faqat ketma-ket o'qish va yozish imkonini berardi (9i R2'da <code>FREMOVE</code>, <code>FCOPY</code>, <code>FRENAME</code> qo'shildi). Java esa fayllar bilan ishlash uchun ko'p klasslar beradi. Muallif <code>JDelete</code>ni <b><code>JFile</code></b> klassiga va uni o'rovchi <b><code>xfile</code></b> PL/SQL paketiga kengaytiradi. U quyidagi savollarga javob beradi va amallarni bajaradi:</p>
 <ul>
 <li>fayldan o'qish mumkinmi? yozish mumkinmi? fayl mavjudmi? nom fayl yoki katalogmi?</li>
@@ -398,6 +406,7 @@ ORA-00942: table or view does not exist</code></pre>
    String[] filesList = <span class="kw">new</span> File(dir).list();
    <span class="kw">return new</span> ARRAY(arraydesc, conn, filesList);
 }</code></pre>
+<p><code>File.list()</code> nom katalog bo'lmasa yoki o'qib bo'lmasa <code>null</code> qaytaradi, buni tekshiring. <code>ArrayDescriptor</code> yangi drayverlarda eskirgan deb belgilangan; hozir <code>((OracleConnection) conn).createOracleArray("KATALOG_ROYXATI_T", filesList)</code> ishlatiladi.</p>
 <pre><code><span class="kw">FUNCTION</span> dirlist (p_katalog <span class="kw">IN VARCHAR2</span>) <span class="kw">RETURN</span> katalog_royxati_t
 <span class="kw">AS LANGUAGE JAVA</span>
    <span class="kw">NAME</span> <span class="str">'JFile.dirlist(java.lang.String) return oracle.sql.ARRAY'</span>;
@@ -412,16 +421,16 @@ ORA-00942: table or view does not exist</code></pre>
 <span class="kw">END</span>;</code></pre>
 <p><code>xfile</code> paketida yana: fayl nomlarini massiv emas, ro'yxat (satr) sifatida olish, niqob bo'yicha filtrlash, fayl kengaytmasini o'zgartirish. Shuningdek, unda <code>UTL_FILE</code>ning barcha kirish nuqtalari (<code>FOPEN</code>, <code>PUT_LINE</code>...) ham takrorlangan. Shunda dasturchi <code>UTL_FILE</code>ni faqat fayl dastagi turi va istisnolar uchun ishlatadi, qolgan hamma narsa bitta paketda.</p>
 
-<h4>Boshqa misollar</h4>
+<h4 id="boshqa-misollar">Boshqa misollar</h4>
 <p>Kitob veb-saytida Java bilan PL/SQL imkoniyatlarini kengaytirishning yana bir nechta misoli bor:</p>
 <ul>
 <li><b><code>utlzip.sql</code></b> — fayllarni siqish (zip). U <code>CREATE OR REPLACE JAVA SOURCE</code> bilan klassni <code>loadjava</code>siz to'g'ridan-to'g'ri yuklashni ham ko'rsatadi. 10g'dan esa Oracle'ning o'rnatilgan <code>UTL_COMPRESS</code> paketi bor, shuning uchun bu misol endi unchalik kerak emas.</li>
 <li><b><code>DeleteFile.java</code> va <code>deletefile.sql</code></b> — PL/SQL to'plamini (obyektlarning ichma-ich jadvali) Java'ga <code>oracle.sql.ARRAY</code> sifatida uzatish. Java tomonida massivdan <code>getResultSet()</code> bilan natija to'plami olinadi va har bir element <code>STRUCT</code> sifatida o'qiladi. Misol katalogdagi berilgan sanadan keyin o'zgartirilgan barcha fayllarni o'chiradi.</li>
 <li><b><code>utlcmd.sql</code></b> — PL/SQL'dan istalgan operatsion tizim buyrug'ini bajarish. Muallif ogohlantiradi: bu "xavfli darajada oson", ehtiyotkorlik bilan ishlating.</li>
 </ul>
-<div class="box note"><b class="t">Bugungi kun uchun</b>Bazadagi Java (OJVM) hamon qo'llab-quvvatlanadi, lekin u kamroq ishlatiladi. Fayl va katalog amallari uchun ko'pincha <code>UTL_FILE</code> va <code>DBMS_SCHEDULER</code>ning tashqi vazifalari (<code>EXECUTABLE</code> turidagi job), siqish uchun <code>UTL_COMPRESS</code>, HTTP uchun <code>UTL_HTTP</code> yetarli. Autonomous Database kabi bulutli xizmatlarda bazadagi Java cheklangan yoki mavjud emas. 23ai'da esa baza ichida JavaScript (Multilingual Engine, <code>DBMS_MLE</code>) ham bor.</div>
+<div class="box note"><b class="t">Bugungi kun uchun</b>Bazadagi Java (OJVM) hamon qo'llab-quvvatlanadi, lekin u kamroq ishlatiladi. Fayl va katalog amallari uchun ko'pincha <code>UTL_FILE</code> va <code>DBMS_SCHEDULER</code>ning tashqi vazifalari (<code>EXECUTABLE</code> turidagi job), siqish uchun <code>UTL_COMPRESS</code>, HTTP uchun <code>UTL_HTTP</code> yetarli. Autonomous Database kabi bulutli xizmatlarda bazadagi Java standart holatda yoqilmagan va cheklovlarga ega. 23ai'da esa baza ichida JavaScript (Multilingual Engine, <code>DBMS_MLE</code>) ham bor.</div>
 
-<div class="summary"><h4>Bob xulosasi</h4>
+<div class="summary"><h4 id="bob-xulosasi">Bob xulosasi</h4>
 <ul>
 <li>Bosqichlar: Java kodini yozish → kompilyatsiya → <code>loadjava</code> (yoki <code>CREATE JAVA</code>) → PL/SQL chaqiruv spetsifikatsiyasi (<code>AS LANGUAGE JAVA NAME '...'</code>) → imtiyozlar.</li>
 <li>Java ruxsatlari (8.1.6'dan): <code>DBMS_JAVA.GRANT_PERMISSION</code>/<code>RESTRICT_PERMISSION</code> va <code>COMMIT</code>. Yetishmasa — <code>ORA-29532</code>.</li>
@@ -435,6 +444,7 @@ ORA-00942: table or view does not exist</code></pre>
 </main>
 </div>
 <button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/sections.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

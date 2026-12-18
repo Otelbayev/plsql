@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>28-bob. Tashqi protseduralar</title>
+<meta name="color-scheme" content="light dark">
+<script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ch28">
 <div class="layout">
 <nav class="toc" id="toc"></nav>
-<main>
-<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<main id="main">
 <section class="chapter">
 <div class="chapter-label">VI qism · 28-bob</div>
 <h2>Tashqi protseduralar</h2>
@@ -25,12 +26,14 @@
 <p>Navbat va quvur usullarining umumiy kamchiligi: ikkita sessiya kerak (biri yozadi, biri o'qiydi). Bu esa ikki xil tranzaksiya degani, va bu ilova uchun muammo bo'lishi mumkin. Quvurda yana ma'lumotni qadoqlash va ochish muammosi bor. Ko'p bir vaqtdagi so'rovlarni qayta ishlash uchun esa o'z tinglovchi va taqsimlovchi tizimingizni yozishga to'g'ri kelishi mumkin. Tashqi protseduralar bu kamchiliklardan xoli va PL/SQL'ga deyarli har qanday boshqa til qila oladigan ishni bajarish imkonini beradi.</p>
 <p>Bob misollari GNU kompilyatorlar to'plami (GCC) bilan tuzilgan. U deyarli hamma joyda ishlaydi, lekin ba'zi hollarda platformangizning "o'z" kompilyatori kerak bo'lishi mumkin.</p>
 
-<h3>Tashqi protseduralarga kirish</h3>
+<h3 id="tashqi-protseduralarga-kirish">Tashqi protseduralarga kirish</h3>
 <p>Oracle ichidan tashqi dasturni chaqirish uchun u <b>umumiy kutubxona</b> (shared library) sifatida ishlashi kerak: Windows'da <code>.dll</code>, Linux/Solaris/AIX'da <code>.so</code>, HP-UX'da <code>.sl</code>. Nazariy jihatdan dasturni istalgan tilda yozish mumkin, faqat kompilyator va bog'lovchi (linker) C'dan chaqirsa bo'ladigan umumiy kutubxona yaratishi kerak. Tashqi dastur maxsus PL/SQL o'rami — <b>chaqiruv spetsifikatsiyasi</b> (call spec) bilan "nashr qilinadi". Tashqi funksiya qiymat qaytarsa, u PL/SQL funksiyasiga, hech narsa qaytarmasa (<code>void</code>), PL/SQL protsedurasiga mos keladi.</p>
 
-<h4>Misol: operatsion tizim buyrug'ini chaqirish</h4>
+<h4 id="misol-operatsion-tizim-buyrugini-chaqirish">Misol: operatsion tizim buyrug'ini chaqirish</h4>
 <p>Birinchi misol PL/SQL'ga istalgan OT buyrug'ini bajarish imkonini beradi. Bu xavfli eshitiladi va shunday ham. Bir necha xavfsizlik to'siqlari bo'lsa ham, DBA bunday kodga keng ruxsat berishga qarshi bo'ladi. Lekin misol mexanizmni yaxshi ko'rsatadi. C funksiyasi satrni qabul qilib, uni <code>system</code> funksiyasiga uzatadi:</p>
 <pre><code><span class="com">/* extprocsh.c */</span>
+<span class="kw">#include</span> &lt;stdlib.h&gt;
+
 <span class="kw">int</span> extprocsh(<span class="kw">char</span> *cmd)
 {
    <span class="kw">return</span> system(cmd);
@@ -68,7 +71,7 @@ gcc extprocsh.c -shared -o extprocsh.dll</code></pre>
 <span class="kw">SELECT</span> shell(<span class="str">'...'</span>) <span class="kw">FROM</span> dual;</code></pre>
 <p>Buyruqning standart chiqishi (stdout/stderr) yo'qoladi. Kerak bo'lsa, misoldagidek faylga yo'naltiring. Muhim: bu buyruqlar <code>extproc</code> jarayonini ishga tushirgan Oracle Net tinglovchisining huquqlari bilan bajariladi. DBA va xavfsizlik mutaxassisi buni albatta cheklashni xohlaydi.</p>
 
-<h4>Tashqi protseduralar arxitekturasi</h4>
+<h4 id="tashqi-protseduralar-arxitekturasi">Tashqi protseduralar arxitekturasi</h4>
 <p>Standart "agent" ishlatilganda nima bo'ladi:</p>
 <ol>
 <li>PL/SQL dvigateli kompilyatsiya qilingan koddan dastur tashqarida amalga oshirilganini biladi va <code>EXTPROC_CONNECTION_DATA</code> nomli TNS xizmatini qidiradi (odatda <code>tnsnames.ora</code>da).</li>
@@ -76,6 +79,7 @@ gcc extprocsh.c -shared -o extprocsh.dll</code></pre>
 <li><code>extproc</code> umumiy kutubxonani dinamik yuklaydi, argumentlarni yuboradi, natijani oladi va uni chaqiruvchiga qaytaradi.</li>
 </ol>
 <p>Har bir Oracle sessiyasi uchun bitta <code>extproc</code> jarayoni bo'ladi: u birinchi tashqi chaqiruvda ishga tushadi va sessiya uzilganda tugaydi. Har bir yangi kutubxona birinchi marta kerak bo'lganda yuklanadi.</p>
+<div class="box note"><b class="t">11g va undan keyin</b><p>Kitobdagi tavsif 10g'dagi tartibga mos. 11g'dan standart holatda <code>extproc</code>ni tinglovchi emas, baza jarayonining o'zi ishga tushiradi va Oracle xavfsizlik uchun aynan shu sozlamani tavsiya qiladi. Bunda <code>EXTPROC_DLLS</code> <code>$ORACLE_HOME/hs/admin/extproc.ora</code> faylida beriladi: <code>SET EXTPROC_DLLS=ONLY:/yo'l/a.so</code>. Bir o'zgaruvchi ikki joyda berilsa, <code>extproc.ora</code> <code>listener.ora</code>dan ustun turadi. Quyidagi tinglovchi sozlamalari ko'p oqimli agent, kutubxonadagi <code>AGENT</code> bandi yoki Windows'dagi umumiy server rejimi uchun kerak.</p></div>
 <p>Oracle tashqi protseduralarni qulay va samarali qilish uchun bergan imkoniyatlar:</p>
 <ul>
 <li><b>Umumiy DLL.</b> Dastur statik emas, dinamik bog'lanadigan kutubxonada bo'lishi kerak. Bu biroz qo'shimcha xarajat, lekin bir nechta sessiya bitta kutubxonani ishlatsa, xotira tejaladi. Dinamik modullarni yaratish va yangilash ham osonroq. Bitta kutubxonada ko'p funksiya bo'lishi mumkin, bu yuklanadigan fayllar sonini kamaytiradi.</li>
@@ -85,9 +89,9 @@ gcc extprocsh.c -shared -o extprocsh.dll</code></pre>
 </ul>
 <p>Kamchiligi: jarayonlararo aloqa muqarrar. Bu tashqi protsedura xotirasini baza serveri xotirasidan ajratish xavfsizligi uchun to'lanadigan narx.</p>
 
-<h3>Oracle Net sozlamasi</h3>
+<h3 id="oracle-net-sozlamasi">Oracle Net sozlamasi</h3>
 
-<h4>Tinglovchi sozlamasini belgilash</h4>
+<h4 id="tinglovchi-sozlamasini-belgilash">Tinglovchi sozlamasini belgilash</h4>
 <p>PL/SQL va umumiy kutubxonalar orasidagi aloqani Oracle Net qatlami ta'minlaydi. Standart o'rnatishlar odatda tashqi protseduralarni biroz qo'llab-quvvatlaydi, lekin xavfsizlik nuqtai nazaridan "qutidan chiqqan" sozlamani ishlatmaslik kerak. Kitobning oldingi nashri yozilayotganda tashqi protseduralar bilan bog'liq jiddiy zaiflik topilgan edi: masofaviy hujumchi Oracle Net TCP porti (odatda 1521) orqali autentifikatsiyasiz <code>extproc</code>ni ishga tushira olardi. Oracle uni yopdi, lekin umumiy qoida qoldi:</p>
 <div class="box warn"><b class="t">Ogohlantirish</b>Oracle tinglovchilarini doimo xavfsizlik devori (firewall) ortida saqlang. Tinglovchi portini hech qachon internetga yoki boshqa ishonchsiz tarmoqqa ochmang.</div>
 <p>Tavsiya etilgan yondashuv — baza tinglovchisidan <b>alohida</b> tashqi protseduralar tinglovchisi. <code>listener.ora</code> namunasi:</p>
@@ -124,7 +128,7 @@ Windows'da ikki nuqta ham ro'yxat ajratuvchisi, ham disk harfi ajratuvchisi bo'l
 <li><b>boshqa o'zgaruvchilar</b> — kutubxonalarga kerak bo'lgan muhit o'zgaruvchilari, masalan Unix'da <code>LD_LIBRARY_PATH=/usr/local/lib</code>. Ular vergul bilan ajratiladi.</li>
 </ul>
 
-<h4>Sozlamaning xavfsizlik xususiyatlari</h4>
+<h4 id="sozlamaning-xavfsizlik-xususiyatlari">Sozlamaning xavfsizlik xususiyatlari</h4>
 <p>Bu sozlama ikki muhim maqsadga erishadi:</p>
 <ul>
 <li>tizim administratori tashqi protseduralar tinglovchisini <b>cheklangan huquqli</b> OT foydalanuvchisi nomidan ishga tushira oladi (standart bo'yicha u Oracle serverini ishga tushirgan hisob nomidan ishlaydi);</li>
@@ -137,7 +141,7 @@ Windows'da ikki nuqta ham ro'yxat ajratuvchisi, ham disk harfi ajratuvchisi bo'l
       (CONNECT_DATA = (SID = extprocSID)(PRESENTATION = RO)))</code></pre>
 <p>Ixtiyoriy <code>PRESENTATION = RO</code> serverga mijoz "Remote-Ops" protokolidan foydalanishini aytadi va unumdorlikni biroz oshiradi. Qo'shimcha tinglovchi hisobining huquqlariga, ayniqsa OT va <code>oracle</code> hisobiga tegishli fayllarni o'zgartirish huquqlariga e'tibor bering. <code>TNS_ADMIN</code> muhit o'zgaruvchisi bilan bu tinglovchining <code>listener.ora</code> va <code>sqlnet.ora</code> fayllarini alohida katalogga ko'chirish ham mumkin. Muallif Oracle'ning xavfsizlik ogohlantirishlari sahifasini muntazam kuzatib borishni tavsiya qiladi.</p>
 
-<h3>Ko'p oqimli rejimni sozlash</h3>
+<h3 id="kop-oqimli-rejimni-sozlash">Ko'p oqimli rejimni sozlash</h3>
 <p>10g'dan bir nechta sessiya bitta tashqi protsedura jarayonini bo'lishishi mumkin. Sozlash biroz mehnat talab qiladi, lekin foydalanuvchilar ko'p bo'lsa, o'zini oqlaydi. DBA uchun minimal qadamlar:</p>
 <ol>
 <li>tashqi protseduralar tinglovchisini to'xtatish: <code>lsnrctl stop extproc_listener</code>;</li>
@@ -172,7 +176,7 @@ agtctl startup extproc PLSExtProc</code></pre>
          (CONNECT_DATA = (SID = PLSExtProc_002)(PRESENTATION = RO))))</code></pre>
 <p>Endi Oracle Net agentlardan birini tasodifiy tanlaydi. Ulanib bo'lmasa (masalan, sessiyalar chegarasi to'lgan), keyingisini sinaydi. Hech biriga ulanib bo'lmasa: <code>ORA-28575: unable to open RPC connection to external procedure agent</code>. Unutmang: ko'p oqimli agentlarda C dasturi oqim uchun xavfsiz bo'lishi shart, bu esa oddiy ish emas.</p>
 
-<h3>Oracle kutubxonasini yaratish</h3>
+<h3 id="oracle-kutubxonasini-yaratish">Oracle kutubxonasini yaratish</h3>
 <p><code>CREATE LIBRARY</code> ma'lumotlar lug'atida tashqi umumiy kutubxona fayli uchun taxallus yaratadi. Uni faqat administratorlar va <code>CREATE LIBRARY</code> yoki <code>CREATE ANY LIBRARY</code> imtiyoziga ega foydalanuvchilar bajara oladi.</p>
 <pre><code><span class="kw">CREATE</span> [<span class="kw">OR REPLACE</span>] <span class="kw">LIBRARY</span> kutubxona_nomi
 <span class="kw">AS</span>
@@ -190,7 +194,7 @@ agtctl startup extproc PLSExtProc</code></pre>
 <li>har bir umumiy kutubxona fayli uchun bitta Oracle kutubxonasi yetarli. Unda istalgan sondagi C funksiyasi va unga istalgan sondagi chaqiruv spetsifikatsiyasi bo'lishi mumkin.</li>
 </ul>
 
-<h3>Chaqiruv spetsifikatsiyasini yozish</h3>
+<h3 id="chaqiruv-spetsifikatsiyasini-yozish">Chaqiruv spetsifikatsiyasini yozish</h3>
 <p>Tashqi protsedura anonim blokdan tashqari istalgan dastur birligining amalga oshirilishi bo'la oladi: mustaqil protsedura yoki funksiya, paket dasturi yoki obyekt turi metodi. Paket va obyekt turlarida chaqiruv spetsifikatsiyasi spetsifikatsiyada ham, tanada ham bo'lishi mumkin:</p>
 <pre><code><span class="com">-- tanasiz paket: chaqiruv spetsifikatsiyasi spetsifikatsiyaning o'zida</span>
 <span class="kw">CREATE PACKAGE</span> paket_nomi <span class="kw">AS</span>
@@ -206,7 +210,7 @@ agtctl startup extproc PLSExtProc</code></pre>
 <span class="kw">END</span>;</code></pre>
 <p>Ikkinchi usulda chaqiruv spetsifikatsiyasini o'zgartirganda faqat tana qayta kompilyatsiya qilinadi va bog'liq obyektlarning qayta kompilyatsiyasi kamayadi (20-bob). Paketning yopiq dasturlari ham tashqi protsedura bo'la oladi.</p>
 
-<h4>Chaqiruv spetsifikatsiyasining umumiy sintaksisi</h4>
+<h4 id="chaqiruv-spetsifikatsiyasining-umumiy-sintaksisi">Chaqiruv spetsifikatsiyasining umumiy sintaksisi</h4>
 <p>Chaqiruv spetsifikatsiyasini oddiy saqlangan dasturdan <code>AS LANGUAGE</code> bandi ajratib turadi (Oracle 8'dagi eskirgan shakli <code>AS EXTERNAL</code> edi):</p>
 <pre><code><span class="kw">AS LANGUAGE</span> C
    <span class="kw">LIBRARY</span> kutubxona_nomi
@@ -219,11 +223,11 @@ agtctl startup extproc PLSExtProc</code></pre>
 <li><b><code>LIBRARY</code></b> — <code>CREATE LIBRARY</code> bilan yaratilgan va siz bajara oladigan kutubxona.</li>
 <li><b><code>NAME</code></b> — C kutubxonasidagi funksiya nomi. Kichik yoki aralash harfli bo'lsa, qo'shtirnoqqa olinadi. Berilmasa, PL/SQL modulining nomi (katta harflarda) ishlatiladi.</li>
 <li><b><code>WITH CONTEXT</code></b> — PL/SQL chaqirilayotgan dasturga <code>OCIExtProcContext *</code> turidagi "kontekst ko'rsatkichi"ni uzatadi (<code>ociextp.h</code> sarlavha faylida). Bu Oracle sessiyasi haqidagi shaffof bo'lmagan tuzilma. Undan to'g'ridan-to'g'ri foydalanilmaydi, lekin u boshqa OCI chaqiruvlari uchun kerak: istisno ko'tarish, faqat chaqiruv davomida yashaydigan xotira ajratish, foydalanuvchi muhiti haqida ma'lumot olish.</li>
-<li><b><code>AGENT IN</code></b> — agentni bajarilish paytida parametr orqali tanlash (pastga qarang).</li>
+<li><code>AGENT IN</code> — agentni bajarilish paytida parametr orqali tanlash. U kutubxonada ko'rsatilgan agentdan ustun turadi (pastga qarang).</li>
 <li><b><code>PARAMETERS</code></b> — PL/SQL va C o'rtasida almashinadigan parametrlarning tartibi va turlari. Bu eng murakkab qism.</li>
 </ul>
 
-<h4>Parametrlarni moslashtirish: misolga qaytamiz</h4>
+<h4 id="parametrlarni-moslashtirish-misolga-qaytamiz">Parametrlarni moslashtirish: misolga qaytamiz</h4>
 <p>PL/SQL va C turlari faqat qisman o'xshash. PL/SQL o'zgaruvchilari <code>NULL</code> bo'lishi va uch qiymatli mantiqqa bo'ysunishi mumkin, C'da esa bunday tushuncha yo'q. C kutubxonasi qaysi milliy belgilar to'plami ishlatilayotganini bilmasligi mumkin. Yana bir savol: argument qiymat bo'yicha uzatiladimi yoki ko'rsatkich bo'yicha?</p>
 <p>Oldingi <code>shell</code> funksiyasi <code>NULL</code> argumentdan himoyalanmagan: <code>shell(NULL)</code> <code>ORA-01405: fetched column value is NULL</code> xatosini beradi. Agar <code>NULL</code> kirishga <code>NULL</code> natija qaytarishni xohlasak, <b>indikator o'zgaruvchilari</b> kerak. PL/SQL tomonida Oracle ularni avtomatik o'rnatadi va o'qiydi, C dasturi esa ularni aniq o'qishi va o'rnatishi kerak:</p>
 <pre><code><span class="kw">CREATE OR REPLACE FUNCTION</span> shell (p_buyruq <span class="kw">IN VARCHAR2</span>)
@@ -235,6 +239,7 @@ agtctl startup extproc PLSExtProc</code></pre>
                <span class="kw">RETURN</span> INDICATOR, <span class="kw">RETURN</span> INT);</code></pre>
 <p><code>PARAMETERS</code> elementlari C funksiyasi parametrlariga <b>pozitsiya va tur bo'yicha</b> mos kelishi kerak. <code>RETURN</code> uchun element (agar bo'lsa) ro'yxatda <b>oxirgi</b> bo'lishi kerak. Standart moslashtirish qabul qilinsa, <code>RETURN INT</code>ni tushirib qoldirish mumkin, lekin indikatorlar qolishi kerak. Muhimi: chaqiruvchi dastur uchun funksiyaning parametrlari soni va turlari o'zgarmadi.</p>
 <pre><code><span class="kw">#include</span> &lt;ociextp.h&gt;
+<span class="kw">#include</span> &lt;stdlib.h&gt;
 
 <span class="kw">int</span> extprocsh(<span class="kw">char</span> *cmd, <span class="kw">short</span> cmdInd, <span class="kw">short</span> *retInd)
 {
@@ -255,7 +260,7 @@ agtctl startup extproc PLSExtProc</code></pre>
 </ul>
 <pre><code>gcc -m64 -fPIC -shared -I$ORACLE_HOME/rdbms/public extprocsh.c -o extprocsh.so</code></pre>
 
-<h4>Parametrlarni moslashtirish: to'liq manzara</h4>
+<h4 id="parametrlarni-moslashtirish-toliq-manzara">Parametrlarni moslashtirish: to'liq manzara</h4>
 <p>Har bir PL/SQL turi PL/SQL kalit so'zi bilan belgilanadigan <b>tashqi turga</b>, u esa C turlarining ruxsat etilgan to'plamiga mos keladi. Ba'zan tashqi tur nomi C turi bilan bir xil, ba'zan yo'q: <code>PLS_INTEGER</code>ning standart tashqi turi <code>INT</code> (C'da <code>int</code>), <code>VARCHAR2</code>niki esa <code>STRING</code> (C'da <code>char *</code>). Ruxsat etilgan C turlari parametr rejimiga ham bog'liq:</p>
 <table>
 <tr><th>PL/SQL turi</th><th>Tashqi tur kalit so'zi</th><th>C turi: <code>IN</code> va funksiya natijasi</th><th>C turi: <code>IN OUT</code>, <code>OUT</code>, <code>BY REFERENCE</code></th></tr>
@@ -276,7 +281,7 @@ agtctl startup extproc PLSExtProc</code></pre>
 </table>
 <p>Faqat sonli argumentlar uzatilib, standart moslashtirishlar to'g'ri kelsa, <code>PARAMETERS</code> bandini butunlay tushirib qoldirish mumkin. Indikator yoki boshqa xususiyatlar kerak bo'lsa, u majburiy. Har bir qo'shimcha ma'lumot alohida parametr bo'lib, ham <code>PARAMETERS</code>da, ham C funksiyasi sarlavhasida paydo bo'ladi.</p>
 
-<h4>Yana sintaksis: PARAMETERS bandi</h4>
+<h4 id="yana-sintaksis-parameters-bandi">Yana sintaksis: PARAMETERS bandi</h4>
 <p><code>PARAMETERS</code> — vergul bilan ajratilgan ro'yxat. Unda besh xil element bo'lishi mumkin:</p>
 <ul>
 <li>parametr nomi va tashqi tur;</li>
@@ -295,7 +300,7 @@ agtctl startup extproc PLSExtProc</code></pre>
 <li><b>Tashqi tur</b> berilmasa, jadvaldagi standart qiymat olinadi.</li>
 </ul>
 
-<h4>PARAMETERS xususiyatlari</h4>
+<h4 id="parameters-xususiyatlari">PARAMETERS xususiyatlari</h4>
 <table>
 <tr><th>Xususiyat</th><th>Ma'nosi</th><th>C turlari</th><th>PL/SQL turlari va rejimlari</th><th>Uzatilishi</th></tr>
 <tr><td><code>INDICATOR</code></td><td>parametr <code>NULL</code>mi</td><td><code>short</code> (standart), <code>int</code>, <code>long</code></td><td>barcha skalyarlar (obyekt va to'plamlar uchun <code>INDICATOR STRUCT</code>); <code>IN</code>, <code>IN OUT</code>, <code>OUT</code>, <code>RETURN</code></td><td><code>IN</code> — qiymat bo'yicha (<code>BY REFERENCE</code>siz), qolganlari — ko'rsatkich</td></tr>
@@ -314,7 +319,7 @@ agtctl startup extproc PLSExtProc</code></pre>
 <pre><code><span class="kw">PARAMETERS</span> (<span class="kw">CONTEXT</span>, p_buyruq STRING, p_buyruq INDICATOR,
             p_buyruq CHARSETID, p_buyruq CHARSETFORM)</code></pre>
 
-<h3>Chaqirilgan C dasturidan istisno ko'tarish</h3>
+<h3 id="chaqirilgan-c-dasturidan-istisno-kotarish">Chaqirilgan C dasturidan istisno ko'tarish</h3>
 <p><code>shell</code> funksiyasi juda "C uslubida": natija holat kodi, chaqiruvchi uni tekshirishi kerak. PL/SQL uchun tabiiyroq yo'l — muammo bo'lsa istisno ko'taradigan protsedura. Ya'ni <code>RAISE_APPLICATION_ERROR</code>ning OCI ekvivalenti. Buning uchun:</p>
 <ul>
 <li>kontekstni uzatish;</li>
@@ -364,7 +369,7 @@ agtctl startup extproc PLSExtProc</code></pre>
 <tr><td><code>OCIExtProcGetEnv</code></td><td>SQL yoki PL/SQL bajarish uchun bazaga OCI orqali qayta murojaat qilish imkonini beradi</td></tr>
 </table>
 
-<h3>Standart bo'lmagan agentlar</h3>
+<h3 id="standart-bolmagan-agentlar">Standart bo'lmagan agentlar</h3>
 <p>9i'dan tashqi protsedura agentlarini boshqa mahalliy baza serverlariga ulanuvchi baza havolalari orqali ishga tushirish mumkin. Bu og'ir tashqi dasturlar yukini boshqa nusxalarga taqsimlash imkonini beradi. Boshqa server bo'lmasa ham, standart bo'lmagan agent <b>alohida jarayon</b> ishga tushiradi. Bu "injiq" tashqi dastur uchun foydali: uning <code>extproc</code>i qulasa ham, sessiyadagi boshqa tashqi protseduralarga ta'sir qilmaydi.</p>
 <pre><code><span class="com"># tnsnames.ora'ga qo'shimcha yozuv</span>
 agent0 =
@@ -395,10 +400,10 @@ agent0 =
 }</code></pre>
 <p>Tashqi protsedurani <b>boshqa kompyuterda</b> chaqirish kerak bo'lsa, ikki yo'l bor: mahalliy "o'tkazuvchi" tashqi protsedura yozib, u C darajasida masofaviy chaqiruv qilsin; yoki masofaviy kompyuterda tashqi protsedurani o'rovchi PL/SQL dasturi yaratib, uni baza havolasi orqali chaqirish. Tashqi protseduralar tinglovchisini boshqa kompyuterdan tarmoq ulanishlarini qabul qiladigan qilib sozlash mumkin emas.</p>
 
-<h4>Disk raskadrovka sarguzashti</h4>
-<p>Ba'zi disk raskadrovkachilar, jumladan GNU GDB, ishlab turgan jarayonga ulanib, tashqi protseduralarni disk raskadrovka qila oladi. Muallif tajribasi asosida umumiy reja:</p>
+<h4 id="debug-qilish-sarguzashti">Debug qilish sarguzashti</h4>
+<p>Ba'zi debuggerlar, jumladan GNU GDB, ishlab turgan jarayonga ulanib, tashqi protseduralarni debug qila oladi. Muallif tajribasi asosida umumiy reja:</p>
 <ol>
-<li>umumiy kutubxonani disk raskadrovka belgilari bilan kompilyatsiya qilish (GCC'da <code>-g</code>). Disk raskadrovkachi razryadi kutubxonaniki bilan mos bo'lishi kerak (64 bitli kutubxonaga 64 bitli <code>gdb</code>);</li>
+<li>umumiy kutubxonani debug belgilari bilan kompilyatsiya qilish (GCC'da <code>-g</code>). Debugger razryadi kutubxonaniki bilan mos bo'lishi kerak (64 bitli kutubxonaga 64 bitli <code>gdb</code>);</li>
 <li>ixtiyoriy: <code>plsql/demo</code> katalogidagi <code>dbgextp.sql</code> skriptini (10g'dan u Companion CD'da) o'z foydalanuvchingiz nomidan ishga tushirib, <code>DEBUG_EXTPROC</code> paketini yaratish. Undagi izohlarni albatta o'qing. <code>EXEC DEBUG_EXTPROC.startup_extproc_agent</code> agentni ishga tushiradi. Istalgan tashqi protsedurani chaqirish ham shunday qiladi;</li>
 <li><code>extproc</code> jarayoni PID'ini topish (<code>ps -ef</code>, <code>pgrep extproc</code>; Windows'da <code>tasklist.exe</code>);</li>
 <li>ulanish: <code>gdb $ORACLE_HOME/bin/extproc PID</code> (ruxsat xatosi bo'lsa — <code>oracle</code> hisobi nomidan);</li>
@@ -406,13 +411,13 @@ agent0 =
 </ol>
 <p>Windows'da muallif tinglovchi xizmatini "Local System" emas, o'z hisobi nomidan ishga tushirishi va <code>gdb</code>ni manba fayli joylashgan katalogdan ochishi kerak bo'lgan.</p>
 
-<h3>Tashqi protseduralarni boshqarish</h3>
+<h3 id="tashqi-protseduralarni-boshqarish">Tashqi protseduralarni boshqarish</h3>
 
-<h4>Kutubxonalarni o'chirish</h4>
+<h4 id="kutubxonalarni-ochirish">Kutubxonalarni o'chirish</h4>
 <pre><code><span class="kw">DROP LIBRARY</span> kutubxona_nomi;</code></pre>
-<p>Buning uchun <code>DROP LIBRARY</code> yoki <code>DROP ANY LIBRARY</code> imtiyozi kerak. Oracle o'chirishdan oldin bog'liqliklarni <b>tekshirmaydi</b>. Bu fayl nomi yoki joyini o'zgartirish kerak bo'lganda qulay: kutubxonani o'chirib qayta yaratasiz, bog'liq dasturlar ishlashda davom etadi. Lekin butunlay o'chirishdan oldin <code>DBA_DEPENDENCIES</code>da unga tayanadigan PL/SQL modullari bor-yo'qligini tekshiring.</p>
+<p>O'z kutubxonangizni o'chirish uchun alohida imtiyoz shart emas, boshqa sxemadagisi uchun <code>DROP ANY LIBRARY</code> kerak. (Kitobda <code>DROP LIBRARY</code> imtiyozi ham aytilgan, lekin Oracle'da bunday tizim imtiyozi yo'q.) Oracle o'chirishdan oldin bog'liqliklarni tekshirmaydi. Bu fayl nomi yoki joyini o'zgartirishda qulay: kutubxonani o'chirib qayta yaratasiz va bog'liq dasturlar ishlashda davom etadi. Butunlay o'chirishdan oldin esa <code>DBA_DEPENDENCIES</code>da unga tayanadigan PL/SQL modullari bor-yo'qligini tekshiring.</p>
 
-<h4>Ma'lumotlar lug'ati</h4>
+<h4 id="malumotlar-lugati">Ma'lumotlar lug'ati</h4>
 <table>
 <tr><th>Savol</th><th>Ko'rinish</th><th>Misol</th></tr>
 <tr><td>Qanday kutubxonalar yaratganman?</td><td><code>USER_LIBRARIES</code></td><td><code>SELECT * FROM user_libraries;</code></td></tr>
@@ -420,9 +425,9 @@ agent0 =
 <tr><td>Hozir qaysi agentlar (ajratilgan va ko'p oqimli) ishlayapti?</td><td><code>V$HS_AGENT</code></td><td><code>SELECT * FROM v$hs_agent WHERE UPPER(program) LIKE 'EXTPROC%';</code></td></tr>
 <tr><td>Qaysi sessiyalar qaysi agentlarni ishlatyapti?</td><td><code>V$HS_SESSION</code></td><td><code>SELECT s.username, h.agent_id FROM v$session s, v$hs_session h WHERE s.sid = h.sid;</code></td></tr>
 </table>
-<p>Har biri uchun <code>ALL_</code> va <code>DBA_</code> variantlari ham bor.</p>
+<p><code>USER_</code> ko'rinishlarining <code>ALL_</code> va <code>DBA_</code> variantlari ham bor. <code>V$</code> ko'rinishlari uchun maxsus huquq kerak.</p>
 
-<h4>Qoidalar va ogohlantirishlar</h4>
+<h4 id="qoidalar-va-ogohlantirishlar">Qoidalar va ogohlantirishlar</h4>
 <ul>
 <li>C parametr rejimlarini (<code>IN</code>, <code>IN OUT</code>, <code>OUT</code>) bilmaydi. PL/SQL rejimi va C'dagi foydalanish o'rtasidagi nomuvofiqlik kompilyatsiyada ham, ko'pincha bajarilishda ham aniqlanmaydi. Qoidalar: <code>IN</code> parametrlarga qiymat bermang, <code>OUT</code>larni o'qimang, <code>IN OUT</code> va <code>OUT</code>larga doim qiymat bering, doim mos turdagi qiymat qaytaring.</li>
 <li>O'zgartiriladigan indikator va uzunliklar (<code>IN OUT</code>, <code>OUT</code>, <code>RETURN</code>) doim ko'rsatkich bo'yicha uzatiladi. O'zgartirilmaydiganlari <code>BY REFERENCE</code> berilmasa qiymat bo'yicha. Ko'rsatkich bo'yicha uzatilsa ham, ular faqat o'qish uchun.</li>
@@ -432,20 +437,21 @@ agent0 =
 </ul>
 <div class="box note"><b class="t">Bugungi kun uchun</b>Yangi versiyalarda (12c'dan) tashqi protseduralar xavfsizligi kuchaytirilgan: <code>CREATE LIBRARY</code> va chaqiruv spetsifikatsiyasida qo'shimcha imkoniyatlar paydo bo'lgan (masalan, kutubxonani DIRECTORY obyekti va <code>CREDENTIAL</code> bilan bog'lash, shunda <code>extproc</code> belgilangan OT foydalanuvchisi nomidan ishlaydi). Aniq sintaksisni o'z versiyangiz hujjatlarida tekshiring. OT buyrug'ini bajarish kabi oddiy vazifalar uchun ko'pincha <code>DBMS_SCHEDULER</code>ning tashqi vazifalari soddaroq va xavfsizroq. Bulutli xizmatlarda (Autonomous Database) tashqi protseduralar odatda mavjud emas.</div>
 
-<div class="summary"><h4>Bob xulosasi</h4>
+<div class="summary"><h4 id="bob-xulosasi">Bob xulosasi</h4>
 <ul>
 <li>Tashqi protsedura — umumiy kutubxonadagi (<code>.so</code>/<code>.dll</code>) C funksiyasi. U <code>CREATE LIBRARY</code> taxallusi va <code>AS LANGUAGE C LIBRARY ... NAME ... PARAMETERS (...)</code> chaqiruv spetsifikatsiyasi orqali PL/SQL'da nashr qilinadi.</li>
 <li>Chaqiruvni Oracle Net tinglovchisi ishga tushirgan alohida <code>extproc</code> jarayoni bajaradi. Yadro xotirasi himoyalangan, lekin jarayonlararo aloqa narxi bor. 10g'dan ko'p oqimli agent (<code>agtctl</code>).</li>
 <li>Xavfsizlik: alohida IPC tinglovchi, cheklangan OT hisobi, <code>EXTPROC_DLLS=ONLY:...</code>, tinglovchi portlari xavfsizlik devori ortida.</li>
 <li><code>PARAMETERS</code>: pozitsiya va tur bo'yicha moslik, <code>RETURN</code> oxirida. Xususiyatlar: <code>INDICATOR</code> (NULL), <code>LENGTH</code>, <code>MAXLEN</code>, <code>CHARSETID</code>/<code>CHARSETFORM</code>. <code>BY REFERENCE</code>, <code>CONTEXT</code>, <code>SELF</code>.</li>
 <li><code>WITH CONTEXT</code> + <code>OCIExtProcRaiseExcpWithMsg</code> — C'dan PL/SQL istisnosini ko'tarish.</li>
-<li>Standart bo'lmagan agentlar (<code>AGENT</code>, <code>AGENT IN</code>), GDB bilan disk raskadrovka, <code>USER_LIBRARIES</code>, <code>V$HS_AGENT</code>, <code>V$HS_SESSION</code> va qoidalar ro'yxati.</li>
+<li>Standart bo'lmagan agentlar (<code>AGENT</code>, <code>AGENT IN</code>), GDB bilan debug, <code>USER_LIBRARIES</code>, <code>V$HS_AGENT</code>, <code>V$HS_SESSION</code> va qoidalar ro'yxati.</li>
 </ul></div>
 </section>
 <div class="pager" id="pager"></div>
 </main>
 </div>
 <button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/sections.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

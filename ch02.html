@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>2-bob. PL/SQL kodini yaratish va ishga tushirish</title>
+<meta name="color-scheme" content="light dark">
+<script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ch02">
 <div class="layout">
 <nav class="toc" id="toc"></nav>
-<main>
-<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<main id="main">
 <section class="chapter">
 <div class="chapter-label">I qism · 2-bob</div>
 <h2>PL/SQL kodini yaratish va ishga tushirish</h2>
@@ -24,7 +25,7 @@
 </ul>
 <p>C kabi mustaqil tillardan farqli o'laroq, PL/SQL Oracle muhiti ichida yashaydi, shuning uchun bu amallarning har birida o'ziga xos nozikliklar bor. Bob ularni eng oddiy vosita — SQL*Plus misolida ko'rsatadi va oxirida PL/SQL'ni PHP, C, Java kabi tillardan chaqirishga qisqa misollar keltiradi. Kompilyatsiya va boshqa murakkab vazifalar 20-bobda.</p>
 
-<h3>Ma'lumotlar bazasi bo'ylab harakatlanish</h3>
+<h3 id="malumotlar-bazasi-boylab-harakatlanish">Ma'lumotlar bazasi bo'ylab harakatlanish</h3>
 <p>PL/SQL yozadigan har bir kishi Oracle bazasidagi ma'lumotlar bilan ishlaydi, shuning uchun bazadagi tuzilmalarni — jadvallar, ustunlar, cheklovlar, sekvensiyalar, foydalanuvchi turlari va siz chaqiradigan mavjud dasturlarning imzolarini (parametrlarini) — ko'ra bilishingiz kerak. Buning ikki yo'li bor:</p>
 <ol>
 <li><b>IDE</b> (integratsiyalashgan ishlab chiqish muhiti) — Toad, SQL Developer, PL/SQL Developer, SQL Navigator. Ularda sichqoncha bilan bosib ko'riladigan vizual brauzerlar bor.</li>
@@ -32,7 +33,7 @@
 </ol>
 <p>Muallif grafik IDE'ni qat'iy tavsiya qiladi: ko'pchilik uchun u skriptlardan ancha qulay va unumli. Ma'lumotlar lug'ati ko'rinishlari bilan ishlash misollari 20-bobda.</p>
 
-<h3>Manba kodini yaratish va tahrirlash</h3>
+<h3 id="manba-kodini-yaratish-va-tahrirlash">Manba kodini yaratish va tahrirlash</h3>
 <p>Dasturchilar oddiy matn muharriridan tortib eng murakkab IDE'largacha turli vositalarni tanlaydi. Mualliflardan biri Toad'ni yaxshi ko'radi (imkoniyatlarining atigi 10 foizidan foydalansa ham), ikkinchisi esa faqat avtomatik chekinish va sintaksis ranglashni biladigan oddiy muharrirni afzal ko'radi. Murakkab muharrirlar grafik tuzatuvchi (debugger), kalit so'zlarni avto-to'ldirish, paket dasturlarini oldindan ko'rsatish, parametrlarni ko'rsatish, kompilyator xato bergan qator va ustunni belgilash, o'zgaruvchi e'loniga "giperhavola" orqali o'tish kabi imkoniyatlarni beradi.</p>
 <p>PL/SQL'ning o'ziga xos tomoni: saqlanadigan dasturning manba kodi kompilyatsiya va bajarilishdan oldin <b>bazaga yuklanishi</b> kerak, ruxsati bor dasturchi uni bazadan qayta o'qiy oladi. Bu quyidagi savollarni tug'diradi:</p>
 <ul>
@@ -43,7 +44,7 @@
 <p>Bu savollarga ishlab chiqish boshlanishidan oldin javob berish kerak. Muallifning qoidasi: <b>asl manba kodini doim fayllarda saqlang</b>, bazani kod ombori sifatida ishlatmang.</p>
 <div class="box tip"><b class="t">Bugungi amaliyot</b>Kodni <code>.pks</code>/<code>.pkb</code>/<code>.sql</code> fayllarda Git'da saqlash, bazaga esa skript yoki CI/CD orqali o'rnatish hozir standart yo'l. Oracle SQL Developer va VS Code uchun "Oracle SQL Developer Extension" bepul va yaxshi IDE variantlari.</div>
 
-<h3>SQL*Plus</h3>
+<h3 id="sql-plus">SQL*Plus</h3>
 <p>SQL*Plus — Oracle'ning eng qadimgi frontendi: SQL va PL/SQL uchun buyruq satri interpretatori. U foydalanuvchidan buyruqni qabul qilib serverga yuboradi va natijani ko'rsatadi. Interfeysi uchun tez-tez tanqid qilinadi, lekin muallif ortiqcha menyu va tugmalari yo'qligi uchun uni yaxshi ko'radi. (Qiziq fakt: uning o'tmishdoshi <i>UFI — User-Friendly Interface</i> deb atalgan.)</p>
 <p>Turli yillarda SQL*Plus'ning uch xil ko'rinishi bo'lgan:</p>
 <ul>
@@ -53,7 +54,7 @@
 </ul>
 <p>Oracle 11g'dan boshlab faqat konsol versiyasi (<code>sqlplus</code>) yetkaziladi. Muallif konsolni afzal ko'radi: ekranni tezroq chizadi (ko'p qatorli natijalarda sezilarli), buyruqlar tarixi to'liqroq, shrift/rang/bufer hajmini o'zgartirish oson va Oracle o'rnatilgan deyarli hamma joyda mavjud.</p>
 
-<h4>SQL*Plus'ni ishga tushirish</h4>
+<h4 id="sql-plusni-ishga-tushirish">SQL*Plus'ni ishga tushirish</h4>
 <p>Operatsion tizim buyruq satrida shunchaki <code>sqlplus</code> deb yozing — u foydalanuvchi nomi va parolni so'raydi (parol ekranda ko'rinmaydi). <code>SQL&gt;</code> taklifi ko'rinsa, hammasi to'g'ri sozlangan.</p>
 <pre><code>OS&gt; sqlplus
 Enter user-name: ali
@@ -70,11 +71,11 @@ Connected.</code></pre>
 <p>GUI versiyada bu maydon "Host String" deb ataladi; mahalliy baza uchun bo'sh qoldiriladi.</p>
 <p>SQL*Plus'da eng ko'p bajariladigan ishlar: SQL buyrug'ini bajarish; PL/SQL dasturini kompilyatsiya qilib bazada saqlash; PL/SQL dasturini ishga tushirish; SQL*Plus'ning o'z buyruqlarini berish; bularning aralashmasidan iborat skriptni bajarish.</p>
 
-<h4>SQL buyrug'ini bajarish</h4>
+<h4 id="sql-buyrugini-bajarish">SQL buyrug'ini bajarish</h4>
 <p>SQL*Plus'da SQL buyrug'ining standart tugatuvchisi — nuqtali vergul (<code>;</code>), lekin uni o'zgartirish mumkin:</p>
 <pre><code>SQL&gt; <span class="kw">SELECT</span> id, muallif, nomi <span class="kw">FROM</span> kitoblar;</code></pre>
 
-<h4>PL/SQL dasturini bajarish</h4>
+<h4 id="pl-sql-dasturini-bajarish">PL/SQL dasturini bajarish</h4>
 <pre><code>SQL&gt; <span class="kw">BEGIN</span>
   2     DBMS_OUTPUT.PUT_LINE(<span class="str">'Salom, dunyo!'</span>);
   3  <span class="kw">END</span>;
@@ -102,7 +103,7 @@ PL/SQL procedure successfully completed.</code></pre>
 <p>Qulaylik uchun <code>EXECUTE</code> buyrug'i bor — u <code>BEGIN</code>, <code>END</code> va sleshni o'zi qo'shadi. Qisqartirib <code>EXEC</code> deb yozish mumkin, katta-kichik harf farqi yo'q:</p>
 <pre><code>SQL&gt; EXEC dbms_output.put_line(<span class="str">'Salom, dunyo!'</span>)</code></pre>
 
-<h4>Skriptni bajarish</h4>
+<h4 id="skriptni-bajarish">Skriptni bajarish</h4>
 <p>Interaktiv ishlaydigan deyarli har qanday buyruqni faylga yozib, qayta-qayta bajarish mumkin. Eng oson yo'li — <code>@</code> buyrug'i yoki uning so'zli muqobili <code>START</code>:</p>
 <pre><code>SQL&gt; @hisob.pkg
 Package created.
@@ -113,7 +114,7 @@ Package body created.</code></pre>
 SP2-0310: unable to open file "hisob.sql"</code></pre>
 <p><code>SP2-</code> prefiksi xato aynan SQL*Plus'ga tegishli ekanini bildiradi.</p>
 
-<h4>"Joriy katalog" nima?</h4>
+<h4 id="joriy-katalog-nima">"Joriy katalog" nima?</h4>
 <p>SQL*Plus'ni buyruq satridan ishga tushirsangiz, operatsion tizimning o'sha paytdagi joriy katalogi SQL*Plus uchun ham joriy katalog bo'ladi va barcha fayl amallari shu yerdan boshlanadi. Yorliq yoki menyu orqali ishga tushirsangiz — shu yorliq bilan bog'langan katalog. Konsol versiyada SQL*Plus ichida katalogni o'zgartirib bo'lmaydi: chiqib, katalogni o'zgartirib, qayta kirish kerak. (GUI versiyada File→Open/Save qilish katalogni o'zgartiradi.)</p>
 <p>Boshqa katalogdagi skriptni to'liq yo'l bilan chaqirish mumkin (slesh <code>/</code> ham Unix'da, ham Windows'da ishlaydi):</p>
 <pre><code>SQL&gt; @/loyiha/src/v1.0/hisob.pkg</code></pre>
@@ -123,11 +124,11 @@ SP2-0310: unable to open file "hisob.sql"</code></pre>
 @@hisob.pkb</code></pre>
 <p>(<code>REM</code> bilan boshlanadigan qator — SQL*Plus izohi.)</p>
 
-<h4>SQL*Plus'dagi boshqa vazifalar</h4>
+<h4 id="sql-plusdagi-boshqa-vazifalar">SQL*Plus'dagi boshqa vazifalar</h4>
 <p><b>Sozlamalarni o'rnatish.</b> SQL*Plus xatti-harakati <code>SET</code> buyrug'i bilan o'zgartiriladi: <code>SET SERVEROUTPUT</code>, <code>SET SUFFIX</code> (standart kengaytma), <code>SET LINESIZE n</code> (qator uzunligi) va h.k. Barcha sozlamalarni ko'rish: <code>SHOW ALL</code>.</p>
 <p><b>O'zgaruvchilar.</b> SQL*Plus'da ikki xil o'zgaruvchi bor:</p>
 <ul>
-<li><b><code>DEFINE</code> o'zgaruvchilari</b> — oddiy matn almashtirish. <code>&amp;</code> bilan murojaat qilinadi; SQL*Plus buyruqni bazaga yuborishdan oldin matnni shunchaki almashtiradi, shuning uchun satr sifatida ishlatganda qo'shtirnoq kerak.</li>
+<li><b><code>DEFINE</code> o'zgaruvchilari</b> — oddiy matn almashtirish. <code>&amp;</code> bilan murojaat qilinadi; SQL*Plus buyruqni bazaga yuborishdan oldin matnni shunchaki almashtiradi, shuning uchun satr literali sifatida ishlatganda uni apostrof ichiga olish kerak: <code>'&amp;x'</code>.</li>
 <li><b>Bog'lanish o'zgaruvchilari</b> (bind variables) — <code>VARIABLE</code> bilan e'lon qilinadi, SQL va PL/SQL'da <code>:</code> bilan haqiqiy bind sifatida ishlatiladi, <code>PRINT</code> bilan ko'rsatiladi.</li>
 </ul>
 <pre><code>SQL&gt; DEFINE x = "javob 42"
@@ -144,23 +145,41 @@ SQL&gt; @hisobotni_yarat
 SQL&gt; SPOOL OFF              -- yozishni to'xtatib, faylni yopadi</code></pre>
 <p>Standart kengaytma <code>.lst</code>, lekin o'zingiz bera olasiz: <code>SPOOL hisobot.txt</code>.</p>
 <p><b>SQL*Plus'dan chiqish.</b> <code>EXIT</code> buyrug'i. Agar spool yoqilgan bo'lsa, fayl yopiladi. Muhim nozik jihat: tranzaksiyani <code>COMMIT</code> yoki <code>ROLLBACK</code> bilan yakunlamay chiqsangiz, SQL*Plus standart bo'yicha <b>COMMIT qiladi</b>. 11g'dan boshlab bu xatti-harakatni <code>SET EXITCOMMIT OFF</code> bilan o'zgartirish mumkin. Xatoda chiqish uchun <code>EXIT FAILURE ROLLBACK</code> kabi variantlar ham bor.</p>
+<p><b>Uzilish.</b> <code>DISCONNECT</code> SQL*Plus'dan chiqmasdan bazadan uziladi. Boshqa foydalanuvchiga o'tish uchun odatda <code>CONNECT</code>ning o'zi yetadi. Lekin operatsion tizim autentifikatsiyasi ishlatilsa, avval uzilgan ma'qul, aks holda skript bilmasdan boshqa hisobga ulanib qolishi mumkin.</p>
 <p><b>Joriy buyruqni tahrirlash.</b> SQL*Plus xotirada oxirgi buyruqni (bufer) saqlaydi. Uni ichki qator muharriri buyruqlari (<code>LIST</code>, <code>CHANGE</code>, <code>APPEND</code>, <code>DEL</code>, <code>INPUT</code>) bilan yoki <code>EDIT</code> buyrug'i orqali tashqi muharrirda tahrirlash mumkin. Tashqi muharrir <code>DEFINE _EDITOR = vim</code> kabi buyruq bilan tanlanadi.</p>
+<p><code>EDIT</code> buferdagi buyruqni <code>afiedt.buf</code> fayliga yozib, tashqi muharrirda ochadi (Unix'da odatda <code>ed</code>, Windows'da Notepad). Muharrirni <code>DEFINE _EDITOR = ...</code> bilan tanlaysiz. Xavfsizlik uchun uning to'liq yo'lini yozing. <code>EDIT fayl_nomi</code> esa istalgan faylni ochadi.</p>
+<p>Qator muharririning asosiy buyruqlari: <code>L</code> — buyruqni ko'rsatish, <code>n</code> — n-qatorga o'tish, <code>n matn</code> — n-qatorni almashtirish, <code>DEL</code> — joriy qatorni o'chirish, <code>C/eski/yangi/</code> — qatorda almashtirish, <code>I</code> — pastiga qator qo'shish.</p>
 <p><b>Ishga tushirishda o'z muhitingizni yuklash.</b> SQL*Plus ishga tushganda ikki faylni avtomatik bajaradi: avval Oracle o'rnatilgan joydagi umumiy <code>glogin.sql</code>, keyin joriy katalogdagi yoki <code>SQLPATH</code>dagi shaxsiy <code>login.sql</code>. <code>login.sql</code>ga <code>SET SERVEROUTPUT ON SIZE UNLIMITED</code>, <code>SET LINESIZE</code>, taklif matni (<code>SET SQLPROMPT</code>) kabi sevimli sozlamalaringizni yozing.</p>
+<div class="box warn"><b class="t">Yangi versiyalarda o'zgargan</b>Kitobda <code>login.sql</code> joriy katalogdan o'qilishi aytilgan. 12.2'dan boshlab xavfsizlik sababli SQL*Plus uni joriy katalogdan bajarmaydi va uni <code>ORACLE_PATH</code> yoki <code>SQLPATH</code> o'zgaruvchisida ko'rsatilgan kataloglardan qidiradi. Windows'da <code>SQLPATH</code> reyestrda ham turadi.</div>
 
-<h4>SQL*Plus'da xatolarni qayta ishlash</h4>
+<h4 id="sql-plusda-xatolarni-qayta-ishlash">SQL*Plus'da xatolarni qayta ishlash</h4>
 <p>Standart holatda SQL*Plus skriptdagi buyruq xato bersa ham keyingi buyruqqa o'taveradi. Bu o'rnatish skriptlarida xavfli bo'lishi mumkin. Buni <code>WHENEVER</code> buyrug'i bilan o'zgartiring:</p>
 <pre><code>WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 WHENEVER OSERROR  EXIT FAILURE</code></pre>
 <p>Birinchisi SQL yoki PL/SQL xatosida o'zgarishlarni bekor qilib, xato kodi bilan chiqadi; ikkinchisi operatsion tizim xatosida (masalan, faylga yozib bo'lmasa) chiqadi. Bu skriptni boshqa dasturlardan (shell, CI) chaqirganda xatoni aniqlash uchun juda muhim.</p>
 
-<h4>SQL*Plus'ni nega yaxshi ko'rasiz va nega yomon ko'rasiz</h4>
-<p><b>Afzalliklari:</b> hamma joyda bor; skriptlar va avtomatlashtirish uchun ideal; yengil va barqaror. <b>Kamchiliklari:</b> interfeysi noqulay; qator muharriri eskicha; <code>DBMS_OUTPUT</code> natijasi faqat blok tugagach ko'rinadi; ba'zi buyruqlar (<code>/</code>, <code>@</code>, <code>&amp;</code>) faqat SQL*Plus'ga xos bo'lgani uchun boshqa vositalarda chalkashlik keltiradi; <code>&amp;</code> belgisi matn ichida ham almashtirishga urinadi (kerak bo'lmasa <code>SET DEFINE OFF</code>).</p>
+<h4 id="sql-plusni-nega-yaxshi-korasiz-va-nega-yomon-korasiz">SQL*Plus'ni nega yaxshi ko'rasiz va nega yomon ko'rasiz</h4>
+<p><b>Yaxshi tomonlari:</b></p>
+<ul>
+<li>"paketli" skriptlarga buyruq satridan argument berish mumkin, ular skript ichida <code>&amp;1</code>, <code>&amp;2</code> bo'lib keladi;</li>
+<li>SQL va PL/SQL'ning barcha eng yangi imkoniyatlarini to'liq qo'llaydi, boshqa vositalar esa ba'zan orqada qoladi;</li>
+<li>Oracle serveri ishlaydigan hamma platformada ishlaydi.</li>
+</ul>
+<p><b>Yomon tomonlari:</b></p>
+<ul>
+<li>bufer faqat oxirgi buyruqni eslaydi, undan uzoqroq tarix yo'q;</li>
+<li>avto-to'ldirish va obyekt nomlari bo'yicha maslahat yo'q, yordam (<code>HELP</code>) juda qisqa;</li>
+<li>ishga tushgandan keyin joriy katalogni o'zgartirib bo'lmaydi;</li>
+<li>shaxsiy <code>login.sql</code> faqat cheklangan joylardan qidiriladi.</li>
+</ul>
+<p>Kitobdan tashqari yana ikki noqulaylik: <code>DBMS_OUTPUT</code> natijasi faqat blok tugagach ko'rinadi va <code>&amp;</code> belgisi matn ichida ham almashtirishga urinadi (kerak bo'lmasa, <code>SET DEFINE OFF</code>).</p>
 <div class="box tip"><b class="t">Zamonaviy muqobil</b>Oracle'ning yangi buyruq satri vositasi <b>SQLcl</b> (<code>sql</code>) SQL*Plus buyruqlarining deyarli hammasini qo'llab-quvvatlaydi va ustiga tarix, avto-to'ldirish, ko'p qatorli tahrirlash, <code>DDL</code> va <code>INFO</code> kabi qulay buyruqlarni qo'shadi.</div>
 
-<h3>PL/SQL'dagi asosiy vazifalarni bajarish</h3>
+<h3 id="pl-sqldagi-asosiy-vazifalarni-bajarish">PL/SQL'dagi asosiy vazifalarni bajarish</h3>
 
-<h4>Saqlanadigan dastur yaratish</h4>
+<h4 id="saqlanadigan-dastur-yaratish">Saqlanadigan dastur yaratish</h4>
 <p>Saqlanadigan (stored) dastur bazada saqlanadi va kompilyatsiya qilinadi. Uni <code>CREATE</code> buyrug'i bilan yaratasiz; deyarli har doim <code>CREATE OR REPLACE</code> ishlatiladi — dastur bo'lsa almashtiradi, bo'lmasa yaratadi (va berilgan huquqlarni saqlab qoladi):</p>
+<p>Buning uchun <code>CREATE PROCEDURE</code> imtiyozi kerak (u funksiyalarga ham yetadi). Oddiy <code>CREATE</code> shu nomli obyekt mavjud bo'lsa, <code>ORA-00955</code> beradi. <code>OR REPLACE</code> esa faqat <b>bir xil turdagi</b> obyektni almashtiradi: shu nomli jadvalni tasodifan o'chirib yubormaydi.</p>
 <pre><code><span class="kw">CREATE OR REPLACE FUNCTION</span> kitoblar_soni (p_muallif <span class="kw">IN VARCHAR2</span>)
    <span class="kw">RETURN PLS_INTEGER</span>
 <span class="kw">IS</span>
@@ -176,10 +195,11 @@ WHENEVER OSERROR  EXIT FAILURE</code></pre>
 <pre><code>SQL&gt; SHOW ERRORS
 -- yoki aniq obyekt uchun:
 SQL&gt; SHOW ERRORS FUNCTION kitoblar_soni</code></pre>
-<p>Xatolar <code>USER_ERRORS</code> ko'rinishida ham saqlanadi va uni so'rov bilan o'qish mumkin. Muallif fayl kengaytmalari bo'yicha qoida tavsiya qiladi, masalan: <code>.pro</code> protsedura, <code>.fun</code> funksiya, <code>.pks</code> paket spetsifikatsiyasi, <code>.pkb</code> paket tanasi, <code>.trg</code> trigger.</p>
+<p>Xatolar <code>USER_ERRORS</code> ko'rinishida ham saqlanadi va uni so'rov bilan o'qish mumkin. Kitob misollarida fayl kengaytmasi dastur turini bildiradi, masalan <code>.fun</code> — funksiya, <code>.pks</code> — paket spetsifikatsiyasi, <code>.pkb</code> — paket tanasi. Jamoada shunday yagona qoida bo'lgani qulay.</p>
+<p><code>SHOW ERRORS</code> "No errors." desa, bu uch narsani anglatishi mumkin: obyekt xatosiz kompilyatsiya bo'lgan, toifa noto'g'ri ko'rsatilgan (masalan, <code>PROCEDURE</code> o'rniga <code>FUNCTION</code>) yoki bunday obyekt umuman yo'q. Har bir <code>CREATE</code>dan keyin <code>SHOW ERRORS</code> yozib qo'yish yaxshi odat.</p>
 <div class="box warn"><b class="t">Diqqat</b>Kompilyatsiya xatosi bo'lsa ham dastur eski versiyani almashtiradi. Ya'ni ishlab turgan dasturni buzuq kod bilan "almashtirib" qo'yish oson — ishlab chiqarish bazasida ehtiyot bo'ling.</div>
 
-<h4>Saqlangan dasturni bajarish</h4>
+<h4 id="saqlangan-dasturni-bajarish">Saqlangan dasturni bajarish</h4>
 <pre><code>SQL&gt; <span class="kw">BEGIN</span>
   2     DBMS_OUTPUT.PUT_LINE(<span class="str">'Soni: '</span> || kitoblar_soni(<span class="str">'Qodiriy'</span>));
   3  <span class="kw">END</span>;
@@ -190,8 +210,13 @@ SQL&gt; EXEC DBMS_OUTPUT.PUT_LINE(kitoblar_soni('Qodiriy'))
 
 -- funksiya bo'lgani uchun SQL ichidan ham:
 SQL&gt; <span class="kw">SELECT</span> kitoblar_soni(<span class="str">'Qodiriy'</span>) <span class="kw">FROM</span> DUAL;</code></pre>
+<p>ANSI standartidagi <code>CALL</code> buyrug'i ham bor. U natijani bog'lanish o'zgaruvchisiga yozadi va masofaviy bazadagi dasturni ham chaqira oladi:</p>
+<pre><code><span class="kw">VARIABLE</span> soni <span class="kw">NUMBER</span>
+<span class="kw">CALL</span> kitoblar_soni(<span class="str">'Qodiriy'</span>) <span class="kw">INTO</span> :soni;
+<span class="kw">PRINT</span> soni
+<span class="kw">CALL</span> kitoblar_soni@masofaviy_baza(<span class="str">'Qodiriy'</span>) <span class="kw">INTO</span> :soni;</code></pre>
 
-<h4>Saqlangan dasturlarni ko'rish</h4>
+<h4 id="saqlangan-dasturlarni-korish">Saqlangan dasturlarni ko'rish</h4>
 <p>Sxemangizdagi barcha dasturlar ro'yxatini <code>USER_OBJECTS</code>dan olasiz, dastur parametrlarini esa SQL*Plus'ning <code>DESCRIBE</code> buyrug'i ko'rsatadi:</p>
 <pre><code><span class="kw">SELECT</span> object_name, object_type, status
   <span class="kw">FROM</span> user_objects
@@ -204,7 +229,7 @@ SQL&gt; DESCRIBE kitoblar_soni</code></pre>
  <span class="kw">ORDER BY</span> line;</code></pre>
 <p>E'tibor bering: lug'atda nomlar <b>katta harflarda</b> saqlanadi.</p>
 
-<h4>Huquqlar va sinonimlarni boshqarish</h4>
+<h4 id="huquqlar-va-sinonimlarni-boshqarish">Huquqlar va sinonimlarni boshqarish</h4>
 <p>Dasturni yaratganingizda faqat siz (va katta huquqli foydalanuvchilar) uni bajara olasiz. Boshqa foydalanuvchiga ruxsat berish uchun <code>EXECUTE</code> huquqini bering:</p>
 <pre><code><span class="kw">GRANT EXECUTE ON</span> kitoblar_soni <span class="kw">TO</span> vali;
 <span class="kw">GRANT EXECUTE ON</span> kitoblar_soni <span class="kw">TO</span> kutubxona_roli;
@@ -213,36 +238,40 @@ SQL&gt; DESCRIBE kitoblar_soni</code></pre>
 <pre><code><span class="kw">CREATE OR REPLACE SYNONYM</span> kitoblar_soni <span class="kw">FOR</span> ali.kitoblar_soni;     <span class="com">-- vali sxemasida</span>
 <span class="kw">CREATE PUBLIC SYNONYM</span> kitoblar_soni <span class="kw">FOR</span> ali.kitoblar_soni;         <span class="com">-- hamma uchun (DBA huquqi kerak)</span></code></pre>
 <p>Berilgan huquqlarni <code>USER_TAB_PRIVS_MADE</code> (o'zingiz bergan) va <code>USER_TAB_PRIVS_RECD</code> (sizga berilgan) ko'rinishlarida ko'rish mumkin.</p>
+<p>Dastur nomi bu ko'rinishlarda <code>table_name</code> ustunida turadi. Huquq bir necha yo'l bilan (foydalanuvchiga, rolga, <code>PUBLIC</code>ga) berilgan bo'lsa, baza hammasini alohida eslab qoladi. Kirishni yopish uchun ularning <b>barchasini</b> bekor qilish kerak.</p>
+<p>Sinonim sxema nomini ham, masofaviy baza nomini ham yashira oladi, ammo paket ichidagi alohida dasturga sinonim yaratib bo'lmaydi. O'chirish: <code>DROP SYNONYM kitoblar_soni;</code>.</p>
 <div class="box note"><b class="t">Muhim</b>Rol orqali olingan huquqlar <b>definer rights</b> dasturlarni kompilyatsiya qilishda hisobga olinmaydi: dastur ichida boshqa sxemadagi jadvalga murojaat qilsangiz, unga huquq to'g'ridan-to'g'ri sizga berilgan bo'lishi kerak (24-bobga qarang).</div>
 
-<h4>Saqlangan dasturni o'chirish</h4>
+<h4 id="saqlangan-dasturni-ochirish">Saqlangan dasturni o'chirish</h4>
 <pre><code><span class="kw">DROP FUNCTION</span> kitoblar_soni;
 <span class="kw">DROP PROCEDURE</span> ...;
 <span class="kw">DROP PACKAGE</span> ...;        <span class="com">-- spetsifikatsiya va tanani birga o'chiradi</span>
 <span class="kw">DROP PACKAGE BODY</span> ...;   <span class="com">-- faqat tanani o'chiradi</span></code></pre>
-<p>Ehtiyot bo'ling: dasturni o'chirsangiz, unga bog'liq boshqa dasturlar INVALID holatiga tushadi.</p>
+<p>Ehtiyot bo'ling: dasturni o'chirsangiz, uni chaqiradigan boshqa dasturlar <code>INVALID</code> holatiga tushadi. Faqat paket tanasini o'chirish esa spetsifikatsiyani yaroqsiz qilmaydi.</p>
 
-<h4>Manba kodini yashirish</h4>
+<h4 id="manba-kodini-yashirish">Manba kodini yashirish</h4>
 <p>Odatda bazadagi manba kod kerakli huquqi bor har kimga ko'rinadi. Tijorat dasturlarini tarqatishda kodni yashirish uchun Oracle <b>wrap</b> vositasini beradi: u manbani o'qib bo'lmaydigan, lekin bazada kompilyatsiya bo'ladigan shaklga o'giradi.</p>
 <pre><code>OS&gt; wrap iname=hisob.pkb oname=hisob.plb</code></pre>
 <p>Dinamik ravishda yashirish uchun <code>DBMS_DDL.WRAP</code> va <code>DBMS_DDL.CREATE_WRAPPED</code> mavjud. Faqat paket tanasini o'rang — spetsifikatsiya foydalanuvchilarga hujjat vazifasini bajaradi. Batafsil 20-bobda.</p>
 <div class="box warn"><b class="t">Diqqat</b>"Wrap" qilingan kod shifrlangan emas, shunchaki chalkashtirilgan (obfuscated). Uni qayta ochadigan vositalar internetda bor, shuning uchun parol yoki maxfiy kalitlarni kod ichida saqlamang.</div>
 
-<h3>PL/SQL uchun tahrirlash muhitlari</h3>
+<h3 id="pl-sql-uchun-tahrirlash-muhitlari">PL/SQL uchun tahrirlash muhitlari</h3>
 <p>Garchi oddiy matn muharriri va SQL*Plus bilan ishlash mumkin bo'lsa-da, ko'pchilik IDE'dan foydalanadi. Kitobda sanalganlar: <b>Toad</b> (Quest/Dell), <b>SQL Navigator</b>, <b>PL/SQL Developer</b> (Allround Automations), <b>Oracle SQL Developer</b> (bepul). Ularning umumiy afzalliklari: obyektlar brauzeri, sintaksis ranglash, tuzatuvchi (debugger), kodni formatlash, xatolar ro'yxatidan to'g'ridan-to'g'ri qatorga o'tish va boshqalar. Qaysi birini tanlash — shaxsiy did va jamoa standartiga bog'liq.</p>
 
-<h3>PL/SQL'ni boshqa tillardan chaqirish</h3>
-<p>Ko'p ilovalarda PL/SQL boshqa tilda yozilgan dastur tomonidan chaqiriladi. Kitob turli tillardan bir xil vazifani — <code>kitoblar_soni</code> kabi funksiyani chaqirib, natijani chiqarishni — ko'rsatadi. Umumiy g'oya hamma joyda bir xil: bazaga ulanish, PL/SQL'ni anonim blok ichida bind o'zgaruvchilar bilan chaqirish, natijani o'qish, ulanishni yopish.</p>
+<h3 id="pl-sqlni-boshqa-tillardan-chaqirish">PL/SQL'ni boshqa tillardan chaqirish</h3>
+<p>Ko'p ilovalarda PL/SQL boshqa tilda yozilgan dastur tomonidan chaqiriladi. Kitob har bir tilda bir xil vazifani bajaradi: ISBN bo'yicha kitob nomini qaytaruvchi funksiyani chaqirib, natijani chiqaradi. Biz yuqoridagi <code>kitoblar_soni</code> funksiyasidan foydalanamiz. G'oya hamma joyda bir xil: bazaga ulanish, PL/SQL'ni bind o'zgaruvchilar bilan chaqirish, natijani o'qish, ulanishni yopish.</p>
 
-<h4>C: Oracle prekompilyatori (Pro*C)</h4>
+<h4 id="c-oracle-prekompilyatori-pro-c">C: Oracle prekompilyatori (Pro*C)</h4>
 <p>Pro*C — C kodi ichiga maxsus <code>EXEC SQL</code> ko'rsatmalarini yozish imkonini beradi; prekompilyator ularni oddiy C chaqiruvlariga aylantiradi. PL/SQL bloki <code>EXEC SQL EXECUTE ... END-EXEC;</code> ichiga yoziladi, C o'zgaruvchilari esa <code>:</code> bilan bind qilinadi.</p>
+<p>C uchun ikkinchi yo'l — OCI (Oracle Call Interface). U quyi darajali funksiyalar kutubxonasi: ko'proq nazorat beradi, lekin ko'proq kod talab qiladi.</p>
 <pre><code>EXEC SQL EXECUTE
    BEGIN
       :soni := kitoblar_soni(:muallif);
    END;
 END-EXEC;</code></pre>
 
-<h4>Java: JDBC</h4>
+<h4 id="java-jdbc">Java: JDBC</h4>
+<p>JDBC drayverining ikki asosiy turi bor: <b>thin</b> to'liq Java'da yozilgan va mijozda Oracle dasturi bo'lishini talab qilmaydi, <b>OCI</b> drayveri esa o'rnatilgan Oracle mijozidan foydalanadi. Kitob davridagi SQLJ (Java ichiga SQL yozish usuli) bugun deyarli ishlatilmaydi.</p>
 <p>Java'da saqlangan dasturlar <code>CallableStatement</code> orqali chaqiriladi:</p>
 <pre><code>CallableStatement cs = conn.prepareCall("{? = call kitoblar_soni(?)}");
 cs.registerOutParameter(1, Types.INTEGER);
@@ -250,10 +279,10 @@ cs.setString(2, "Qodiriy");
 cs.execute();
 System.out.println("Soni: " + cs.getInt(1));</code></pre>
 
-<h4>Perl: DBI va DBD::Oracle</h4>
+<h4 id="perl-dbi-va-dbd-oracle">Perl: DBI va DBD::Oracle</h4>
 <p>Perl'da umumiy DBI interfeysi va Oracle drayveri DBD::Oracle ishlatiladi: <code>prepare</code> bilan anonim blok tayyorlanadi, <code>bind_param</code>/<code>bind_param_inout</code> bilan qiymatlar bog'lanadi, <code>execute</code> bilan bajariladi.</p>
 
-<h4>PHP: Oracle kengaytmalari</h4>
+<h4 id="php-oracle-kengaytmalari">PHP: Oracle kengaytmalari</h4>
 <p>PHP'da OCI8 kengaytmasi ishlatiladi: <code>oci_connect</code>, <code>oci_parse</code>, <code>oci_bind_by_name</code>, <code>oci_execute</code>.</p>
 <pre><code>$c = oci_connect('ali', $parol, 'toshkent_hr');
 $s = oci_parse($c, 'BEGIN :soni := kitoblar_soni(:muallif); END;');
@@ -262,11 +291,12 @@ oci_bind_by_name($s, ':soni', $soni, 10);
 oci_execute($s);
 echo "Soni: $soni";</code></pre>
 
-<h4>PL/SQL Server Pages (PSP)</h4>
+<h4 id="pl-sql-server-pages-psp">PL/SQL Server Pages (PSP)</h4>
 <p>PSP — HTML ichiga PL/SQL kodini <code>&lt;% ... %&gt;</code> teglari bilan joylashtirish texnologiyasi (JSP yoki ASP'ga o'xshash). <code>loadpsp</code> vositasi bunday sahifani saqlanadigan protseduraga aylantiradi, u esa <code>HTP</code> paketi orqali HTML generatsiya qiladi va PL/SQL Gateway (mod_plsql) orqali brauzerga beriladi.</p>
 
-<h4>Yana qayerdan?</h4>
+<h4 id="yana-qayerdan">Yana qayerdan?</h4>
 <p>PL/SQL'ni deyarli har qanday tildan chaqirish mumkin: .NET (ODP.NET), Python, Ruby, C++, COBOL, Visual Basic va boshqalar. Asosiy shart — Oracle uchun drayver yoki ulanish kutubxonasi mavjudligi.</p>
+<p>Kitob boshqa muhitlarni ham sanaydi: COBOL va FORTRAN (prekompilyator orqali), Ada (SQL*Module), bazadagi triggerlar, <code>DBMS_SCHEDULER</code> bilan jadval bo'yicha ishga tushadigan vazifalar va xotirada ishlovchi TimesTen bazasi.</p>
 <div class="box tip"><b class="t">Bugungi kun uchun qo'shimcha: Python</b>Hozir eng ko'p ishlatiladigan variantlardan biri — <code>python-oracledb</code> kutubxonasi:
 <pre><code>import oracledb
 with oracledb.connect(user="ali", password=parol, dsn="localhost/FREEPDB1") as conn:
@@ -275,7 +305,7 @@ with oracledb.connect(user="ali", password=parol, dsn="localhost/FREEPDB1") as c
     print("Soni:", soni)</code></pre>
 Shuningdek, PL/SQL'ni REST xizmati sifatida chiqarish uchun <b>ORDS</b> (Oracle REST Data Services) keng qo'llaniladi.</div>
 
-<div class="summary"><h4>Bob xulosasi</h4>
+<div class="summary"><h4 id="bob-xulosasi">Bob xulosasi</h4>
 <ul>
 <li>Bazani ko'rish uchun IDE qulay, lekin SQL*Plus (yoki SQLcl) har bir dasturchi bilishi kerak bo'lgan asosiy vosita.</li>
 <li><code>SET SERVEROUTPUT ON</code>, <code>/</code>, <code>EXEC</code>, <code>@</code> va <code>@@</code>, <code>SPOOL</code>, <code>WHENEVER SQLERROR</code>, <code>login.sql</code> — kundalik ish buyruqlari.</li>
@@ -288,6 +318,7 @@ Shuningdek, PL/SQL'ni REST xizmati sifatida chiqarish uchun <b>ORDS</b> (Oracle 
 </main>
 </div>
 <button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/sections.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

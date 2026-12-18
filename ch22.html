@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>22-bob. Kiritish/chiqarish va PL/SQL</title>
+<meta name="color-scheme" content="light dark">
+<script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ch22">
 <div class="layout">
 <nav class="toc" id="toc"></nav>
-<main>
-<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<main id="main">
 <section class="chapter">
 <div class="chapter-label">V qism · 22-bob</div>
 <h2>Kiritish/chiqarish (I/O) va PL/SQL</h2>
@@ -25,10 +26,10 @@
 <tr><td><code>UTL_TCP</code></td><td>past darajadagi TCP soketlar</td></tr>
 </table>
 
-<h3>Ma'lumotni ko'rsatish</h3>
+<h3 id="malumotni-korsatish">Ma'lumotni ko'rsatish</h3>
 <p><code>DBMS_OUTPUT</code> ma'lumotni darhol ekranga chiqarmaydi. U matnni sessiyaning xotiradagi <b>buferiga</b> yozadi. Mijoz vositasi (SQL*Plus, SQL Developer) PL/SQL bloki tugagandan keyin buferni o'qiydi va ko'rsatadi. Shuning uchun uzoq bajariladigan dastur ichidagi xabarlar faqat oxirida paydo bo'ladi. Haqiqiy vaqtdagi kuzatish uchun bu vosita yaramaydi (20-bobdagi <code>DBMS_APPLICATION_INFO</code> yoki jurnal jadvaliga qarang).</p>
 
-<h4>DBMS_OUTPUT'ni yoqish</h4>
+<h4 id="dbms-outputni-yoqish">DBMS_OUTPUT'ni yoqish</h4>
 <p>Standart bo'yicha bufer o'chirilgan: <code>PUT_LINE</code> chaqiruvlari hech narsa qilmaydi. Yoqish usullari:</p>
 <pre><code><span class="com">-- SQL*Plus / SQLcl</span>
 <span class="kw">SET SERVEROUTPUT ON</span>
@@ -39,7 +40,7 @@ DBMS_OUTPUT.ENABLE(buffer_size =&gt; <span class="kw">NULL</span>);    <span cla
 DBMS_OUTPUT.DISABLE;</code></pre>
 <p>SQL*Plus'dagi <code>SET SERVEROUTPUT ON</code> ham buferni yoqadi, ham har bir blokdan keyin uni o'qib ko'rsatadi. Odatda <code>SET SERVEROUTPUT ON SIZE UNLIMITED</code> ishlatiladi: u serverda <code>DBMS_OUTPUT.ENABLE(buffer_size =&gt; NULL)</code> ni bajaradi (<code>NULL</code> — cheksiz bufer). 10g R2'dan oldingi versiyalarda bufer 1 million bayt bilan cheklangan edi. Bufer to'lsa, uni bo'shatish kerak — odatda buni mijoz muhiti qiladi, lekin faqat eng tashqi PL/SQL bloki tugagandan keyin. Bitta <code>PUT_LINE</code> chaqiruvidagi eng uzun satr yangi versiyalarda 32 767 bayt, 10g R1 va undan oldin 255 bayt edi. Undan uzun satr berilsa, <code>VALUE_ERROR</code> yoki <code>ORU-10028: line length overflow</code> xatosi chiqadi. Kitob uzun satrlarni avtomatik bo'lib chiqaradigan o'ramlarni (<code>pl</code> protsedurasi, <code>p</code> paketi) tavsiya qiladi.</p>
 
-<h4>Buferga qator yozish</h4>
+<h4 id="buferga-qator-yozish">Buferga qator yozish</h4>
 <table>
 <tr><th>Dastur</th><th>Vazifasi</th></tr>
 <tr><td><code>PUT_LINE(matn)</code></td><td>matnni yozadi va qatorni tugatadi</td></tr>
@@ -48,7 +49,7 @@ DBMS_OUTPUT.DISABLE;</code></pre>
 </table>
 <p><code>PUT_LINE</code> faqat <code>VARCHAR2</code> qabul qiladi. Sonlar va sanalar yashirin aylantiriladi. <code>BOOLEAN</code> esa umuman qabul qilinmaydi (23ai'dan oldin). Shuning uchun ko'pchilik o'z o'ram protsedurasini yozadi (17- va 18-boblardagi <code>chiqar</code> misoli). SQL*Plus standart bo'yicha boshidagi bo'shliqlarni olib tashlaydi. Ularni saqlash uchun <code>FORMAT WRAPPED</code> yoki <code>FORMAT TRUNCATED</code>dan foydalaning.</p>
 
-<h4>Bufer tarkibini o'qish</h4>
+<h4 id="bufer-tarkibini-oqish">Bufer tarkibini o'qish</h4>
 <p>Mijoz vositalari buferni <code>GET_LINE</code> (bitta qator) yoki <code>GET_LINES</code> (qatorlar massivi) bilan o'qiydi. Siz ham ularni o'z dasturingizda ishlatishingiz mumkin. Masalan, boshqa dastur <code>DBMS_OUTPUT</code>ga chiqargan natijani ushlab, jadvalga yozish yoki sinovda tekshirish uchun:</p>
 <pre><code><span class="kw">DECLARE</span>
    l_qatorlar DBMS_OUTPUT.CHARARR;
@@ -63,14 +64,14 @@ DBMS_OUTPUT.DISABLE;</code></pre>
 <span class="kw">END</span>;</code></pre>
 <p>O'qilgan qatorlar buferdan olib tashlanadi, shuning uchun ular endi ekranda ko'rinmaydi.</p>
 
-<h3>Fayllarni o'qish va yozish</h3>
+<h3 id="fayllarni-oqish-va-yozish">Fayllarni o'qish va yozish</h3>
 <p><code>UTL_FILE</code> PL/SQL'ga <b>baza serveri</b> fayl tizimidagi matnli (va ikkilik) fayllarni o'qish va yozish imkonini beradi. Muhim: fayllar mijoz kompyuterida emas, Oracle server jarayoni ishlayotgan mashinada bo'ladi. Fayllar Oracle dasturiy ta'minoti egasi (odatda <code>oracle</code> foydalanuvchisi) huquqlari bilan yaratiladi.</p>
 
-<h4>UTL_FILE_DIR parametri</h4>
+<h4 id="utl-file-dir-parametri">UTL_FILE_DIR parametri</h4>
 <p>Eski usul: <code>init.ora</code>dagi <code>UTL_FILE_DIR</code> parametri <code>UTL_FILE</code> kirishi mumkin bo'lgan katalog yo'llarini sanab o'tadi. Kamchiliklari: o'zgartirish uchun bazani qayta ishga tushirish kerak, ruxsatlar barcha foydalanuvchilar uchun bir xil, va <code>UTL_FILE_DIR = *</code> xavfsizlik nuqtai nazaridan juda xavfli. Katta-kichik harfni farqlaydigan OT'larda <code>FOPEN</code>dagi yo'l parametrdagi bilan aynan mos kelishi kerak. Katalog nomini ajratuvchi bilan tugatmang (<code>/tmp/orafiles/</code> emas, <code>/tmp/orafiles</code>). Fayllar Oracle instansini ishga tushirgan OT foydalanuvchisi (odatda <code>oracle</code>) egaligida yaratiladi.</p>
 <div class="box warn"><b class="t">Bugungi kun uchun</b><code>UTL_FILE_DIR</code> 12.2'dan eskirgan (deprecated) deb e'lon qilingan va 18c'dan boshlab qo'llab-quvvatlanmaydi. Faqat direktoriya obyektlaridan foydalaning.</div>
 
-<h4>Oracle direktoriyalari bilan ishlash</h4>
+<h4 id="oracle-direktoriyalari-bilan-ishlash">Oracle direktoriyalari bilan ishlash</h4>
 <p>9i R2'dan tavsiya etiladigan usul — <b>direktoriya obyekti</b>: operatsion tizim katalogiga berilgan nom va unga alohida imtiyozlar.</p>
 <pre><code><span class="com">-- DBA (CREATE ANY DIRECTORY imtiyozi bilan):</span>
 <span class="kw">CREATE OR REPLACE DIRECTORY</span> hisobotlar_dir <span class="kw">AS</span> <span class="str">'/u01/app/hisobotlar'</span>;
@@ -80,7 +81,7 @@ DBMS_OUTPUT.DISABLE;</code></pre>
 <span class="kw">SELECT</span> directory_name, directory_path <span class="kw">FROM</span> all_directories;</code></pre>
 <p>Afzalliklari: qayta ishga tushirish kerak emas, imtiyozlar foydalanuvchilar bo'yicha beriladi, yo'l o'zgarsa faqat direktoriya obyekti o'zgaradi. <code>UTL_FILE</code> chaqiruvlarida direktoriya nomi <b>katta harflarda</b> satr sifatida beriladi: <code>'HISOBOTLAR_DIR'</code>. Oracle katalogning mavjudligini yaratish paytida tekshirmaydi.</p>
 
-<h4>Fayllarni ochish</h4>
+<h4 id="fayllarni-ochish">Fayllarni ochish</h4>
 <pre><code>l_fayl := UTL_FILE.FOPEN(
              location     =&gt; <span class="str">'HISOBOTLAR_DIR'</span>,
              filename     =&gt; <span class="str">'kitoblar.csv'</span>,
@@ -96,15 +97,15 @@ DBMS_OUTPUT.DISABLE;</code></pre>
 </table>
 <p><code>max_linesize</code> — qatordagi belgilar soni (yangi qator belgisi bilan), 1 dan 32 767 gacha. Berilmasa (<code>NULL</code>), qiymatni OT aniqlaydi, tarixan bu taxminan 1024 bayt. Undan uzun qator o'qisangiz yoki yozsangiz, xato olasiz. Shuning uchun uni doim aniq, odatda 32767 qilib bering. Milliy belgilar to'plamidagi (Unicode) fayllar uchun <code>FOPEN_NCHAR</code> va <code>GET_LINE_NCHAR</code>/<code>PUT_LINE_NCHAR</code> bor.</p>
 
-<h4>Fayl allaqachon ochiqmi?</h4>
+<h4 id="fayl-allaqachon-ochiqmi">Fayl allaqachon ochiqmi?</h4>
 <p><code>UTL_FILE.IS_OPEN(l_fayl)</code> dastak ochiq faylga ishora qilyaptimi, shuni tekshiradi. E'tibor bering: u faqat dastakni tekshiradi, operatsion tizimdagi faylni emas. Boshqa jarayon faylni ochgan bo'lsa, buni bilib bo'lmaydi.</p>
 
-<h4>Fayllarni yopish</h4>
+<h4 id="fayllarni-yopish">Fayllarni yopish</h4>
 <pre><code>UTL_FILE.FCLOSE(l_fayl);       <span class="com">-- bitta fayl; buferdagi ma'lumotlar diskka yoziladi</span>
 UTL_FILE.FCLOSE_ALL;           <span class="com">-- sessiyadagi barcha ochiq fayllar</span></code></pre>
 <p>Faylni yopishni unutmang, ayniqsa istisno ishlovchilarida. Aks holda ma'lumot diskka yozilmay qolishi mumkin va fayl dastaklari tugaydi (bitta sessiyada 50 tagacha ochiq fayl). <code>FCLOSE_ALL</code> dastaklarni "yopilgan" deb belgilamaydi: undan keyin <code>IS_OPEN</code> hali ham <code>TRUE</code> qaytarishi mumkin. Shuning uchun uni faqat favqulodda tozalash uchun ishlating.</p>
 
-<h4>Fayldan o'qish</h4>
+<h4 id="fayldan-oqish">Fayldan o'qish</h4>
 <p><code>GET_LINE</code> fayldan keyingi qatorni o'qiydi. Fayl oxiriga yetilganda <code>NO_DATA_FOUND</code> ko'tariladi, va bu fayl oxirini aniqlashning odatiy usuli:</p>
 <pre><code><span class="kw">DECLARE</span>
    l_fayl  UTL_FILE.FILE_TYPE;
@@ -127,7 +128,7 @@ UTL_FILE.FCLOSE_ALL;           <span class="com">-- sessiyadagi barcha ochiq fay
 <span class="kw">END</span>;</code></pre>
 <p>Kitob <code>NO_DATA_FOUND</code>ni "yashiradigan" o'ram protsedurasini yozishni tavsiya qiladi. U fayl oxirida <code>OUT</code> mantiqiy parametrni (<code>p_eof</code>) o'rnatadi, shunda sikl oddiy <code>EXIT WHEN l_eof</code> bilan yoziladi. Shuningdek, <code>GET_RAW</code> ikkilik ma'lumot o'qish uchun ishlatiladi. <code>FSEEK</code> va <code>FGETPOS</code> esa fayl ichida pozitsiyani boshqaradi.</p>
 
-<h4>Faylga yozish</h4>
+<h4 id="faylga-yozish">Faylga yozish</h4>
 <table>
 <tr><th>Dastur</th><th>Vazifasi</th></tr>
 <tr><td><code>PUT_LINE(f, matn, autoflush)</code></td><td>matn va qator oxiri belgisi</td></tr>
@@ -149,20 +150,20 @@ UTL_FILE.FCLOSE_ALL;           <span class="com">-- sessiyadagi barcha ochiq fay
 <span class="kw">END</span>;</code></pre>
 <p>Kitobdagi <code>names_to_file</code> misoli kursorli sikl ichida barcha xodimlar ismlarini <code>PUT_LINE</code> bilan faylga yozadi. <code>PUT_LINE</code> chaqiruvi <code>PUT</code> va undan keyin <code>NEW_LINE</code>ga teng. <code>PUTF</code> esa formatlangan matn uchun: <code>%s</code> o'rniga beshtagacha argument qo'yiladi, <code>\n</code> yangi qator beradi. Masalan, bitta chaqiruv bilan "Xodim: ...", "Maosh: ..." kabi bir necha qatorni yozish mumkin.</p>
 
-<h4>Fayllarni nusxalash</h4>
+<h4 id="fayllarni-nusxalash">Fayllarni nusxalash</h4>
 <p><code>UTL_FILE.FCOPY</code> faylni (yoki uning qatorlar oralig'ini) nusxalaydi. Kitob buni zaxira nusxa olish misolida ko'rsatadi: faylni ishlab chiqish katalogidan arxiv katalogiga nomiga sana-vaqt qo'shib nusxalash. Ikkinchi misolda <code>start_line</code> va <code>end_line</code> parametrlari bilan faylning faqat bir qismi (masalan, bitta yilga tegishli 12 qator) boshqa faylga ko'chiriladi.</p>
 <pre><code>UTL_FILE.FCOPY(
    src_location  =&gt; <span class="str">'HISOBOTLAR_DIR'</span>, src_filename  =&gt; <span class="str">'kitoblar.csv'</span>,
    dest_location =&gt; <span class="str">'ARXIV_DIR'</span>,
    dest_filename =&gt; <span class="str">'kitoblar_'</span> || <span class="kw">TO_CHAR</span>(<span class="kw">SYSDATE</span>, <span class="str">'YYYYMMDD'</span>) || <span class="str">'.csv'</span>);</code></pre>
 
-<h4>Fayllarni o'chirish</h4>
+<h4 id="fayllarni-ochirish">Fayllarni o'chirish</h4>
 <p><code>UTL_FILE.FREMOVE(direktoriya, fayl)</code> faylni o'chiradi. Fayl yo'q bo'lsa yoki o'chirish huquqi bo'lmasa, <code>UTL_FILE.DELETE_FAILED</code> istisnosi ko'tariladi.</p>
 
-<h4>Fayllarni qayta nomlash va ko'chirish</h4>
+<h4 id="fayllarni-qayta-nomlash-va-kochirish">Fayllarni qayta nomlash va ko'chirish</h4>
 <p><code>UTL_FILE.FRENAME(manba_dir, manba_fayl, maqsad_dir, maqsad_fayl, overwrite)</code> faylni qayta nomlaydi yoki boshqa direktoriyaga ko'chiradi. <code>overwrite =&gt; TRUE</code> bo'lmasa, mavjud maqsad fayl ustidan yozilmaydi.</p>
 
-<h4>Fayl atributlarini olish</h4>
+<h4 id="fayl-atributlarini-olish">Fayl atributlarini olish</h4>
 <p><code>UTL_FILE.FGETATTR</code> fayl haqida ma'lumot beradi: mavjudmi, hajmi (baytlarda) va fayl tizimi bloki hajmi.</p>
 <pre><code><span class="kw">DECLARE</span>
    l_bor   <span class="kw">BOOLEAN</span>;
@@ -176,21 +177,21 @@ UTL_FILE.FCLOSE_ALL;           <span class="com">-- sessiyadagi barcha ochiq fay
 <span class="kw">END</span>;</code></pre>
 <p><b><code>UTL_FILE</code> istisnolari</b> (paketda e'lon qilingan): <code>INVALID_PATH</code>, <code>INVALID_MODE</code>, <code>INVALID_FILEHANDLE</code>, <code>INVALID_OPERATION</code> (masalan, ruxsat yo'q yoki fayl topilmadi), <code>READ_ERROR</code>, <code>WRITE_ERROR</code>, <code>INTERNAL_ERROR</code>, <code>INVALID_MAXLINESIZE</code>, <code>FILE_OPEN</code>, <code>ACCESS_DENIED</code>, <code>DELETE_FAILED</code>, <code>RENAME_FAILED</code> va boshqalar. Ularning xabarlari ko'pincha juda umumiy. Shuning uchun muallif tavsiyasi: istisno ishlovchisida fayl va direktoriya nomini jurnalga yozing.</p>
 
-<h3>Elektron pochta yuborish</h3>
+<h3 id="elektron-pochta-yuborish">Elektron pochta yuborish</h3>
 <p>Oracle xat yuborish uchun ikki paket beradi:</p>
 <ul>
 <li><b><code>UTL_SMTP</code></b> (8i'dan) — past darajadagi SMTP protokoli interfeysi: ulanish, <code>HELO</code>, <code>MAIL FROM</code>, <code>RCPT TO</code>, <code>DATA</code> buyruqlarini o'zingiz yuborasiz. Ko'p ish talab qiladi, lekin to'liq nazorat beradi.</li>
 <li><b><code>UTL_MAIL</code></b> (10g'dan) — yuqori darajadagi, oddiy interfeys: bitta chaqiruv bilan xat yuboradi.</li>
 </ul>
 
-<h4>Oracle'dagi dastlabki talablar</h4>
+<h4 id="oracledagi-dastlabki-talablar">Oracle'dagi dastlabki talablar</h4>
 <ul>
 <li><code>UTL_MAIL</code> standart bo'yicha o'rnatilmagan. DBA uni <code>utlmail.sql</code> va <code>prvtmail.plb</code> skriptlari bilan o'rnatadi va kerakli foydalanuvchilarga <code>EXECUTE</code> beradi.</li>
 <li><code>SMTP_OUT_SERVER</code> parametri pochta serveri manzilini (va portini) belgilaydi: <code>ALTER SYSTEM SET smtp_out_server = 'mail.example.uz:25'</code>.</li>
 <li>Tarmoq kirish huquqlari sozlanishi kerak (11g, pastda).</li>
 </ul>
 
-<h4>Tarmoq xavfsizligini sozlash</h4>
+<h4 id="tarmoq-xavfsizligini-sozlash">Tarmoq xavfsizligini sozlash</h4>
 <p>11g'dan boshlab <code>UTL_SMTP</code>, <code>UTL_HTTP</code>, <code>UTL_TCP</code> va <code>UTL_MAIL</code> orqali tashqi tarmoq xostlariga murojaat uchun <b>kirish nazorati ro'yxatlari</b> (ACL) kerak. Aks holda <code>ORA-24247: network access denied by access control list (ACL)</code> xatosi chiqadi. ACL qaysi foydalanuvchi qaysi xost va portga ulanishi mumkinligini belgilaydi:</p>
 <pre><code><span class="com">-- 11g usuli (DBMS_NETWORK_ACL_ADMIN)</span>
 <span class="kw">BEGIN</span>
@@ -214,7 +215,7 @@ UTL_FILE.FCLOSE_ALL;           <span class="com">-- sessiyadagi barcha ochiq fay
 /</code></pre>
 <p>ACL'lar <code>DBA_NETWORK_ACLS</code> va <code>DBA_NETWORK_ACL_PRIVILEGES</code> (12c'da <code>DBA_HOST_ACES</code>) ko'rinishlarida.</p>
 
-<h4>Qisqa (32 767 baytgacha) oddiy matnli xat yuborish</h4>
+<h4 id="qisqa-32-767-baytgacha-oddiy-matnli-xat-yuborish">Qisqa (32 767 baytgacha) oddiy matnli xat yuborish</h4>
 <pre><code><span class="kw">BEGIN</span>
    UTL_MAIL.SEND(
       sender     =&gt; <span class="str">'kutubxona@example.uz'</span>,
@@ -226,10 +227,10 @@ UTL_FILE.FCLOSE_ALL;           <span class="com">-- sessiyadagi barcha ochiq fay
 <span class="kw">END</span>;</code></pre>
 <p>Bir nechta qabul qiluvchini vergul bilan ajrating. <code>UTL_MAIL.SEND</code> xatni yuborish uchun navbatga emas, darhol SMTP serveriga uzatadi. Tranzaksiyaga bog'liq emas, ya'ni <code>ROLLBACK</code> xatni qaytarmaydi. Shuning uchun xatni tranzaksiya tasdiqlangandan keyin yuborish (yoki <code>DBMS_SCHEDULER</code> vazifasi orqali) yaxshiroq.</p>
 
-<h4>Elektron pochta manzillariga "do'stona" ismlarni qo'shish</h4>
+<h4 id="elektron-pochta-manzillariga-dostona-ismlarni-qoshish">Elektron pochta manzillariga "do'stona" ismlarni qo'shish</h4>
 <p>Manzilni <code>"Ism Familiya" &lt;manzil@domen&gt;</code> ko'rinishida yozish mumkin. Odamlar ham, ko'p spamga qarshi dasturlar ham sarlavhada haqiqiy ismni ko'rishni afzal ko'radi. <code>UTL_MAIL</code> bunday manzillarni o'zi tahlil qiladi. U sarlavhalarga belgilar to'plami ma'lumotini ham qo'shadi (masalan, <code>Subject: =?WINDOWS-1252?Q?mail=20demo?=</code>) — bu internet standartlariga mos, aqlli pochta dasturi uni to'g'ri ko'rsatadi. <code>UTL_SMTP</code> bilan yozilgan o'z protsedurangizda esa eng oddiy yo'l — ismlar uchun qo'shimcha parametrlar qo'shib, ularni <code>From:</code>/<code>To:</code> sarlavhalariga yozish (<code>MAIL FROM</code>/<code>RCPT TO</code> buyruqlariga esa faqat sof manzil beriladi).</p>
 
-<h4>Ixtiyoriy uzunlikdagi oddiy matnli xat yuborish</h4>
+<h4 id="ixtiyoriy-uzunlikdagi-oddiy-matnli-xat-yuborish">Ixtiyoriy uzunlikdagi oddiy matnli xat yuborish</h4>
 <p>32K'dan uzun xatlar uchun <code>UTL_MAIL</code> yaramaydi, chunki parametr <code>VARCHAR2</code>. Bu holda <code>UTL_SMTP</code> bilan xat qismlarga bo'lib yuboriladi:</p>
 <pre><code><span class="kw">DECLARE</span>
    l_ulanish UTL_SMTP.CONNECTION;
@@ -248,7 +249,7 @@ UTL_FILE.FCLOSE_ALL;           <span class="com">-- sessiyadagi barcha ochiq fay
 <span class="kw">END</span>;</code></pre>
 <p>Milliy belgilar (o'zbekcha harflar) uchun <code>WRITE_RAW_DATA</code> bilan <code>UTL_RAW.CAST_TO_RAW</code>dan foydalanish va sarlavhada kodlashni (<code>Content-Type: text/plain; charset=UTF-8</code>) ko'rsatish kerak bo'lishi mumkin.</p>
 
-<h4>Qisqa (32 767 baytgacha) ilovali xat yuborish</h4>
+<h4 id="qisqa-32-767-baytgacha-ilovali-xat-yuborish">Qisqa (32 767 baytgacha) ilovali xat yuborish</h4>
 <p><code>UTL_MAIL.SEND_ATTACH_VARCHAR2</code> (matnli ilova) va <code>UTL_MAIL.SEND_ATTACH_RAW</code> (ikkilik ilova) bitta chaqiruv bilan ilovali xat yuboradi:</p>
 <pre><code>UTL_MAIL.SEND_ATTACH_VARCHAR2(
    sender =&gt; <span class="str">'kutubxona@example.uz'</span>, recipients =&gt; <span class="str">'direktor@example.uz'</span>,
@@ -257,17 +258,17 @@ UTL_FILE.FCLOSE_ALL;           <span class="com">-- sessiyadagi barcha ochiq fay
    att_inline =&gt; <span class="kw">FALSE</span>,
    att_filename =&gt; <span class="str">'hisobot.csv'</span>);</code></pre>
 
-<h4>Kichik faylni (32 767 baytgacha) ilova sifatida yuborish</h4>
+<h4 id="kichik-faylni-32-767-baytgacha-ilova-sifatida-yuborish">Kichik faylni (32 767 baytgacha) ilova sifatida yuborish</h4>
 <p>Server fayl tizimidagi kichik faylni ilova qilish uchun uni avval <code>UTL_FILE</code> (yoki <code>BFILE</code> va <code>DBMS_LOB</code>) bilan <code>RAW</code>/<code>VARCHAR2</code> o'zgaruvchiga o'qiysiz, so'ng <code>SEND_ATTACH_RAW</code>/<code>SEND_ATTACH_VARCHAR2</code>ga uzatasiz.</p>
 
-<h4>Ixtiyoriy hajmdagi faylni ilova qilish</h4>
+<h4 id="ixtiyoriy-hajmdagi-faylni-ilova-qilish">Ixtiyoriy hajmdagi faylni ilova qilish</h4>
 <p>Katta ilovalar uchun yana <code>UTL_SMTP</code> kerak. Xat <b>MIME multipart</b> formatida quriladi: sarlavhalar, chegara (boundary) satri, matn qismi, keyin ilova qismi (<code>Content-Type</code>, <code>Content-Disposition: attachment; filename=...</code>, <code>Content-Transfer-Encoding: base64</code>). Fayl qismlarga bo'lib o'qiladi, har bir qism <code>UTL_ENCODE.BASE64_ENCODE</code> bilan kodlanadi va <code>WRITE_RAW_DATA</code> bilan yuboriladi. Base64 bo'lak hajmi 3 ga karrali bo'lishi kerak (masalan, 57 bayt), aks holda kodlash buziladi. Kitobda buning to'liq ishlaydigan protsedurasi berilgan.</p>
 <div class="box note"><b class="t">Bugungi kun uchun</b>Zamonaviy pochta serverlari ko'pincha shifrlangan ulanish (STARTTLS, 587-port) va autentifikatsiya talab qiladi. <code>UTL_SMTP</code> 11.2.0.2'dan <code>STARTTLS</code> va <code>AUTH</code>ni qo'llab-quvvatlaydi (Oracle wallet bilan). APEX ishlatilgan bazalarda <code>APEX_MAIL</code> paketi navbat, ilovalar va HTML xatlar bilan ishlashni ancha osonlashtiradi.</div>
 
-<h3>Veb ma'lumotlari bilan ishlash (HTTP)</h3>
+<h3 id="veb-malumotlari-bilan-ishlash-http">Veb ma'lumotlari bilan ishlash (HTTP)</h3>
 <p><code>UTL_HTTP</code> paketi PL/SQL'dan HTTP so'rovlari yuborish imkonini beradi: veb-sahifalarni yuklab olish, veb-xizmatlarni (REST/SOAP) chaqirish, ma'lumot yuborish. Bu yerda ham 11g'dan ACL kerak (<code>connect</code> yoki <code>http</code> imtiyozi).</p>
 
-<h4>Veb-sahifani "bo'laklarga bo'lib" olish</h4>
+<h4 id="veb-sahifani-bolaklarga-bolib-olish">Veb-sahifani "bo'laklarga bo'lib" olish</h4>
 <p>Eng oddiy usul — <code>UTL_HTTP.REQUEST_PIECES</code>. U sahifani 2000 baytlik bo'laklar to'plami sifatida qaytaradi (standart bo'yicha ko'pi bilan 32 767 bo'lak):</p>
 <pre><code><span class="kw">DECLARE</span>
    l_bolaklar UTL_HTTP.HTML_PIECES;
@@ -279,7 +280,7 @@ UTL_FILE.FCLOSE_ALL;           <span class="com">-- sessiyadagi barcha ochiq fay
 <span class="kw">END</span>;</code></pre>
 <p><code>UTL_HTTP.REQUEST</code> esa faqat birinchi 2000 baytni qaytaradi va faqat juda qisqa javoblar uchun yaraydi.</p>
 
-<h4>Veb-sahifani LOB'ga olish</h4>
+<h4 id="veb-sahifani-lobga-olish">Veb-sahifani LOB'ga olish</h4>
 <p>To'liqroq usul — so'rov va javob obyektlari bilan ishlash. Javob qismlarga bo'lib o'qiladi va <code>CLOB</code>ga qo'shiladi:</p>
 <pre><code><span class="kw">DECLARE</span>
    l_sorov  UTL_HTTP.REQ;
@@ -304,16 +305,16 @@ UTL_FILE.FCLOSE_ALL;           <span class="com">-- sessiyadagi barcha ochiq fay
 <span class="kw">END</span>;</code></pre>
 <p>Javobni har doim <code>END_RESPONSE</code> bilan yoping. Aks holda ulanishlar tugaydi (<code>ORA-29270: too many open HTTP requests</code>).</p>
 
-<h4>HTTP foydalanuvchi nomi/paroli bilan autentifikatsiya</h4>
+<h4 id="http-foydalanuvchi-nomi-paroli-bilan-autentifikatsiya">HTTP foydalanuvchi nomi/paroli bilan autentifikatsiya</h4>
 <p>Basic autentifikatsiya uchun <code>UTL_HTTP.SET_AUTHENTICATION(l_sorov, foydalanuvchi, parol)</code> so'rovga tegishli sarlavhani qo'shadi. Parollarni kodda saqlamang: ularni himoyalangan jadvalda yoki Oracle wallet'da saqlang.</p>
 
-<h4>SSL bilan shifrlangan sahifani olish (HTTPS)</h4>
+<h4 id="ssl-bilan-shifrlangan-sahifani-olish-https">SSL bilan shifrlangan sahifani olish (HTTPS)</h4>
 <p>HTTPS uchun Oracle server sertifikatini tekshirishi kerak. Buning uchun sertifikat markazlarining (CA) ildiz sertifikatlari saqlanadigan <b>Oracle wallet</b> yaratiladi (<code>orapki</code> yoki Oracle Wallet Manager bilan). Keyin u so'rovdan oldin ko'rsatiladi:</p>
 <pre><code>UTL_HTTP.SET_WALLET(<span class="str">'file:/u01/app/oracle/wallet'</span>, <span class="str">'wallet_paroli'</span>);
 l_bolaklar := UTL_HTTP.REQUEST_PIECES(<span class="str">'https://www.example.uz/'</span>);</code></pre>
 <p>Avtomatik ochiladigan (auto-login) wallet uchun parol <code>NULL</code> beriladi.</p>
 
-<h4>Veb-sahifaga GET yoki POST orqali ma'lumot yuborish</h4>
+<h4 id="veb-sahifaga-get-yoki-post-orqali-malumot-yuborish">Veb-sahifaga GET yoki POST orqali ma'lumot yuborish</h4>
 <p><b>GET</b> — parametrlar URL'ga qo'shiladi. Maxsus belgilarni <code>UTL_URL.ESCAPE</code> bilan kodlash kerak:</p>
 <pre><code>l_url := <span class="str">'http://www.example.uz/qidiruv?q='</span> || UTL_URL.ESCAPE(<span class="str">'O''tkan kunlar'</span>, <span class="kw">TRUE</span>, <span class="str">'UTF-8'</span>);</code></pre>
 <p><b>POST</b> — ma'lumot so'rov tanasida yuboriladi. Sarlavhalar o'rnatiladi va tana <code>WRITE_TEXT</code> bilan yoziladi:</p>
@@ -324,32 +325,32 @@ UTL_HTTP.WRITE_TEXT(l_sorov, l_json);
 l_javob := UTL_HTTP.GET_RESPONSE(l_sorov);</code></pre>
 <p>Kitob formani (<code>application/x-www-form-urlencoded</code>) POST bilan yuborish va javobni tahlil qilish misolini ham ko'rsatadi. Matn milliy belgilarga ega bo'lsa, <code>Content-Length</code> belgilar emas, <b>baytlar</b> soni bo'lishi kerak (<code>LENGTHB</code>). <code>UTL_HTTP.SET_BODY_CHARSET</code> bilan kodlashni ham belgilang.</p>
 
-<h4>Cookie'larni o'chirish yoki saqlab qolish</h4>
+<h4 id="cookielarni-ochirish-yoki-saqlab-qolish">Cookie'larni o'chirish yoki saqlab qolish</h4>
 <p>Standart bo'yicha <code>UTL_HTTP</code> sessiya davomida cookie'larni saqlaydi va keyingi so'rovlarda yuboradi. <code>UTL_HTTP.SET_COOKIE_SUPPORT(FALSE)</code> buni o'chiradi. Cookie'larni sessiyalar oralig'ida saqlash uchun <code>GET_COOKIES</code> bilan ularni olib jadvalga yozish, keyinroq <code>ADD_COOKIES</code> bilan tiklash mumkin. <code>CLEAR_COOKIES</code> esa ularni tozalaydi. Kitob qo'shimcha qiladi: cookie'larni faqat bitta so'rov uchun o'chirish mumkin (<code>SET_COOKIE_SUPPORT(req, FALSE)</code>), saqlanadigan cookie'lar sonini esa <code>max_cookies</code> va <code>max_cookies_per_site</code> parametrlari bilan o'zgartirish mumkin. Joriy sozlamani <code>GET_COOKIE_SUPPORT</code> qaytaradi. Doimiy saqlash bo'yicha Oracle hujjatlaridagi namunaga murojaat qiling.</p>
 
-<h4>FTP serveridan ma'lumot olish</h4>
+<h4 id="ftp-serveridan-malumot-olish">FTP serveridan ma'lumot olish</h4>
 <p><code>UTL_HTTP</code> to'g'ridan-to'g'ri FTP'ni qo'llab-quvvatlamaydi (faqat proksi orqali, agar proksi FTP'ni HTTP'ga aylantirsa). Haqiqiy FTP uchun <code>UTL_TCP</code> asosida yozilgan paketlar ishlatiladi. Kitob ta'kidlaydi: Oracle FTP uchun tayyor PL/SQL vositasini bermaydi, lekin bir nechta ochiq PL/SQL amalga oshirishlari mavjud. Ba'zi proksi serverlar FTP'ni HTTP so'rovlari orqali berishi ham mumkin, shunda haqiqiy FTP paketisiz ham ishlash mumkin.</p>
 
-<h4>Proksi serverdan foydalanish</h4>
+<h4 id="proksi-serverdan-foydalanish">Proksi serverdan foydalanish</h4>
 <p>Agar baza serveri internetga faqat proksi orqali chiqsa:</p>
 <pre><code>UTL_HTTP.SET_PROXY(<span class="str">'http://proxy.example.uz:8080'</span>, <span class="str">'localhost, .example.uz'</span>);
 <span class="com">-- ikkinchi parametr: proksisiz ulanadigan xostlar</span></code></pre>
 <p>Proksi autentifikatsiya talab qilsa, <code>SET_AUTHENTICATION</code>ning <code>for_proxy =&gt; TRUE</code> parametri ishlatiladi.</p>
 <div class="box note"><b class="t">Bugungi kun uchun</b>REST/JSON xizmatlarini chaqirish uchun APEX'dagi <code>APEX_WEB_SERVICE.MAKE_REST_REQUEST</code> va 12.2'dan mavjud JSON imkoniyatlari (<code>JSON_OBJECT_T</code>, <code>JSON_TABLE</code>) bilan ishlash ancha qulayroq. Autonomous Database va <code>DBMS_CLOUD</code> o'rnatilgan bazalarda <code>DBMS_CLOUD.SEND_REQUEST</code> ham bor. Shunga qaramay, <code>UTL_HTTP</code> hamon asosiy past darajadagi vosita.</div>
 
-<h3>PL/SQL'dagi boshqa I/O turlari</h3>
+<h3 id="pl-sqldagi-boshqa-i-o-turlari">PL/SQL'dagi boshqa I/O turlari</h3>
 
-<h4>Ma'lumotlar bazasi quvurlari, navbatlari va signallari</h4>
+<h4 id="malumotlar-bazasi-quvurlari-navbatlari-va-signallari">Ma'lumotlar bazasi quvurlari, navbatlari va signallari</h4>
 <ul>
 <li><b><code>DBMS_PIPE</code></b> — bir instans ichidagi sessiyalar o'rtasida xotira orqali xabar almashish. Xabarlar tranzaksiyaga bog'liq emas va instans qayta ishga tushganda yo'qoladi. Masalan, fon jarayoniga buyruq yuborish uchun. Kitob ta'kidlaydi: avtonom tranzaksiyalar paydo bo'lgach, quvurlar faqat tranzaksiyalarni bir-biridan ajratish uchun kerak emas. Ular amallarni qo'lda parallellashtirish uchun ham ishlatilishi mumkin.</li>
 <li><b><code>DBMS_AQ</code> va <code>DBMS_AQADM</code></b> (Advanced Queuing) — ishonchli, tranzaksiyaga bog'liq, bazada saqlanadigan xabar navbatlari. "Nashr qiluvchi-obunachi" modeli, ustuvorliklar, kechiktirish va boshqa imkoniyatlar bilan. Ilovalararo integratsiya uchun eng kuchli variant.</li>
 <li><b><code>DBMS_ALERT</code></b> — tranzaksiya tasdiqlanganda (<code>COMMIT</code>) yuboriladigan signallar. Bir nechta sessiya signalni kutishi mumkin. Biror ma'lumot o'zgarganini xabar qilish uchun qulay. Muallif fikricha, bu imkoniyat bugun kam ishlatiladi: Oracle o'xshash ehtiyojlar uchun boshqa, kuchliroq mahsulotlar beradi.</li>
 </ul>
 
-<h4>TCP soketlari</h4>
+<h4 id="tcp-soketlari">TCP soketlari</h4>
 <p><code>UTL_TCP</code> — past darajadagi TCP/IP interfeysi: istalgan xost va portga ulanib, matn yoki ikkilik ma'lumot yuborish va qabul qilish. <code>UTL_SMTP</code> va <code>UTL_HTTP</code> uning ustiga qurilgan. Maxsus protokollar (masalan, FTP yoki qurilmalar bilan aloqa) uchun ishlatiladi. <code>UTL_TCP</code>dan tashqari tarmoq imkoniyatlarini Java saqlangan protseduralari orqali ham chaqirish mumkin (27-bob). Muallif ta'kidlaydi: past darajadagi tarmoq dasturlash kam ishlatiladigan imkoniyat.</p>
 
-<h4>Oracle'ning o'rnatilgan veb-serveri</h4>
+<h4 id="oraclening-ornatilgan-veb-serveri">Oracle'ning o'rnatilgan veb-serveri</h4>
 <p>Oracle bazasi ichida HTTP so'rovlariga javob beradigan veb-server ham bor: <b>XML DB HTTP serveri</b> va <b>PL/SQL Gateway</b> (<code>DBMS_EPG</code>, mod_plsql). Ular URL'ni PL/SQL protsedurasi chaqiruviga aylantiradi. Protsedura <code>HTP</code> va <code>HTF</code> paketlari bilan HTML hosil qiladi. Oracle APEX ham shu texnologiyaga asoslangan. Veb-sahifalar <code>OWA_UTIL</code>, <code>HTP</code> va <code>HTF</code> paketlari bilan yaratiladi. Ichki serverni sozlash versiyaga qarab farq qiladi, lekin dasturlash tomoni deyarli o'zgarmagan. Yodda tuting: HTTP holatsiz protokol, shuning uchun paket o'zgaruvchilari bir chaqiruvdan keyingisiga saqlanmaydi.</p>
 <pre><code><span class="kw">CREATE OR REPLACE PROCEDURE</span> kitoblar_sahifa <span class="kw">IS</span>
 <span class="kw">BEGIN</span>
@@ -362,7 +363,7 @@ l_javob := UTL_HTTP.GET_RESPONSE(l_sorov);</code></pre>
 <span class="kw">END</span>;</code></pre>
 <div class="box note"><b class="t">Bugungi kun uchun</b>mod_plsql eskirgan. Bugun PL/SQL'ni veb orqali ochishning tavsiya etilgan usuli — <b>ORDS</b> (Oracle REST Data Services). U PL/SQL protseduralari va SQL so'rovlarini REST API sifatida e'lon qiladi va APEX uchun ham shlyuz vazifasini bajaradi.</div>
 
-<div class="summary"><h4>Bob xulosasi</h4>
+<div class="summary"><h4 id="bob-xulosasi">Bob xulosasi</h4>
 <ul>
 <li><code>DBMS_OUTPUT</code> buferga yozadi, natija blok tugagach ko'rinadi. <code>SET SERVEROUTPUT ON SIZE UNLIMITED</code>, <code>GET_LINES</code> bilan buferni o'qish mumkin.</li>
 <li><code>UTL_FILE</code> server fayllari bilan ishlaydi. Direktoriya obyektlaridan foydalaning (<code>UTL_FILE_DIR</code> eskirgan), <code>max_linesize</code>ni bering, fayllarni doim yoping. <code>FCOPY</code>, <code>FREMOVE</code>, <code>FRENAME</code>, <code>FGETATTR</code>.</li>
@@ -375,6 +376,7 @@ l_javob := UTL_HTTP.GET_RESPONSE(l_sorov);</code></pre>
 </main>
 </div>
 <button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/sections.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>19-bob. Triggerlar</title>
+<meta name="color-scheme" content="light dark">
+<script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ch19">
 <div class="layout">
 <nav class="toc" id="toc"></nav>
-<main>
-<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<main id="main">
 <section class="chapter">
 <div class="chapter-label">V qism · 19-bob</div>
 <h2>Triggerlar</h2>
@@ -23,10 +24,11 @@
 <tr><td><b>INSTEAD OF triggerlar</b></td><td>ko'rinishga (view) DML bajarilganda — DML o'rniga ishlaydi</td></tr>
 <tr><td><b>AFTER SUSPEND triggerlar</b></td><td>operator joy yetishmasligi tufayli to'xtatilganda</td></tr>
 </table>
-<p>Triggerlar qayerda foydali: murakkab ma'lumotlar yaxlitligi qoidalari, audit (kim, qachon, nimani o'zgartirdi), hosila ustunlarni avtomatik to'ldirish, xavfsizlik cheklovlari, xabarnomalar. Ammo muallif ogohlantiradi: triggerlar "ko'rinmas" mantiq — kodni o'qiyotgan dasturchi <code>INSERT</code> ortida qancha ish bajarilishini ko'rmaydi. Ularni o'ylab, tejab ishlating.</p>
+<p>Triggerlar qayerda foydali: murakkab ma'lumotlar yaxlitligi qoidalari, audit (kim, qachon, nimani o'zgartirdi), hosila ustunlarni avtomatik to'ldirish, xavfsizlik cheklovlari, xabarnomalar. Ammo ehtiyot bo'ling: triggerlar "ko'rinmas" mantiq — kodni o'qiyotgan dasturchi <code>INSERT</code> ortida qancha ish bajarilishini ko'rmaydi. Ularni o'ylab, tejab ishlating.</p>
+<p><code>SELECT</code> uchun trigger yo'q. So'rovlarni kuzatish kerak bo'lsa, nozik audit (FGA) ishlatiladi (23-bob).</p>
 
-<h3>DML triggerlari</h3>
-<h4>DML trigger tushunchalari</h4>
+<h3 id="dml-triggerlari">DML triggerlari</h3>
+<h4 id="dml-trigger-tushunchalari">DML trigger tushunchalari</h4>
 <p>DML triggerini loyihalashda quyidagi savollarga javob berasiz:</p>
 <ul>
 <li><b>Qachon</b> — <code>BEFORE</code> (operatordan oldin) yoki <code>AFTER</code> (keyin)?</li>
@@ -51,15 +53,16 @@
 <li><code>AFTER</code> operator darajasidagi triggerlar.</li>
 </ol>
 <p><b>Triggerlar va tranzaksiyalar.</b> DML triggeri uni ishga tushirgan operatorning tranzaksiyasi ichida bajariladi. Trigger ichida <code>COMMIT</code> yoki <code>ROLLBACK</code> qilib bo'lmaydi (avtonom tranzaksiya bundan mustasno). Agar trigger istisno ko'tarsa, butun DML operatori (va triggerlar qilgan barcha o'zgarishlar) bekor qilinadi.</p>
+<p>Trigger nomi jadval yoki protsedura nomi bilan bir xil bo'lishi mumkin, lekin chalkashmaslik uchun alohida nomlash qoidasini tanlang.</p>
 
-<h4>DML triggerini yaratish</h4>
+<h4 id="dml-triggerini-yaratish">DML triggerini yaratish</h4>
 <pre><code><span class="kw">CREATE</span> [<span class="kw">OR REPLACE</span>] <span class="kw">TRIGGER</span> nom
    { <span class="kw">BEFORE</span> | <span class="kw">AFTER</span> }
    { <span class="kw">INSERT</span> | <span class="kw">DELETE</span> | <span class="kw">UPDATE</span> [<span class="kw">OF</span> ustun[, ...]] } [<span class="kw">OR</span> ...]
    <span class="kw">ON</span> jadval
    [<span class="kw">REFERENCING</span> <span class="kw">OLD AS</span> eski <span class="kw">NEW AS</span> yangi]
    [<span class="kw">FOR EACH ROW</span>]
-   [<span class="kw">FOLLOWS</span> | <span class="kw">PRECEDES</span> boshqa_trigger]
+   [<span class="kw">FOLLOWS</span> boshqa_trigger]
    [<span class="kw">ENABLE</span> | <span class="kw">DISABLE</span>]
    [<span class="kw">WHEN</span> (shart)]
 [<span class="kw">DECLARE</span> ...]
@@ -83,12 +86,20 @@
 <pre><code><span class="kw">CREATE OR REPLACE TRIGGER</span> narx_ozgarishi_au
    <span class="kw">AFTER UPDATE OF</span> narx <span class="kw">ON</span> kitoblar
    <span class="kw">FOR EACH ROW</span>
-   <span class="kw">WHEN</span> (<span class="kw">NEW</span>.narx &lt;&gt; <span class="kw">OLD</span>.narx)
+   <span class="kw">WHEN</span> (NEW.narx &lt;&gt; OLD.narx
+         OR (NEW.narx IS NULL AND OLD.narx IS NOT NULL)
+         OR (NEW.narx IS NOT NULL AND OLD.narx IS NULL))
 <span class="kw">BEGIN</span>
    <span class="kw">INSERT INTO</span> narx_tarixi (kitob_id, eski, yangi, sana)
    <span class="kw">VALUES</span> (:<span class="kw">OLD</span>.id, :<span class="kw">OLD</span>.narx, :<span class="kw">NEW</span>.narx, <span class="kw">SYSDATE</span>);
 <span class="kw">END</span>;
 /</code></pre>
+<ul>
+<li><code>NULL</code> holatlarini alohida yozing: <code>NEW.narx &lt;&gt; OLD.narx</code>ning o'zi qiymatlardan biri <code>NULL</code> bo'lsa ishlamaydi.</li>
+<li>Shart atrofidagi qavslar majburiy.</li>
+<li>O'zingizning funksiyangiz yoki paket funksiyasi yozilsa, <code>ORA-04076</code> chiqadi. Bunday tekshiruvni trigger tanasining boshiga ko'chiring.</li>
+<li>Operator darajasidagi triggerda <code>WHEN</code> ishlatilsa, <code>ORA-04077</code> chiqadi.</li>
+</ul>
 <p><b><code>NEW</code> va <code>OLD</code> psevdoyozuvlari</b> (11-bobda ham). Ular faqat qator darajasidagi triggerlarda mavjud:</p>
 <table>
 <tr><th>Hodisa</th><th><code>:OLD</code></th><th><code>:NEW</code></th></tr>
@@ -97,6 +108,7 @@
 <tr><td><code>DELETE</code></td><td>o'chirilayotgan qiymatlar</td><td>hamma maydonlar NULL</td></tr>
 </table>
 <p>Qoidalar: <code>:NEW</code>ni faqat <code>BEFORE</code> qator triggerida o'zgartirish mumkin; <code>:OLD</code>ni hech qachon o'zgartirib bo'lmaydi; psevdoyozuvni butunlay uzatib yoki o'zlashtirib bo'lmaydi (faqat maydonlarini). LOB ustunlarida ham cheklovlar bor. <code>REFERENCING</code> bandi ularning nomini o'zgartirishga imkon beradi — jadval nomi <code>NEW</code> yoki <code>OLD</code> bo'lsa foydali.</p>
+<p><code>:OLD</code>ni o'zgartirishga urinish <code>ORA-04085</code> beradi. Ikkala psevdoyozuvda qatorning <code>ROWID</code>i ham bor.</p>
 <p><b>DML trigger predikatlari.</b> Bitta trigger bir nechta hodisaga javob bersa, qaysi hodisa yuz berganini aniqlash uchun:</p>
 <pre><code><span class="kw">CREATE OR REPLACE TRIGGER</span> kitoblar_audit
    <span class="kw">AFTER INSERT OR UPDATE OR DELETE ON</span> kitoblar
@@ -117,9 +129,11 @@
 <span class="kw">END</span>;
 /</code></pre>
 <p><code>UPDATING('USTUN')</code> — ustun <code>SET</code> bandida bo'lsa <code>TRUE</code>, qiymati o'zgarmagan bo'lsa ham.</p>
+<p>Ustun nomining katta-kichik harfi ahamiyatsiz. Nom faqat bajarilish vaqtida tekshiriladi: bunday ustun bo'lmasa, xato chiqmaydi, shunchaki <code>FALSE</code> qaytadi. Bu predikatlarni istalgan PL/SQL kodidan chaqirish mumkin, lekin ular faqat DML trigger (yoki u chaqirgan kod) ichida <code>TRUE</code> bo'ladi.</p>
 
-<h4>DML trigger misoli: "Firibgarlikka yo'l yo'q!"</h4>
-<p>Kitob golf o'yini natijalari jadvali misolini ko'rib chiqadi: o'yinchilar o'z natijalarini kiritadi va triggerlar halollikni ta'minlaydi. Biz shu g'oyani kutubxona misoliga ko'chiramiz — o'quvchilar o'qigan kitoblari haqida hisobot kiritadi va bonus ballar oladi. Bir nechta trigger birga ishlaydi:</p>
+<h4 id="dml-trigger-misoli-firibgarlikka-yol-yoq">DML trigger misoli: "Firibgarlikka yo'l yo'q!"</h4>
+<p>Kitobdagi misolda bouling zali egasi Pam natijalar jadvaliga audit triggeri qo'yadi. O'yinchi Salli o'ziga soxta natija yozadi, keyin uni o'zgartiradi va izini yo'qotish uchun qatorni o'chiradi. Asosiy jadval bo'm-bo'sh qoladi, lekin audit jadvalida uchala amal ham turibdi. Keyin Pam triggerni <code>WHEN</code> bilan faqat haqiqiy o'zgarishlarga cheklaydi, ballni avtomatik hisoblaydi va noto'g'ri natijalarni rad etadi.</p>
+<p>Shu g'oyani kutubxonaga ko'chiramiz: o'quvchilar o'qigan kitoblari haqida hisobot kiritadi va bonus ball oladi. Bir nechta trigger birga ishlaydi:</p>
 <ul>
 <li><b>Tekshiruvchi trigger</b> (<code>BEFORE INSERT OR UPDATE</code>, qator darajasi) — mantiqsiz qiymatlarni rad etadi: o'qilgan sahifalar soni kitob sahifalaridan oshmasin, sana kelajakda bo'lmasin;</li>
 <li><b>Audit triggeri</b> (<code>AFTER</code>) — har bir o'zgarishni kim va qachon qilganini yozadi;</li>
@@ -145,13 +159,14 @@
    <span class="kw">END IF</span>;
 <span class="kw">END</span>;
 /</code></pre>
-<p>Kitob bu misolda <b>trigger mantiqini paketga chiqarish</b>ni tavsiya qiladi: trigger tanasi qisqa bo'lsin va faqat paket protsedurasini chaqirsin. Shunda mantiqni sinash, qayta ishlatish va qo'llab-quvvatlash osonlashadi.</p>
+<p>Umumiy tavsiya: <b>trigger mantiqini paketga chiqaring</b>. Trigger tanasi qisqa bo'lsin va faqat paket protsedurasini chaqirsin. Shunda mantiqni sinash, qayta ishlatish va qo'llab-quvvatlash osonlashadi.</p>
 
-<h4>Bir xil turdagi bir nechta trigger</h4>
+<h4 id="bir-xil-turdagi-bir-nechta-trigger">Bir xil turdagi bir nechta trigger</h4>
 <p>Bitta jadvalda bir xil turdagi (masalan, ikkita <code>BEFORE INSERT FOR EACH ROW</code>) bir nechta trigger bo'lishi mumkin. Bu turli jamoalarga mustaqil qoidalar qo'shish imkonini beradi. Muammo: 11g'gacha ularning bajarilish <b>tartibi kafolatlanmagan</b> edi.</p>
+<p>Muqobili — hammasi bitta triggerda. Kod bir joyda turgani uchun uni kuzatish osonroq. Bir-birini istisno qiladigan <code>WHEN</code> shartli alohida triggerlar esa murakkab mantiqda tahlil va bajarish vaqtini tejashi mumkin.</p>
 
-<h4>Kim kimdan keyin</h4>
-<p>11g'dan boshlab <code>FOLLOWS</code> bandi tartibni aniq belgilaydi (12c'dan <code>PRECEDES</code> ham):</p>
+<h4 id="kim-kimdan-keyin">Kim kimdan keyin</h4>
+<p>11g'dan boshlab <code>FOLLOWS</code> bandi tartibni aniq belgilaydi:</p>
 <pre><code><span class="kw">CREATE OR REPLACE TRIGGER</span> kitoblar_bi_2
    <span class="kw">BEFORE INSERT ON</span> kitoblar
    <span class="kw">FOR EACH ROW</span>
@@ -159,9 +174,10 @@
 <span class="kw">BEGIN</span>
    ...
 <span class="kw">END</span>;</code></pre>
-<p>Ko'rsatilgan trigger mavjud va bir xil turda bo'lishi kerak. Zanjir yaratish mumkin (A → B → C). Bog'liqliklar <code>USER_TRIGGER_ORDERING</code> ko'rinishida. Kitob maslahati: agar tartib muhim bo'lsa, ehtimol ularni bitta triggerga (yoki bitta paket chaqiruviga) birlashtirish yaxshiroq.</p>
+<p>Ko'rsatilgan trigger mavjud va bir xil turda bo'lishi kerak. Zanjir yaratish mumkin (A → B → C). Bog'liqliklar <code>USER_TRIGGER_ORDERING</code> ko'rinishida. Umumiy maslahat: agar tartib muhim bo'lsa, ehtimol ularni bitta triggerga (yoki bitta paket chaqiruviga) birlashtirish yaxshiroq.</p>
+<p>Sintaksisda <code>PRECEDES</code> ham bor, lekin u oddiy triggerlar uchun emas: Oracle hujjatlariga ko'ra uni faqat teskari crossedition triggerlarda (nashrlarga asoslangan yangilashda) ishlatish mumkin. Bog'liqlik <code>USER_DEPENDENCIES</code>da ham <code>REF</code> turi bilan ko'rinadi. <code>FOLLOWS</code> birikma triggerga ham ishora qilishi mumkin; unda mos vaqt nuqtasi bo'lmasa, band e'tiborsiz qoldiriladi.</p>
 
-<h4>Mutatsiyalanuvchi jadval xatolari</h4>
+<h4 id="mutatsiyalanuvchi-jadval-xatolari">Mutatsiyalanuvchi jadval xatolari</h4>
 <p>Klassik muammo: <b>qator darajasidagi</b> trigger o'zi o'rnatilgan jadvalni o'qimoqchi yoki o'zgartirmoqchi bo'lsa — <code>ORA-04091: table X is mutating, trigger/function may not see it</code>. Sabab: operator bajarilayotgan paytda jadval "o'zgarish jarayonida" va uning holati izchil emas — trigger qisman yangilangan ma'lumotni ko'rishi mumkin edi.</p>
 <pre><code><span class="kw">CREATE OR REPLACE TRIGGER</span> limit_tekshir
    <span class="kw">BEFORE INSERT ON</span> ijara <span class="kw">FOR EACH ROW</span>
@@ -175,8 +191,9 @@
 <p>(Qiziq istisno: bitta qatorli <code>INSERT ... VALUES</code> uchun <code>BEFORE</code> qator triggerida xato chiqmaydi, lekin <code>INSERT ... SELECT</code>da chiqadi.)</p>
 <p>An'anaviy yechim: qator triggerida kerakli ma'lumotni (masalan, o'zgargan ID'larni) paket to'plamiga yig'ish, keyin <b>operator darajasidagi</b> <code>AFTER</code> triggerida (u jadvalni o'qishi mumkin) to'plamni qayta ishlash. Bu uchta trigger va paket talab qiladi. 11g'dan esa bu ishni bitta <b>birikma trigger</b> bajaradi.</p>
 <p>Avtonom tranzaksiya bilan xatoni "yashirish" — yechim emas (14-bob): avtonom tranzaksiya joriy operatorning o'zgarishlarini ko'rmaydi va mantiq noto'g'ri ishlaydi.</p>
+<p>Kitob aniqlashtiradi: avtonom trigger o'z jadvalini o'qiy oladi, lekin uni baribir o'zgartira olmaydi.</p>
 
-<h4>Birikma triggerlar: hammasi bitta joyda</h4>
+<h4 id="birikma-triggerlar-hammasi-bitta-joyda">Birikma triggerlar: hammasi bitta joyda</h4>
 <p>11g'da qo'shilgan <b>birikma trigger</b> (compound trigger) to'rtta vaqt nuqtasini bitta triggerda birlashtiradi va ular orasida umumiy o'zgaruvchilarni (operator davomida yashaydigan) beradi:</p>
 <pre><code><span class="kw">CREATE OR REPLACE TRIGGER</span> ijara_limit_ct
    <span class="kw">FOR INSERT ON</span> ijara
@@ -213,10 +230,10 @@
 <p>Bo'limlar: <code>BEFORE STATEMENT</code>, <code>BEFORE EACH ROW</code>, <code>AFTER EACH ROW</code>, <code>AFTER STATEMENT</code> — kerakli bo'limlarnigina yozasiz. Umumiy o'zgaruvchilar har bir operator uchun yangidan initsializatsiya qilinadi va operator tugaganda yo'qoladi (paket o'zgaruvchilaridan farqli o'laroq, xato bo'lsa ham "qolib ketmaydi"). Birikma trigger mutatsiya muammosini hal qilish va ommaviy (bulk) audit yozish (qator darajasida yig'ib, operator oxirida <code>FORALL</code> bilan yozish) uchun ideal.</p>
 <p>Cheklovlar: faqat DML (va ko'rinishlardagi <code>INSTEAD OF EACH ROW</code>) uchun; <code>:OLD</code>/<code>:NEW</code> faqat qator bo'limlarida; bo'limlar ichida istisno bo'limi bo'lishi mumkin, lekin umumiy istisno bo'limi yo'q; <code>WHEN</code> bandi ishlatilmaydi.</p>
 
-<h3>DDL triggerlari</h3>
+<h3 id="ddl-triggerlari">DDL triggerlari</h3>
 <p><b>DDL triggerlari</b> sxema obyektlari yaratilganda, o'zgartirilganda yoki o'chirilganda ishga tushadi. Ular audit (kim qaysi jadvalni o'zgartirdi), nomlash standartlarini majburlash va xavfli amallarni bloklash uchun ishlatiladi.</p>
 
-<h4>DDL triggerini yaratish</h4>
+<h4 id="ddl-triggerini-yaratish">DDL triggerini yaratish</h4>
 <pre><code><span class="kw">CREATE</span> [<span class="kw">OR REPLACE</span>] <span class="kw">TRIGGER</span> nom
    { <span class="kw">BEFORE</span> | <span class="kw">AFTER</span> | <span class="kw">INSTEAD OF</span> } hodisa [<span class="kw">OR</span> hodisa ...]
    <span class="kw">ON</span> { <span class="kw">DATABASE</span> | <span class="kw">SCHEMA</span> }
@@ -236,20 +253,22 @@
 <span class="kw">END</span>;
 /</code></pre>
 <p>DDL triggeri ichidagi DML DDL'ning yashirin <code>COMMIT</code>i bilan birga tasdiqlanadi. Agar <code>BEFORE</code> DDL triggeri istisno ko'tarsa, DDL bajarilmaydi — bu xavfli amallarni bloklashning usuli.</p>
+<p>DDL triggeridan <code>DBMS_OUTPUT</code> bilan chiqarilgan matn keyingi PL/SQL bloki bajarilgandan keyingina ko'rinadi. <code>INSTEAD OF</code> faqat <code>CREATE</code> uchun ishlaydi.</p>
 
-<h4>Mavjud hodisalar</h4>
+<h4 id="mavjud-hodisalar">Mavjud hodisalar</h4>
 <p>DDL triggeri quyidagi hodisalarga javob berishi mumkin (asosiylari):</p>
 <table>
 <tr><th>Hodisa</th><th>Tavsif</th></tr>
 <tr><td><code>CREATE</code>, <code>ALTER</code>, <code>DROP</code></td><td>obyekt yaratish, o'zgartirish, o'chirish</td></tr>
 <tr><td><code>TRUNCATE</code>, <code>RENAME</code>, <code>COMMENT</code></td><td>tegishli DDL</td></tr>
 <tr><td><code>GRANT</code>, <code>REVOKE</code></td><td>imtiyozlar berish/olish</td></tr>
+<tr><td><code>DISASSOCIATE STATISTICS</code></td><td>statistika bog'lanishini olib tashlash</td></tr>
 <tr><td><code>ANALYZE</code>, <code>ASSOCIATE STATISTICS</code>, <code>AUDIT</code>, <code>NOAUDIT</code></td><td>statistika va audit</td></tr>
 <tr><td><code>DDL</code></td><td>barcha yuqoridagilar</td></tr>
 </table>
 
-<h4>Mavjud atributlar</h4>
-<p>Trigger ichida hodisa haqida ma'lumot olish uchun Oracle <b>hodisa atribut funksiyalari</b>ni beradi (ular <code>SYS</code> sxemasida, <code>ORA_</code> prefiksli sinonimlar orqali):</p>
+<h4 id="mavjud-atributlar">Mavjud atributlar</h4>
+<p>Trigger ichida hodisa haqida ma'lumot olish uchun Oracle <b>hodisa atribut funksiyalarini</b> beradi. Ular <code>DBMS_STANDARD</code> paketida aniqlangan va <code>ORA_</code> prefiksli nomlar bilan chaqiriladi:</p>
 <table>
 <tr><th>Funksiya</th><th>Qaytaradi</th></tr>
 <tr><td><code>ORA_SYSEVENT</code></td><td>hodisa nomi (<code>'CREATE'</code>, <code>'DROP'</code>...)</td></tr>
@@ -258,12 +277,16 @@
 <tr><td><code>ORA_IS_ALTER_COLUMN('U')</code>, <code>ORA_IS_DROP_COLUMN('U')</code></td><td>ustun o'zgartirilmoqdami/o'chirilmoqdami</td></tr>
 <tr><td><code>ORA_SQL_TXT(l_qismlar)</code></td><td>DDL matni (qismlar massivi sifatida)</td></tr>
 <tr><td><code>ORA_GRANTEE</code>, <code>ORA_PRIVILEGE_LIST</code>, <code>ORA_REVOKEE</code></td><td><code>GRANT</code>/<code>REVOKE</code> uchun</td></tr>
+<tr><td><code>ORA_WITH_GRANT_OPTION</code></td><td>imtiyoz <code>GRANT OPTION</code> bilan berilganmi</td></tr>
+<tr><td><code>ORA_DICT_OBJ_NAME_LIST</code>, <code>ORA_DICT_OBJ_OWNER_LIST</code></td><td>bir nechta obyektga tegishli amalda ularning soni va ro'yxati</td></tr>
+<tr><td><code>ORA_PARTITION_POS</code></td><td>bo'limlash bandini qo'shish mumkin bo'lgan joy</td></tr>
+<tr><td><code>ORA_IS_CREATING_NESTED_TABLE</code></td><td>ichma-ich jadval yaratilyaptimi</td></tr>
 <tr><td><code>ORA_CLIENT_IP_ADDRESS</code>, <code>ORA_DATABASE_NAME</code>, <code>ORA_INSTANCE_NUM</code></td><td>mijoz IP manzili, baza nomi, instans raqami</td></tr>
 <tr><td><code>ORA_IS_SERVERERROR(xato)</code>, <code>ORA_SERVER_ERROR(n)</code></td><td>server xatolari uchun (pastda)</td></tr>
 </table>
 
-<h4>Hodisalar va atributlar bilan ishlash</h4>
-<p>Kitob atributlardan foydalanib, nomlash standartini majburlovchi triggerni ko'rsatadi — masalan, sxemada yaratiladigan barcha jadvallar <code>T_</code> bilan boshlanishi kerak:</p>
+<h4 id="hodisalar-va-atributlar-bilan-ishlash">Hodisalar va atributlar bilan ishlash</h4>
+<p>Kitob sxemada obyekt yaratishni butunlay taqiqlaydigan triggerdan boshlaydi va xato xabariga obyekt turi hamda nomini qo'shadi. Xuddi shu usul bilan nomlash standartini ham majburlash mumkin. Masalan, barcha jadvallar <code>T_</code> bilan boshlanishi kerak:</p>
 <pre><code><span class="kw">CREATE OR REPLACE TRIGGER</span> nomlash_standarti
    <span class="kw">BEFORE CREATE ON SCHEMA</span>
 <span class="kw">BEGIN</span>
@@ -274,8 +297,14 @@
 <span class="kw">END</span>;
 /</code></pre>
 <p>Ustun o'zgarishlarini kuzatish uchun <code>ORA_IS_ALTER_COLUMN</code> va <code>ORA_IS_DROP_COLUMN</code>; DDL matnini olish uchun <code>ORA_SQL_TXT</code> — u matnni qismlarga bo'lingan massiv sifatida qaytaradi va qismlar sonini beradi.</p>
+<ul>
+<li><code>ORA_IS_ALTER_COLUMN</code> va <code>ORA_IS_DROP_COLUMN</code> faqat ustun nomiga qaraydi, jadvalni bilmaydi: <code>ORA_DICT_OBJ_NAME</code>ni alohida tekshiring.</li>
+<li>Kitobdagi misol jadval ustunlarini <code>ALL_TAB_COLUMNS</code>dan birma-bir ko'rib, muhim ustunga tegilsa xato beradi. Yangi qo'shilayotgan ustunlarda bu ishlamaydi, chunki ular hali lug'atda yo'q.</li>
+<li>Ro'yxat qaytaradigan funksiyalar ikki narsa beradi: funksiya qiymati sonini, <code>OUT</code> parametr (<code>ORA_NAME_LIST_T</code>) esa ro'yxatni. <code>AFTER GRANT</code> triggerida <code>ORA_GRANTEE</code> va <code>ORA_PRIVILEGE_LIST</code> bilan kimga nima berilganini yozish mumkin.</li>
+<li><code>USER_SOURCE</code> DDL triggerlari tugagandan keyin yangilanadi, shuning uchun faqat shu triggerlar bilan kodning "oldin va keyin" versiyalarini saqlab bo'lmaydi.</li>
+</ul>
 
-<h4>O'chirib bo'lmaydiganni o'chirish</h4>
+<h4 id="ochirib-bolmaydiganni-ochirish">O'chirib bo'lmaydiganni o'chirish</h4>
 <p>DDL triggerlari bilan muhim obyektlarni himoya qilish mumkin:</p>
 <pre><code><span class="kw">CREATE OR REPLACE TRIGGER</span> ochirishni_taqiqla
    <span class="kw">BEFORE DROP ON SCHEMA</span>
@@ -288,7 +317,7 @@
 <p>Kitob qiziq savol qo'yadi: agar <code>BEFORE DROP</code> triggeri <b>barcha</b> <code>DROP</code>larni taqiqlasa, triggerning o'zini ham o'chirib bo'lmay qoladimi? Yo'q — Oracle bu holatni hisobga olgan: <code>DROP TABLE</code> trigger tomonidan rad etiladi, lekin <code>DROP TRIGGER</code> shu triggerning o'zi uchun muvaffaqiyatli bajariladi. Demak, trigger himoyasini trigger ustidan huquqi bor kishi baribir olib tashlay oladi.</p>
 <div class="box note"><b class="t">12c: ko'p ijarachili baza</b>Pluggable bazalarda (12c'dan) <code>ON DATABASE</code> o'rniga <code>ON PLUGGABLE DATABASE</code> yozish mumkin: u triggerni siz ulangan PDB uchun yaratadi. Oddiy <code>ON DATABASE</code> esa CDB ildizida (root) trigger yaratadi va buni faqat ildizga ulangan umumiy (common) foydalanuvchi qila oladi.</div>
 
-<h4>INSTEAD OF CREATE triggeri</h4>
+<h4 id="instead-of-create-triggeri">INSTEAD OF CREATE triggeri</h4>
 <p><code>INSTEAD OF CREATE</code> triggeri <code>CREATE</code> operatori <b>o'rniga</b> bajariladi — asl operator bajarilmaydi. Kitobdagi asosiy misol: yaratilayotgan har bir jadvalni <b>avtomatik bo'limlash</b> (partitioning). Trigger asl SQL matnini <code>ORA_SQL_TXT</code> bilan oladi, <code>ORA_PARTITION_POS</code> funksiyasi ko'rsatgan joyga bo'limlash bandini qo'shadi va o'zgartirilgan operatorni dinamik SQL bilan bajaradi:</p>
 <pre><code><span class="kw">CREATE OR REPLACE TRIGGER</span> avto_bolimlash
    <span class="kw">INSTEAD OF CREATE ON DATABASE</span>
@@ -307,24 +336,27 @@
 <span class="kw">END</span>;
 /</code></pre>
 <p>Bu kuchli, lekin xavfli imkoniyat: trigger xato qilsa, bazada hech kim jadval yarata olmaydi. Uni juda ehtiyotkorlik bilan sinab ko'ring.</p>
+<p><code>WHEN</code> shartisiz bu trigger jadvaldan boshqa obyektlarni yaratishni ham buzadi (<code>ORA-30511</code>). <code>CREATE</code>dan boshqa DDL uchun <code>INSTEAD OF</code> yozilsa, <code>ORA-30513</code> chiqadi. Kitobdagi to'liq variant jadval nomiga foydalanuvchi sxemasini ham qo'shadi, aks holda jadval trigger egasining sxemasida yaratilardi; buning uchun <code>CREATE ANY TABLE</code> imtiyozi kerak.</p>
 
-<h3>Ma'lumotlar bazasi hodisalari triggerlari</h3>
+<h3 id="malumotlar-bazasi-hodisalari-triggerlari">Ma'lumotlar bazasi hodisalari triggerlari</h3>
 <p>Bu triggerlar bazaning o'zi yoki sessiyalar darajasidagi hodisalarga javob beradi.</p>
 
-<h4>Hodisa triggerini yaratish</h4>
+<h4 id="hodisa-triggerini-yaratish">Hodisa triggerini yaratish</h4>
 <pre><code><span class="kw">CREATE</span> [<span class="kw">OR REPLACE</span>] <span class="kw">TRIGGER</span> nom
    { <span class="kw">BEFORE</span> | <span class="kw">AFTER</span> } { <span class="kw">STARTUP</span> | <span class="kw">SHUTDOWN</span> | <span class="kw">LOGON</span> | <span class="kw">LOGOFF</span> | <span class="kw">SERVERERROR</span> | ... }
    <span class="kw">ON</span> { <span class="kw">DATABASE</span> | <span class="kw">SCHEMA</span> }
 <span class="kw">BEGIN</span> ... <span class="kw">END</span>;</code></pre>
 <p>Har bir hodisa uchun faqat mantiqiy vaqt nuqtasi ruxsat etiladi: <code>AFTER STARTUP</code> (oldin emas — baza hali ishlamayapti), <code>BEFORE SHUTDOWN</code>, <code>AFTER LOGON</code>, <code>BEFORE LOGOFF</code>, <code>AFTER SERVERERROR</code>.</p>
+<p>Boshqacha yozilsa, trigger yaratilmaydi: masalan, <code>BEFORE STARTUP</code> va <code>BEFORE SERVERERROR</code> <code>ORA-30500</code>, <code>AFTER SHUTDOWN</code> esa <code>ORA-30501</code> beradi. Butun bazaga tegishli triggerlar uchun <code>ADMINISTER DATABASE TRIGGER</code> imtiyozi kerak.</p>
+<p>Quyida ko'riladiganlardan tashqari yana uch hodisa bor: <code>DB_ROLE_CHANGE</code> (standby baza asosiy bo'lganda yoki aksincha), 12c'dan esa faqat <code>PLUGGABLE DATABASE</code> uchun <code>AFTER CLONE</code> va <code>BEFORE UNPLUG</code>. Oxirgi ikkisi ishlagach o'chib ketadi; trigger xato bersa, klonlash yoki uzish amali ham bajarilmaydi.</p>
 
-<h4>STARTUP triggeri</h4>
+<h4 id="startup-triggeri">STARTUP triggeri</h4>
 <p><code>AFTER STARTUP ON DATABASE</code> — baza ochilgandan keyin. Foydalanish: paketlarni xotiraga oldindan yuklash (<code>DBMS_SHARED_POOL.KEEP</code>), keshlarni isitish, ishga tushish haqida jurnal yozish.</p>
 
-<h4>SHUTDOWN triggeri</h4>
+<h4 id="shutdown-triggeri">SHUTDOWN triggeri</h4>
 <p><code>BEFORE SHUTDOWN ON DATABASE</code> — baza normal yoki <code>IMMEDIATE</code> rejimda yopilishidan oldin. Diqqat: <code>SHUTDOWN ABORT</code> yoki nosozlikda ishlamaydi, shuning uchun muhim ishlarni unga bog'lamang. Foydalanish: statistikani saqlash, jurnal yozish.</p>
 
-<h4>LOGON triggeri</h4>
+<h4 id="logon-triggeri">LOGON triggeri</h4>
 <p><code>AFTER LOGON ON DATABASE</code> (yoki <code>ON SCHEMA</code>) — foydalanuvchi ulanganidan keyin. Foydalanish: sessiya sozlamalarini o'rnatish (<code>ALTER SESSION SET ...</code>), ilova kontekstlarini to'ldirish, ulanishlarni audit qilish, ruxsat etilmagan vaqt/joydan ulanishni rad etish (istisno ko'tarish — <code>ADMINISTER DATABASE TRIGGER</code> imtiyoziga ega foydalanuvchilar bundan mustasno).</p>
 <pre><code><span class="kw">CREATE OR REPLACE TRIGGER</span> sessiya_sozla
    <span class="kw">AFTER LOGON ON SCHEMA</span>
@@ -335,10 +367,10 @@
 /</code></pre>
 <div class="box warn"><b class="t">Diqqat</b>Xatoli <code>LOGON</code> triggeri (<code>ON DATABASE</code>) oddiy foydalanuvchilarning bazaga ulanishiga to'sqinlik qilishi mumkin. Uni ehtiyotkorlik bilan sinab ko'ring va istisno ishlovchisini qo'shing.</div>
 
-<h4>LOGOFF triggeri</h4>
+<h4 id="logoff-triggeri">LOGOFF triggeri</h4>
 <p><code>BEFORE LOGOFF</code> — sessiya normal yakunlanishidan oldin. Foydalanish: sessiya statistikasini (bajarilgan vaqt, o'qishlar, <code>V$MYSTAT</code>dan) jurnalga yozish. Sessiya to'satdan uzilsa (tarmoq nosozligi, <code>KILL SESSION</code>) ishlamasligi mumkin.</p>
 
-<h4>SERVERERROR triggeri</h4>
+<h4 id="servererror-triggeri">SERVERERROR triggeri</h4>
 <p><code>AFTER SERVERERROR ON DATABASE</code> (yoki <code>SCHEMA</code>) — server xatosi yuz berganda ishga tushadi. Bu xatolarni markazlashgan holda jurnalga yozish uchun juda kuchli vosita: hatto mijoz ilovasi xatoni "yutib yuborsa" ham, u qayd etiladi.</p>
 <pre><code><span class="kw">CREATE OR REPLACE TRIGGER</span> xatolar_jurnali
    <span class="kw">AFTER SERVERERROR ON SCHEMA</span>
@@ -362,15 +394,18 @@
 <ul>
 <li><b>Ba'zi xatolar triggerni ishga tushirmaydi:</b> <code>ORA-00600</code> (ichki xato), <code>ORA-01034</code> (Oracle mavjud emas), <code>ORA-01403</code> (no data found), <code>ORA-01422</code>, <code>ORA-01423</code>, <code>ORA-04030</code> (xotira tugadi).</li>
 <li><b>Xato steki:</b> <code>ORA_SERVER_ERROR_DEPTH</code> stekdagi xatolar sonini, <code>ORA_SERVER_ERROR(n)</code> n-xato kodini, <code>ORA_SERVER_ERROR_MSG(n)</code> xabarni, <code>ORA_SERVER_ERROR_NUM_PARAMS(n)</code>/<code>ORA_SERVER_ERROR_PARAM(n, m)</code> parametrlarni beradi.</li>
-<li><b>Muayyan xatoni tekshirish:</b> <code>IF ORA_IS_SERVERERROR(1) THEN ...</code> — stekda shu xato bormi.</li>
-<li>Trigger ichidagi <code>INSERT</code> joriy tranzaksiya bilan birga bekor qilinishi mumkin, shuning uchun jurnal yozishni avtonom tranzaksiyaga o'rash tavsiya etiladi.</li>
+<li><b>Muayyan xatoni tekshirish:</b> <code>IF ORA_IS_SERVERERROR(1) THEN ...</code> stekda shu xato bor-yo'qligini aytadi. Raqam <b>musbat</b> yoziladi: <code>-20001</code> emas, <code>20001</code>.</li>
+<li>Bitta xato stekda bir nechta yozuv qoldirishi mumkin, masalan <code>ORA-06502</code> va <code>ORA-06512</code>. Hammasini yozish uchun <code>1 .. ORA_SERVER_ERROR_DEPTH</code> bo'yicha aylaning.</li>
+<li>Trigger xatoni faqat qayd etadi, tuzata olmaydi. Uning o'z ichida chiqqan xato esa triggerni qayta ishga tushirmaydi, aks holda cheksiz takrorlanish bo'lardi.</li>
+<li><code>SERVERERROR</code> triggeri avtomatik ravishda <b>alohida tranzaksiyada</b> ishlaydi. Shuning uchun jurnalga yozilgan qator saqlanadi, xato bergan sessiyaning tranzaksiyasiga ta'sir qilmaydi va qo'shimcha <code>PRAGMA</code> kerak emas.</li>
 </ul>
-<p><b>Markazlashgan xato qayta ishlovchisi.</b> Kitob <code>SERVERERROR</code> triggerini paket bilan birlashtirib, butun baza bo'ylab xatolarni yig'adigan tizim quradi: trigger faqat paket protsedurasini chaqiradi, paket esa xato stekini, sessiya ma'lumotlarini va SQL matnini avtonom tranzaksiyada jurnal jadvaliga yozadi.</p>
+<p><b>Markazlashgan xato qayta ishlovchisi.</b> Kitob har bir sxemaga alohida emas, butun bazaga bitta trigger va unga bitta paket yozishni tavsiya qiladi. Trigger faqat paket protsedurasini chaqiradi. Paket xatolarni sessiya davomida yig'adi, kod va sana bo'yicha qidiradi (nechta, birinchisi va oxirgisi qachon), xohlasangiz jadvalga saqlaydi yoki tozalaydi.</p>
 
-<h3>INSTEAD OF triggerlar</h3>
+<h3 id="instead-of-triggerlar">INSTEAD OF triggerlar</h3>
 <p><b>INSTEAD OF trigger</b> ko'rinishga (view) DML bajarilganda ishlaydi va DML'ni <b>o'rniga</b> o'z kodini bajaradi. Bu murakkab (bir nechta jadvalni birlashtirgan, agregatli, <code>DISTINCT</code>li) ko'rinishlarni "yangilanadigan" qilish imkonini beradi — trigger qaysi jadvallarga nima yozishni o'zi hal qiladi.</p>
+<p>U allaqachon yangilanadigan ko'rinishning odatiy xatti-harakatini almashtirish uchun ham ishlatiladi. Kitob hodisalar qatorida <code>MERGE</code>ni ham sanaydi, ammo Oracle'da <code>INSTEAD OF MERGE</code> yo'q va bunday triggerli ko'rinishga <code>MERGE</code> bajarilsa <code>ORA-38106</code> chiqadi.</p>
 
-<h4>INSTEAD OF triggerni yaratish</h4>
+<h4 id="instead-of-triggerni-yaratish">INSTEAD OF triggerni yaratish</h4>
 <pre><code><span class="kw">CREATE</span> [<span class="kw">OR REPLACE</span>] <span class="kw">TRIGGER</span> nom
    <span class="kw">INSTEAD OF</span> { <span class="kw">INSERT</span> | <span class="kw">UPDATE</span> | <span class="kw">DELETE</span> } [<span class="kw">OR</span> ...]
    <span class="kw">ON</span> korinish
@@ -384,7 +419,7 @@
      <span class="kw">JOIN</span> oquvchilar o <span class="kw">ON</span> o.id = i.oquvchi_id
      <span class="kw">JOIN</span> kitoblar k   <span class="kw">ON</span> k.id = i.kitob_id;</code></pre>
 
-<h4>INSTEAD OF INSERT triggeri</h4>
+<h4 id="instead-of-insert-triggeri">INSTEAD OF INSERT triggeri</h4>
 <p>Foydalanuvchi ko'rinishga o'quvchi ismi va kitob nomi bilan yozadi; trigger ularni ID'larga aylantirib, asosiy jadvalga yozadi:</p>
 <pre><code><span class="kw">CREATE OR REPLACE TRIGGER</span> ijara_v_ii
    <span class="kw">INSTEAD OF INSERT ON</span> ijara_v
@@ -405,8 +440,9 @@
       <span class="kw">RAISE_APPLICATION_ERROR</span>(-20400, <span class="str">'O''quvchi yoki kitob topilmadi'</span>);
 <span class="kw">END</span>;
 /</code></pre>
+<p>Kitobdagi trigger boshqacha yo'l tutadi: haydovchi yoki hudud topilmasa, uni darhol yaratadi, yetkazish tugagan vaqt berilgan bo'lsa esa rad etadi. Bu tezkor, lekin imlo xatosi tufayli takroriy yozuvlar paydo bo'lishi mumkin.</p>
 
-<h4>INSTEAD OF UPDATE triggeri</h4>
+<h4 id="instead-of-update-triggeri">INSTEAD OF UPDATE triggeri</h4>
 <p>Qaysi ustunlarni o'zgartirishga ruxsat berishni trigger hal qiladi — masalan, faqat qaytarish sanasini; o'quvchi yoki kitobni o'zgartirishga urinishni rad etadi:</p>
 <pre><code><span class="kw">CREATE OR REPLACE TRIGGER</span> ijara_v_iu
    <span class="kw">INSTEAD OF UPDATE ON</span> ijara_v
@@ -418,8 +454,9 @@
     <span class="kw">WHERE</span> id = :<span class="kw">OLD</span>.ijara_id;
 <span class="kw">END</span>;
 /</code></pre>
+<p>Kitobda faqat tugash vaqtini va faqat u hali bo'sh bo'lsa yangilash mumkin. Buni ishonchli tekshirish uchun trigger qatorni avval <code>FOR UPDATE</code> kursori bilan bloklaydi.</p>
 
-<h4>INSTEAD OF DELETE triggeri</h4>
+<h4 id="instead-of-delete-triggeri">INSTEAD OF DELETE triggeri</h4>
 <p>Ko'rinishdan o'chirish nimani anglatishini trigger belgilaydi — masalan, ijarani o'chirish o'rniga uni "qaytarilgan" deb belgilash (yumshoq o'chirish):</p>
 <pre><code><span class="kw">CREATE OR REPLACE TRIGGER</span> ijara_v_id
    <span class="kw">INSTEAD OF DELETE ON</span> ijara_v
@@ -429,14 +466,14 @@
 <span class="kw">END</span>;
 /</code></pre>
 
-<h4>Jadvallarni to'ldirish</h4>
+<h4 id="jadvallarni-toldirish">Jadvallarni to'ldirish</h4>
 <p>Endi ilova faqat ko'rinish bilan ishlaydi:</p>
 <pre><code><span class="kw">INSERT INTO</span> ijara_v (oquvchi, kitob) <span class="kw">VALUES</span> (<span class="str">'Aziz'</span>, <span class="str">'O''tkan kunlar'</span>);
 <span class="kw">UPDATE</span> ijara_v <span class="kw">SET</span> qaytarish_sanasi = qaytarish_sanasi + 7 <span class="kw">WHERE</span> oquvchi = <span class="str">'Aziz'</span>;
 <span class="kw">DELETE FROM</span> ijara_v <span class="kw">WHERE</span> ijara_id = 15;</code></pre>
 <p>Ma'lumotlarning qanday saqlanishi to'liq yashirilgan — bu triggerlarning eng foydali qo'llanilishlaridan biri.</p>
 
-<h4>Ichma-ich jadvallardagi INSTEAD OF triggerlar</h4>
+<h4 id="ichma-ich-jadvallardagi-instead-of-triggerlar">Ichma-ich jadvallardagi INSTEAD OF triggerlar</h4>
 <p>Agar ko'rinishda ichma-ich jadval ustuni bo'lsa (masalan, <code>CAST(MULTISET(...))</code> bilan yig'ilgan), uning elementlariga DML (<code>INSERT INTO TABLE(SELECT ... FROM korinish ...)</code>) bajarish uchun <code>INSTEAD OF ... ON NESTED TABLE ustun OF korinish</code> triggeri yaratiladi. Unda <code>:PARENT</code> psevdoyozuvi asosiy (ota) qatorga, <code>:NEW</code>/<code>:OLD</code> esa ichma-ich jadval elementiga ishora qiladi:</p>
 <pre><code><span class="kw">CREATE OR REPLACE TRIGGER</span> muallif_kitoblari_ii
    <span class="kw">INSTEAD OF INSERT ON NESTED TABLE</span> kitoblar_royxati <span class="kw">OF</span> muallif_v
@@ -445,16 +482,18 @@
    <span class="kw">VALUES</span> (kitoblar_seq.<span class="kw">NEXTVAL</span>, :<span class="kw">NEW</span>.nomi, :<span class="kw">PARENT</span>.muallif_id);
 <span class="kw">END</span>;
 /</code></pre>
+<p>Triggersiz bunday <code>INSERT</code> <code>ORA-25015</code> xatosini beradi.</p>
 
-<h3>AFTER SUSPEND triggerlar</h3>
+<h3 id="after-suspend-triggerlar">AFTER SUSPEND triggerlar</h3>
 <p>Oracle 9i <b>tiklanadigan joy ajratish</b> (resumable space allocation) imkoniyatini qo'shdi: agar operator joy yetishmasligi (tablespace to'lgan, kvota tugagan, maksimal ekstentlar) tufayli xato bersa, u darhol muvaffaqiyatsiz bo'lmaydi — u <b>to'xtatiladi</b> (suspend) va muammo hal qilinishini kutadi. <code>AFTER SUSPEND</code> trigger shu paytda ishga tushadi va muammoni avtomatik hal qilishi yoki xabar berishi mumkin.</p>
 
-<h4>AFTER SUSPEND triggeri uchun tayyorgarlik</h4>
+<h4 id="after-suspend-triggeri-uchun-tayyorgarlik">AFTER SUSPEND triggeri uchun tayyorgarlik</h4>
 <p>Sessiyada tiklanadigan rejimni yoqish kerak (<code>RESUMABLE</code> imtiyozi bilan):</p>
 <pre><code><span class="kw">ALTER SESSION ENABLE RESUMABLE TIMEOUT</span> 3600 <span class="kw">NAME</span> <span class="str">'Oylik yuklash'</span>;</code></pre>
-<p>11g'dan boshlab <code>RESUMABLE_TIMEOUT</code> parametri bilan butun baza uchun yoqish mumkin. Kitobda katta ma'lumot yuklash jarayoni misol qilinadi: tablespace to'lganda jarayon to'xtaydi, trigger esa ma'mur (DBA)ga xabar yuboradi yoki faylni avtomatik kengaytiradi.</p>
+<p><code>RESUMABLE_TIMEOUT</code> parametri bilan (10g'dan) uni butun baza uchun ham yoqish mumkin.</p>
+<p>Kitobdagi voqea: tungi hisob-kitob bir necha soat ishlab, oxirgi <code>INSERT</code>da <code>ORA-01536</code> (kvota tugadi) bilan yiqilardi va hamma natija yo'qolardi. Tiklanadigan rejimda operator kutib turadi, DBA esa <code>DBA_RESUMABLE</code> ko'rinishidan qaysi sessiya nima sababdan to'xtaganini ko'rib, kvotani oshiradi. Shundan keyin ish o'zi davom etadi.</p>
 
-<h4>Triggerning o'zi</h4>
+<h4 id="triggerning-ozi">Triggerning o'zi</h4>
 <pre><code><span class="kw">CREATE OR REPLACE TRIGGER</span> joy_yetishmasligi
    <span class="kw">AFTER SUSPEND ON DATABASE</span>
 <span class="kw">DECLARE</span>
@@ -475,11 +514,12 @@
    <span class="kw">END IF</span>;
 <span class="kw">END</span>;
 /</code></pre>
+<p>Trigger ichida <code>ALTER USER</code> va <code>ALTER TABLESPACE</code> kabi DDL bajarib bo'lmaydi: <code>ORA-30511</code> chiqadi. Kitobdagi yechim: trigger kerakli buyruqni jadvalga yozadi, har daqiqada ishlaydigan alohida topshiriq (job) esa uni o'qib bajaradi. Bugun buning uchun <code>DBMS_SCHEDULER</code> mos.</p>
 
-<h4>ORA_SPACE_ERROR_INFO funksiyasi</h4>
+<h4 id="ora-space-error-info-funksiyasi">ORA_SPACE_ERROR_INFO funksiyasi</h4>
 <p>Joy xatosi haqida ma'lumot beradi va xato joy bilan bog'liq bo'lsa <code>TRUE</code> qaytaradi. <code>OUT</code> parametrlari: xato turi (<code>NO MORE SPACE</code>, <code>MAX EXTENTS REACHED</code>, <code>SPACE QUOTA EXCEEDED</code>), obyekt turi, egasi, tablespace nomi, obyekt nomi va qism (sub-object) nomi.</p>
 
-<h4>DBMS_RESUMABLE paketi</h4>
+<h4 id="dbms-resumable-paketi">DBMS_RESUMABLE paketi</h4>
 <p>To'xtatilgan operatorlarni boshqarish uchun:</p>
 <table>
 <tr><th>Dastur</th><th>Vazifasi</th></tr>
@@ -489,15 +529,23 @@
 <tr><td><code>GET_SESSION_TIMEOUT(sid)</code>, <code>SET_SESSION_TIMEOUT(sid, n)</code></td><td>boshqa sessiya uchun</td></tr>
 </table>
 <p>Trigger ichida masalan <code>DBMS_RESUMABLE.SET_TIMEOUT(7200)</code> bilan DBA'ga muammoni hal qilish uchun ko'proq vaqt berish mumkin. To'xtatilgan operatorlar haqida ma'lumot — <code>DBA_RESUMABLE</code> ko'rinishida.</p>
+<p>Yangi muddat darhol kuchga kiradi, lekin hisoblagichni nolga qaytarmaydi. <code>ORA_SPACE_ERROR_INFO</code> <code>FALSE</code> qaytarsa, muammo joy bilan bog'liq emas va kutishdan foyda yo'q: operatorni <code>ABORT</code> bilan to'xtating. Uning sessiyasi <code>ORA-01013</code> xatosini oladi.</p>
 
-<h4>Bir necha marta ushlanish</h4>
+<h4 id="bir-necha-marta-ushlanish">Bir necha marta ushlanish</h4>
 <p>Bitta operator bajarilishi davomida bir necha marta to'xtashi mumkin (masalan, bir nechta tablespace'da joy tugasa, yoki trigger muammoni qisman hal qilsa). Har safar <code>AFTER SUSPEND</code> trigger qayta ishga tushadi. Shuning uchun trigger mantig'i takroriy chaqiruvlarga tayyor bo'lishi kerak — masalan, bir xil xatni o'n marta yubormaslik uchun holatni jadvalda kuzating.</p>
+<p>Kitobdagi misolda trigger har safar <code>MAXEXTENTS</code>ni bittaga oshiradi va bitta katta <code>INSERT</code> davomida uch marta ishlaydi.</p>
 
-<h4>Tuzatish kerakmi yoki yo'qmi?</h4>
-<p>Trigger muammoni o'zi hal qilishi kerakmi (masalan, <code>ALTER TABLESPACE ... ADD DATAFILE</code> bajarish)? Kitob ehtiyotkorlikni tavsiya qiladi: avtomatik kengaytirish disk to'lib qolishiga olib kelishi mumkin, va trigger ichidagi DDL murakkab. Ko'pincha eng yaxshi yo'l — muammoni jurnalga yozish va mas'ul shaxsga xabar berish, operatorni esa kutish holatida qoldirish yoki <code>ABORT</code> qilish.</p>
+<h4 id="tuzatish-kerakmi-yoki-yoqmi">Tuzatish kerakmi yoki yo'qmi?</h4>
+<p>Joyni doim minimal berib, qolganini avtomatik tuzatishga tashlab qo'yish jozibali ko'rinadi. Kitob buning uch kamchiligini aytadi:</p>
+<ul>
+<li><b>To'xtab-to'xtab ishlash</b> — yuqori yuklamali OLTP tizimlarida har bir pauza seziladi;</li>
+<li><b>Resurs uchun kurash</b> — to'xtagan operator bloklarini ushlab turadi, boshqalar kutib qoladi yoki xato oladi;</li>
+<li><b>Boshqaruv xarajati</b> — doimiy kengaytirishning o'zi ko'p resurs olishi mumkin.</li>
+</ul>
+<p>Shuning uchun bu triggerlar uzoq davom etadigan va boshidan boshlash qimmatga tushadigan jarayonlarga mos, OLTP ilovalariga emas.</p>
 
-<h3>Triggerlarni qo'llab-quvvatlash</h3>
-<h4>Triggerlarni o'chirib qo'yish, yoqish va o'chirib tashlash</h4>
+<h3 id="triggerlarni-qollab-quvvatlash">Triggerlarni qo'llab-quvvatlash</h3>
+<h4 id="triggerlarni-ochirib-qoyish-yoqish-va-ochirib-tashlash">Triggerlarni o'chirib qo'yish, yoqish va o'chirib tashlash</h4>
 <pre><code><span class="kw">ALTER TRIGGER</span> kitoblar_audit <span class="kw">DISABLE</span>;          <span class="com">-- vaqtincha o'chirish</span>
 <span class="kw">ALTER TRIGGER</span> kitoblar_audit <span class="kw">ENABLE</span>;           <span class="com">-- yoqish</span>
 <span class="kw">ALTER TABLE</span> kitoblar <span class="kw">DISABLE ALL TRIGGERS</span>;    <span class="com">-- jadvaldagi barcha triggerlar</span>
@@ -505,20 +553,23 @@
 <span class="kw">DROP TRIGGER</span> kitoblar_audit;                    <span class="com">-- butunlay o'chirish</span></code></pre>
 <p>Triggerlarni vaqtincha o'chirib qo'yish katta ma'lumot yuklashda tezlik uchun foydali, lekin xavfli: o'chirilgan paytda kiritilgan ma'lumotlar trigger qoidalaridan o'tmaydi. Jadval o'chirilganda uning triggerlari ham o'chiriladi.</p>
 
-<h4>O'chirilgan holda trigger yaratish</h4>
+<p>Kitobda bitta jadvalning barcha triggerlarini dinamik SQL bilan yoqib-o'chiradigan <code>settrig</code> protsedurasi ham bor. Oddiy holatda yuqoridagi <code>ALTER TABLE</code> buyrug'i yetadi.</p>
+<h4 id="ochirilgan-holda-trigger-yaratish">O'chirilgan holda trigger yaratish</h4>
 <p>11g'dan boshlab triggerni darhol <code>DISABLE</code> holatida yaratish mumkin:</p>
 <pre><code><span class="kw">CREATE OR REPLACE TRIGGER</span> yangi_qoida
    <span class="kw">BEFORE INSERT ON</span> kitoblar <span class="kw">FOR EACH ROW</span>
    <span class="kw">DISABLE</span>
 <span class="kw">BEGIN</span> ... <span class="kw">END</span>;</code></pre>
 <p>Nima uchun kerak: avval triggerni o'chirilgan holda yaratib, kompilyatsiya xatolarini tuzatish mumkin. Aks holda kompilyatsiya xatosi bilan yaratilgan <b>yoqilgan</b> trigger jadvalga har qanday DML'ni bloklab qo'yadi (<code>ORA-04098: trigger is invalid and failed re-validation</code>) — ishlab turgan tizimda bu jiddiy muammo.</p>
+<p><code>DISABLE</code> so'zi trigger tanasi bilan saqlanmaydi. GUI vositasida qayta kompilyatsiya qilganda triggerni bexosdan yoqib qo'ymang.</p>
 
-<h4>Triggerlarni ko'rish</h4>
+<h4 id="triggerlarni-korish">Triggerlarni ko'rish</h4>
 <p>Trigger haqidagi ma'lumot ma'lumotlar lug'atida:</p>
 <table>
 <tr><th>Ko'rinish</th><th>Mazmuni</th></tr>
 <tr><td><code>USER_TRIGGERS</code></td><td>tur (<code>TRIGGER_TYPE</code>), hodisa (<code>TRIGGERING_EVENT</code>), jadval, holat (<code>STATUS</code>), <code>WHEN</code> sharti, tana (<code>TRIGGER_BODY</code>, <code>LONG</code>)</td></tr>
 <tr><td><code>USER_TRIGGER_COLS</code></td><td>triggerda ishlatilgan ustunlar</td></tr>
+<tr><td><code>USER_SOURCE</code></td><td>trigger matni (9i'dan), <code>LONG</code>dan ko'ra o'qish qulay</td></tr>
 <tr><td><code>USER_TRIGGER_ORDERING</code></td><td><code>FOLLOWS</code>/<code>PRECEDES</code> bog'liqliklari</td></tr>
 <tr><td><code>USER_OBJECTS</code></td><td>trigger obyekt sifatida va uning yaroqliligi</td></tr>
 </table>
@@ -526,7 +577,7 @@
   <span class="kw">FROM</span> user_triggers
  <span class="kw">WHERE</span> table_name = <span class="str">'KITOBLAR'</span>;</code></pre>
 
-<h4>Triggerlarning yaroqliligini tekshirish</h4>
+<h4 id="triggerlarning-yaroqliligini-tekshirish">Triggerlarning yaroqliligini tekshirish</h4>
 <p>Trigger ham boshqa PL/SQL obyektlari kabi bog'liqliklarga ega va yaroqsiz (<code>INVALID</code>) bo'lishi mumkin — masalan, u ishlatadigan jadval yoki paket o'zgarganda. Oracle yaroqsiz triggerni keyingi ishga tushishda avtomatik qayta kompilyatsiya qilishga harakat qiladi; muvaffaqiyatsiz bo'lsa — DML xato beradi.</p>
 <pre><code><span class="kw">SELECT</span> object_name, status <span class="kw">FROM</span> user_objects
  <span class="kw">WHERE</span> object_type = <span class="str">'TRIGGER'</span> <span class="kw">AND</span> status = <span class="str">'INVALID'</span>;
@@ -535,11 +586,11 @@
 <span class="kw">SHOW ERRORS TRIGGER</span> kitoblar_audit</code></pre>
 <p>Triggerning <b>yoqilgan/o'chirilgan</b> holati (<code>STATUS</code> in <code>USER_TRIGGERS</code>) va <b>yaroqli/yaroqsiz</b> holati (<code>USER_OBJECTS.STATUS</code>) — ikki xil narsa; ikkalasini ham kuzating.</p>
 
-<div class="summary"><h4>Bob xulosasi</h4>
+<div class="summary"><h4 id="bob-xulosasi">Bob xulosasi</h4>
 <ul>
 <li>Trigger turlari: DML, DDL, baza hodisalari (STARTUP, SHUTDOWN, LOGON, LOGOFF, SERVERERROR), INSTEAD OF, AFTER SUSPEND.</li>
 <li>DML triggerlari: <code>BEFORE</code>/<code>AFTER</code>, operator yoki qator darajasi (<code>FOR EACH ROW</code>), <code>WHEN</code> sharti, <code>:NEW</code>/<code>:OLD</code>, <code>INSERTING</code>/<code>UPDATING</code>/<code>DELETING</code>. Mantiqni paketlarga chiqaring.</li>
-<li>Tartib — <code>FOLLOWS</code>/<code>PRECEDES</code>; mutatsiyalanuvchi jadval xatosi (ORA-04091) — birikma trigger (<code>COMPOUND TRIGGER</code>) bilan hal qilinadi.</li>
+<li>Tartib — <code>FOLLOWS</code>; mutatsiyalanuvchi jadval xatosi (ORA-04091) — birikma trigger (<code>COMPOUND TRIGGER</code>) bilan hal qilinadi.</li>
 <li>DDL va hodisa triggerlari <code>ORA_*</code> atribut funksiyalaridan foydalanadi: audit, standartlar, himoya, markazlashgan xato jurnali.</li>
 <li><code>INSTEAD OF</code> — murakkab ko'rinishlarni yangilanadigan qiladi (va <code>ON NESTED TABLE</code> bilan ichma-ich ustunlar).</li>
 <li><code>AFTER SUSPEND</code> + <code>ORA_SPACE_ERROR_INFO</code> + <code>DBMS_RESUMABLE</code> — joy yetishmasligiga javob.</li>
@@ -550,6 +601,7 @@
 </main>
 </div>
 <button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/sections.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

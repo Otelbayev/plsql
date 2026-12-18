@@ -4,19 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>8-bob. Satrlar</title>
+<meta name="color-scheme" content="light dark">
+<script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ch08">
 <div class="layout">
 <nav class="toc" id="toc"></nav>
-<main>
-<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<main id="main">
 <section class="chapter">
 <div class="chapter-label">III qism · 8-bob</div>
 <h2>Satrlar</h2>
 <p>Ma'lumotlarning katta qismi matn ko'rinishida: ismlar, manzillar, tavsiflar, kodlar. Satr (string) o'zgaruvchilari harflar, raqamlar, maxsus belgilar va hatto bosib chiqarilmaydigan belgilarni saqlashi mumkin. PL/SQL satrlar bilan ishlash uchun boy vositalarga ega: o'rnatilgan funksiyalar, muntazam ifodalar va turli kodlashlarni qo'llab-quvvatlash. Bu bobda satr turlari, ular bilan ishlash, muntazam ifodalar, bo'sh satrlar va <code>CHAR</code>/<code>VARCHAR2</code> aralashmasi ko'rib chiqiladi, oxirida esa satr funksiyalari bo'yicha qisqa ma'lumotnoma beriladi.</p>
 
-<h3>Satr turlari</h3>
+<h3 id="satr-turlari">Satr turlari</h3>
 <p>Oracle to'rtta asosiy satr turini qo'llab-quvvatlaydi. Ular ikki o'lchov bo'yicha farqlanadi:</p>
 <table>
 <tr><th></th><th>Qat'iy uzunlik</th><th>O'zgaruvchan uzunlik</th></tr>
@@ -31,7 +32,7 @@
 </ul>
 <p>Hozir bazalar asosan <code>AL32UTF8</code> bilan yaratiladi, shuning uchun amalda <code>VARCHAR2</code> yetarli. Katta matnlar uchun <code>CLOB</code>/<code>NCLOB</code> (13-bob).</p>
 
-<h4>VARCHAR2 turi</h4>
+<h4 id="varchar2-turi">VARCHAR2 turi</h4>
 <pre><code>nom <span class="kw">VARCHAR2</span>(maksimal_uzunlik [<span class="kw">CHAR</span> | <span class="kw">BYTE</span>]);</code></pre>
 <p>Maksimal uzunlik <b>majburiy</b> (PL/SQL'da 1 dan 32 767 baytgacha). Uzunlik birligi:</p>
 <ul>
@@ -44,9 +45,9 @@ l_manzil    <span class="kw">VARCHAR2</span>(100 <span class="kw">CHAR</span>); 
 l_bufer     <span class="kw">VARCHAR2</span>(32767);</code></pre>
 <p>Ko'p baytli kodlashda (UTF-8) farq muhim: lotin harfi 1 bayt, kirill harfi 2 bayt, o'zbekcha <code>ʻ</code> (U+02BB) yoki emoji — 2–4 bayt. <code>VARCHAR2(10 BYTE)</code>ga "Тошкент" (7 belgi, 14 bayt) sig'maydi, <code>VARCHAR2(10 CHAR)</code>ga sig'adi. Ammo <code>CHAR</code> semantikasida ham 32 767 baytdan oshib bo'lmaydi.</p>
 <div class="box note"><b class="t">PL/SQL va SQL chegaralari</b>PL/SQL o'zgaruvchisi 32 767 baytgacha bo'lishi mumkin, lekin 12c'gacha <code>VARCHAR2</code> jadval ustuni faqat 4000 bayt edi. Uzun PL/SQL satrini 4000 baytli ustunga yozsangiz — xato. 12c'da <code>MAX_STRING_SIZE = EXTENDED</code> parametri bilan ustun ham 32 767 baytgacha kengayadi.</div>
-<p>Muallif tavsiyasi: hamma joyda shunchaki "katta qilib" <code>VARCHAR2(32767)</code> e'lon qilish xotira jihatidan zarar emas, chunki PL/SQL katta <code>VARCHAR2</code>lar uchun xotirani dinamik ajratadi (4000 baytdan katta e'lonlar uchun haqiqiy uzunlikka qarab). Ammo uzunlik ham hujjatlash vazifasini bajaradi, shuning uchun ustunga bog'liq o'zgaruvchilar uchun <code>%TYPE</code> ishlating.</p>
+<p>Amaliy eslatma: hamma joyda shunchaki "katta qilib" <code>VARCHAR2(32767)</code> e'lon qilish xotira jihatidan zarar emas, chunki PL/SQL katta <code>VARCHAR2</code>lar uchun xotirani dinamik ajratadi (4000 baytdan katta e'lonlar uchun haqiqiy uzunlikka qarab). Ammo uzunlik ham hujjatlash vazifasini bajaradi, shuning uchun ustunga bog'liq o'zgaruvchilar uchun <code>%TYPE</code> ishlating.</p>
 
-<h4>CHAR turi</h4>
+<h4 id="char-turi">CHAR turi</h4>
 <pre><code>nom <span class="kw">CHAR</span>[(uzunlik [<span class="kw">CHAR</span> | <span class="kw">BYTE</span>])];</code></pre>
 <p>Uzunlik ixtiyoriy — ko'rsatilmasa, <b>1</b> deb olinadi (<code>VARCHAR2</code>da esa majburiy). Maksimum 32 767 bayt (ustunda 2000). Qisqa qiymat probellar bilan to'ldiriladi:</p>
 <pre><code><span class="kw">DECLARE</span>
@@ -57,7 +58,7 @@ l_bufer     <span class="kw">VARCHAR2</span>(32767);</code></pre>
 <span class="kw">END</span>;</code></pre>
 <p>Uzunlikdan uzun qiymat berilsa, <code>VALUE_ERROR</code> ko'tariladi (oxiri kesilmaydi). <code>CHAR</code>ni faqat haqiqatan qat'iy uzunlikdagi kodlar (davlat kodi, valyuta kodi) uchun ishlating; aks holda probellar tufayli taqqoslashda chalkash xatolar chiqadi (pastda "CHAR va VARCHAR2 aralashmasi"ga qarang). Muallif tavsiyasi: deyarli har doim <code>VARCHAR2</code>.</p>
 
-<h4>Satr subtiplari</h4>
+<h4 id="satr-subtiplari">Satr subtiplari</h4>
 <p>PL/SQL ANSI moslik uchun bir qator subtiplarni beradi. Ular aslida shu ikki turning boshqa nomlari:</p>
 <table>
 <tr><th>Subtip</th><th>Asosiy tur</th></tr>
@@ -68,21 +69,23 @@ l_bufer     <span class="kw">VARCHAR2</span>(32767);</code></pre>
 </table>
 <div class="box warn"><b class="t">Diqqat</b><code>VARCHAR</code> hozircha <code>VARCHAR2</code>ning sinonimi, lekin Oracle kelajakda uni boshqacha (ANSI'ga mos, NULL va bo'sh satrni farqlaydigan) qilishi mumkinligini ogohlantirgan. Har doim <code>VARCHAR2</code> yozing.</div>
 
-<h3>Satrlar bilan ishlash</h3>
+<h3 id="satrlar-bilan-ishlash">Satrlar bilan ishlash</h3>
 <p>Satrlar bilan ishlash asosan Oracle'ning o'rnatilgan funksiyalariga tayanadi. Quyida asosiy vazifalar bo'yicha ko'rib chiqamiz.</p>
 
-<h4>Satr konstantalarini yozish</h4>
+<h4 id="satr-konstantalarini-yozish">Satr konstantalarini yozish</h4>
 <p>Satr literali apostroflar ichida yoziladi va katta-kichik harfga sezgir. Apostrofni ichida ikki marta yozing yoki <code>q'...'</code> sintaksisidan foydalaning (3-bob):</p>
 <pre><code>l_a := <span class="str">'Salom'</span>;
 l_b := <span class="str">'O''zbekiston'</span>;
 l_c := q<span class="str">'[G'ulom va O'tkir]'</span>;</code></pre>
 <p>Milliy belgilar to'plamidagi literal uchun oldiga <code>N</code> qo'yiladi: <code>N'Тошкент'</code>. Unicode kodlari bilan yozish uchun <code>UNISTR</code>: <code>UNISTR('O\02BBzbek')</code> → <code>Oʻzbek</code>.</p>
+<p>Milliy to'plamda Unicode kodini literalning o'zida berish uchun <code>U</code> prefiksi bor: <code>U'1\20AC'</code> — "1€".</p>
+<p>SQL*Plus va SQL Developer <code>&amp;</code> belgisini almashtirish o'zgaruvchisi deb tushunadi. Matnda oddiy <code>&amp;</code> kerak bo'lsa, skript boshida <code>SET DEFINE OFF</code> bering.</p>
 <p>Juda uzun satr konstantasi bir necha qatorga bo'linishi mumkin — literal ichidagi yangi qator ham satrning bir qismi bo'ladi:</p>
 <pre><code>l_sql := <span class="str">'SELECT *
              FROM kitoblar
             WHERE muallif = :m'</span>;</code></pre>
 
-<h4>Bosib chiqarilmaydigan belgilardan foydalanish</h4>
+<h4 id="bosib-chiqarilmaydigan-belgilardan-foydalanish">Bosib chiqarilmaydigan belgilardan foydalanish</h4>
 <p>Tab, yangi qator kabi belgilarni literalga yozish noqulay. Buning uchun <code>CHR</code> funksiyasi belgining kodini (baza belgilar to'plamida) belgiga aylantiradi:</p>
 <pre><code>c_tab        <span class="kw">CONSTANT VARCHAR2</span>(1) := <span class="kw">CHR</span>(9);
 c_yangi_qator <span class="kw">CONSTANT VARCHAR2</span>(1) := <span class="kw">CHR</span>(10);    <span class="com">-- LF (Unix)</span>
@@ -90,14 +93,20 @@ c_crlf       <span class="kw">CONSTANT VARCHAR2</span>(2) := <span class="kw">CH
 
 DBMS_OUTPUT.PUT_LINE(<span class="str">'Ism'</span> || c_tab || <span class="str">'Familiya'</span> || c_yangi_qator || <span class="str">'Ali'</span> || c_tab || <span class="str">'Valiyev'</span>);</code></pre>
 <p>Teskari amal — <code>ASCII</code> funksiyasi belgining kodini qaytaradi: <code>ASCII('A')</code> = 65. Milliy to'plam uchun <code>NCHR</code>. Satrdagi g'alati belgilarni aniqlash uchun <code>DUMP(satr)</code> juda foydali: u har bir baytning kodini ko'rsatadi.</p>
+<p>Foydali usul: <code>NVL2</code> bilan bo'sh qatorlarning oldini olish. Ikkinchi manzil satri <code>NULL</code> bo'lsa, yangi qator ham qo'shilmaydi:</p>
+<pre><code><span class="kw">SELECT</span> nomi
+       || NVL2(manzil1, CHR(10) || manzil1, <span class="str">''</span>)
+       || NVL2(manzil2, CHR(10) || manzil2, <span class="str">''</span>)
+       || CHR(10) || shahar  <span class="kw">AS</span> toliq_manzil
+  <span class="kw">FROM</span> kompaniyalar;</code></pre>
 
-<h4>Satrlarni birlashtirish</h4>
+<h4 id="satrlarni-birlashtirish">Satrlarni birlashtirish</h4>
 <p>Ikki usul: <code>CONCAT(a, b)</code> funksiyasi (faqat ikki argument) va <code>||</code> operatori (istalgan sonda). Amalda deyarli doim <code>||</code> ishlatiladi:</p>
 <pre><code>l_toliq := l_familiya || <span class="str">', '</span> || l_ism || <span class="str">' '</span> || l_otasining_ismi;
 l_x     := <span class="kw">CONCAT</span>(<span class="kw">CONCAT</span>(l_familiya, <span class="str">', '</span>), l_ism);   <span class="com">-- noqulay</span></code></pre>
 <p>Birlashtirishda NULL e'tiborsiz qoldiriladi: <code>'abc' || NULL || 'def'</code> = <code>'abcdef'</code>. Bu boshqa amallardan farqli (masalan, <code>5 + NULL</code> = NULL). Son va sanalar <code>||</code> bilan birlashtirilganda yashirin <code>TO_CHAR</code> qilinadi — formatni nazorat qilish uchun aniq <code>TO_CHAR</code> yozing.</p>
 
-<h4>Katta-kichik harflar bilan ishlash</h4>
+<h4 id="katta-kichik-harflar-bilan-ishlash">Katta-kichik harflar bilan ishlash</h4>
 <p>Oracle satrlarni taqqoslashda harflar registrini farqlaydi: <code>'Ali' = 'ALI'</code> — FALSE. Registr bilan ishlash funksiyalari:</p>
 <table>
 <tr><th>Funksiya</th><th>Natija</th></tr>
@@ -110,14 +119,15 @@ l_x     := <span class="kw">CONCAT</span>(<span class="kw">CONCAT</span>(l_famil
 
 <span class="kw">SELECT</span> * <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> <span class="kw">UPPER</span>(muallif) = <span class="kw">UPPER</span>(:qidiruv);</code></pre>
 <p>SQL'da bunday so'rov oddiy indeksdan foydalanmaydi — <code>UPPER(muallif)</code> bo'yicha <b>funksional indeks</b> yaratish kerak.</p>
-<p><b>Registrga befarq saralash va taqqoslash.</b> Oracle 10g'dan boshlab buni sessiya darajasida yoqish mumkin:</p>
+<p><b>Registrga befarq saralash va taqqoslash.</b> Oracle 10g R2'dan boshlab buni sessiya darajasida yoqish mumkin:</p>
 <pre><code><span class="kw">ALTER SESSION SET</span> NLS_COMP = LINGUISTIC;
 <span class="kw">ALTER SESSION SET</span> NLS_SORT = BINARY_CI;   <span class="com">-- CI = case insensitive</span>
 <span class="com">-- BINARY_AI — registr VA diakritik belgilarga ham befarq (accent insensitive)</span></code></pre>
 <p>Shundan keyin <code>WHERE muallif = 'qodiriy'</code> "QODIRIY", "Qodiriy" kabilarni ham topadi, <code>ORDER BY</code> esa registrni hisobga olmaydi. PL/SQL ichidagi taqqoslashlarga ham ta'sir qiladi.</p>
+<p>Lekin ehtiyot bo'ling: shu sozlamadan keyin <code>muallif</code> ustunidagi oddiy indeks ishlatilmay qoladi va so'rov sekinlashadi. Yechim — lingvistik indeks: <code>CREATE INDEX ix_muallif_ci ON kitoblar (NLSSORT(muallif, 'NLS_SORT=BINARY_CI'))</code>.</p>
 <p><b><code>INITCAP</code> haqida eslatma:</b> u har qanday harf bo'lmagan belgidan keyin keyingi harfni katta qiladi, shuning uchun <code>INITCAP('o''zbekiston')</code> → <code>O'Zbekiston</code> bo'ladi. O'zbekcha matnlarni <code>INITCAP</code> bilan ishlaganda natijani albatta tekshiring yoki apostrofdan keyingi harfni <code>REGEXP_REPLACE</code> bilan tuzating.</p>
 
-<h4>An'anaviy qidirish, ajratib olish va almashtirish</h4>
+<h4 id="ananaviy-qidirish-ajratib-olish-va-almashtirish">An'anaviy qidirish, ajratib olish va almashtirish</h4>
 <p>Satrni tahlil qilishning asosiy funksiyalari: <code>INSTR</code>, <code>SUBSTR</code>, <code>REPLACE</code>, <code>TRANSLATE</code>.</p>
 <p><b><code>INSTR(satr, qidiruv [, boshlang'ich_joy [, nechanchi]])</code></b> — qidiruv satrining joyini (1 dan boshlab) qaytaradi, topilmasa 0.</p>
 <pre><code><span class="kw">INSTR</span>(<span class="str">'Ali, Vali, Hasan, Husan'</span>, <span class="str">','</span>)         <span class="com">-- 4   (birinchi vergul)</span>
@@ -125,6 +135,7 @@ l_x     := <span class="kw">CONCAT</span>(<span class="kw">CONCAT</span>(l_famil
 <span class="kw">INSTR</span>(<span class="str">'Ali, Vali, Hasan, Husan'</span>, <span class="str">','</span>, -1)     <span class="com">-- 17  (oxiridan qidiradi — oxirgi vergul)</span>
 <span class="kw">INSTR</span>(<span class="str">'Ali, Vali'</span>, <span class="str">';'</span>)                         <span class="com">-- 0   (topilmadi)</span></code></pre>
 <p>Manfiy boshlang'ich joy qidiruvni satr oxiridan chapga qarab olib boradi.</p>
+<p>Nozik joyi: <code>INSTR</code> avval ko'rsatilgan o'rinning o'zida moslik boshlanadimi, shuni tekshiradi. Shu sababli <code>INSTR('qator', 'or', -2)</code> 4 qaytaradi, garchi moslik o'sha joydan o'ngga davom etsa ham.</p>
 <p><b><code>SUBSTR(satr, boshlang'ich [, uzunlik])</code></b> — satrning bir qismini qaytaradi:</p>
 <pre><code><span class="kw">SUBSTR</span>(<span class="str">'Toshkent shahri'</span>, 1, 8)    <span class="com">-- 'Toshkent'</span>
 <span class="kw">SUBSTR</span>(<span class="str">'Toshkent shahri'</span>, 10)      <span class="com">-- 'shahri' (oxirigacha)</span>
@@ -147,6 +158,7 @@ l_x     := <span class="kw">CONCAT</span>(<span class="kw">CONCAT</span>(l_famil
 <span class="kw">END</span>;</code></pre>
 <p>Baytlar bo'yicha ishlovchi variantlari ham bor: <code>INSTRB</code>, <code>SUBSTRB</code>, <code>LENGTHB</code>; Unicode uchun <code>INSTRC</code>, <code>INSTR2</code>, <code>INSTR4</code> va h.k.</p>
 <p><b><code>REPLACE(satr, nimani [, nimaga])</code></b> — barcha uchragan joylarni almashtiradi; uchinchi argument berilmasa, shunchaki o'chiradi:</p>
+<p>Ba'zan bitta <code>REPLACE</code> butun siklni almashtiradi: ro'yxatni har qatorda bittadan chiqarish uchun <code>REPLACE('Ali,Vali,Hasan', ',', CHR(10))</code> yetadi.</p>
 <pre><code><span class="kw">REPLACE</span>(<span class="str">'Toshkent-2014-yil'</span>, <span class="str">'-'</span>, <span class="str">' '</span>)    <span class="com">-- 'Toshkent 2014 yil'</span>
 <span class="kw">REPLACE</span>(<span class="str">'+998 (90) 123-45-67'</span>, <span class="str">' '</span>)    <span class="com">-- '+998(90)123-45-67'</span></code></pre>
 <p><b><code>TRANSLATE(satr, nimalar, nimalarga)</code></b> — belgilarni <b>birma-bir</b> almashtiradi: <code>nimalar</code>dagi N-belgi <code>nimalarga</code>dagi N-belgiga aylanadi; ortiqcha belgilar o'chiriladi.</p>
@@ -155,8 +167,9 @@ l_x     := <span class="kw">CONCAT</span>(<span class="kw">CONCAT</span>(l_famil
 <span class="kw">TRANSLATE</span>(<span class="str">'+998 (90) 123-45-67'</span>, <span class="str">'0+ ()-'</span>, <span class="str">'0'</span>)  <span class="com">-- '998901234567'</span></code></pre>
 <p>Oxirgi misolda <code>0</code> o'ziga aylanadi, qolgan belgilar mosligi yo'qligi sababli o'chiriladi. (Hiyla: uchinchi argument bo'sh bo'lsa, natija NULL bo'lib qoladi, shuning uchun bitta "o'ziga o'zi" belgi kerak.)</p>
 <p><b><code>LENGTH(satr)</code></b> — belgilar soni; NULL uchun NULL (0 emas!).</p>
+<p>Yagona istisno — bo'sh <code>CLOB</code>: u <code>NULL</code> emas va <code>LENGTH</code> unga 0 qaytaradi.</p>
 
-<h4>To'ldirish (padding)</h4>
+<h4 id="toldirish-padding">To'ldirish (padding)</h4>
 <p><code>LPAD</code> va <code>RPAD</code> satrni berilgan uzunlikkacha chapdan yoki o'ngdan to'ldiradi (standart — probel):</p>
 <pre><code><span class="kw">LPAD</span>(<span class="str">'42'</span>, 6, <span class="str">'0'</span>)           <span class="com">-- '000042'  — chek raqamlari uchun qulay</span>
 <span class="kw">RPAD</span>(<span class="str">'Ali'</span>, 10, <span class="str">'.'</span>)         <span class="com">-- 'Ali.......'</span>
@@ -165,7 +178,7 @@ l_x     := <span class="kw">CONCAT</span>(<span class="kw">CONCAT</span>(l_famil
 <p>Diqqat: agar satr belgilangan uzunlikdan uzun bo'lsa, natija o'sha uzunlikkacha <b>kesiladi</b>. Hisobotlarda ustunlarni tekislash uchun:</p>
 <pre><code>DBMS_OUTPUT.PUT_LINE(<span class="kw">RPAD</span>(r.nomi, 40) || <span class="kw">LPAD</span>(<span class="kw">TO_CHAR</span>(r.sahifalar), 6));</code></pre>
 
-<h4>Kesish (trimming)</h4>
+<h4 id="kesish-trimming">Kesish (trimming)</h4>
 <p>To'ldirishning teskarisi — satr boshidan yoki oxiridan keraksiz belgilarni olib tashlash:</p>
 <ul>
 <li><code>LTRIM(satr [, belgilar])</code> — chapdan;</li>
@@ -179,7 +192,7 @@ l_x     := <span class="kw">CONCAT</span>(<span class="kw">CONCAT</span>(l_famil
 <span class="kw">TRIM</span>(<span class="kw">BOTH</span> <span class="str">'*'</span> <span class="kw">FROM</span> <span class="str">'**Ali**'</span>)     <span class="com">-- 'Ali'</span></code></pre>
 <p><code>LTRIM</code>/<code>RTRIM</code>ning ikkinchi argumenti <b>belgilar to'plami</b> (ketma-ketlik emas): <code>RTRIM('abcxyzzyx', 'xyz')</code> → <code>'abc'</code>. Foydalanuvchi kiritgan ma'lumotni saqlashdan oldin <code>TRIM</code> qilish yaxshi odat.</p>
 
-<h4>Muntazam ifodalar bilan qidirish, ajratish va almashtirish</h4>
+<h4 id="muntazam-ifodalar-bilan-qidirish-ajratish-va-almashtirish">Muntazam ifodalar bilan qidirish, ajratish va almashtirish</h4>
 <p>Oracle 10g'dan boshlab SQL va PL/SQL'da <b>muntazam ifodalar</b> (regular expressions, regex) bor. Ular satrdagi <b>naqshlarni</b> (pattern) tavsiflash uchun kuchli til: "uchta raqam, chiziqcha, ikkita raqam" kabi. Oracle POSIX standartiga asoslangan va Perl'ning ba'zi kengaytmalarini ham qo'llab-quvvatlaydi. Metabelgilar ro'yxati A-ilovada; eng ko'p ishlatiladiganlari:</p>
 <table>
 <tr><th>Belgi</th><th>Ma'nosi</th></tr>
@@ -239,7 +252,7 @@ l_x     := <span class="kw">CONCAT</span>(<span class="kw">CONCAT</span>(l_famil
 <span class="kw">REGEXP_SUBSTR</span>(<span class="str">'&lt;b&gt;Ali&lt;/b&gt; va &lt;b&gt;Vali&lt;/b&gt;'</span>, <span class="str">'&lt;b&gt;.*?&lt;/b&gt;'</span>)   <span class="com">-- '&lt;b&gt;Ali&lt;/b&gt;'</span></code></pre>
 <div class="box tip"><b class="t">Qachon regex, qachon oddiy funksiya?</b>Muntazam ifodalar kuchli, lekin oddiy <code>INSTR</code>/<code>SUBSTR</code>/<code>REPLACE</code>dan sekinroq va o'qish qiyinroq. Oddiy qidiruv yoki almashtirish uchun an'anaviy funksiyalarni, murakkab naqshlar uchun regex'ni ishlating. Murakkab regex'ni izoh bilan tushuntiring.</div>
 
-<h4>Bo'sh satrlar bilan ishlash</h4>
+<h4 id="bosh-satrlar-bilan-ishlash">Bo'sh satrlar bilan ishlash</h4>
 <p>Oracle'ning eng ko'p chalkashlik tug'diradigan xususiyatlaridan biri: <b>uzunligi nol bo'lgan satr (<code>''</code>) <code>VARCHAR2</code> uchun NULL bilan bir xil</b>. Bu ANSI standartiga zid, lekin Oracle'da tarixan shunday.</p>
 <pre><code><span class="kw">DECLARE</span>
    l_matn <span class="kw">VARCHAR2</span>(10) := <span class="str">''</span>;
@@ -275,7 +288,7 @@ l_x     := <span class="kw">CONCAT</span>(<span class="kw">CONCAT</span>(l_famil
 <span class="kw">END</span>;</code></pre>
 <p>(Kitobda ta'kidlanganidek, bu ham <code>CHAR</code>dan qochish uchun yana bir sabab.)</p>
 
-<h4>CHAR va VARCHAR2 qiymatlarini aralashtirish</h4>
+<h4 id="char-va-varchar2-qiymatlarini-aralashtirish">CHAR va VARCHAR2 qiymatlarini aralashtirish</h4>
 <p>Bitta ifodada ikki tur birga kelsa, kutilmagan natijalar chiqishi mumkin.</p>
 <p><b>Bazadan PL/SQL'ga.</b> <code>CHAR</code> ustunni <code>VARCHAR2</code> o'zgaruvchiga o'qisangiz, probellar saqlanadi (<code>'AB   '</code>). Aksincha, <code>VARCHAR2</code> ustunni <code>CHAR</code> o'zgaruvchiga o'qisangiz, o'zgaruvchi uzunligigacha to'ldiriladi.</p>
 <p><b>PL/SQL'dan bazaga.</b> <code>VARCHAR2</code> qiymatni <code>CHAR</code> ustunga yozsangiz, ustun uzunligigacha to'ldiriladi; <code>CHAR</code> qiymatni <code>VARCHAR2</code> ustunga yozsangiz, probellar bilan birga yoziladi.</p>
@@ -283,6 +296,7 @@ l_x     := <span class="kw">CONCAT</span>(<span class="kw">CONCAT</span>(l_famil
 <ul>
 <li>Ikkala tomon ham <code>CHAR</code> (yoki literallar) bo'lsa — <b>to'ldirilgan semantika</b>: qisqa tomon probellar bilan to'ldirilib, keyin taqqoslanadi. <code>'ABC' = 'ABC   '</code> — TRUE.</li>
 <li>Kamida bitta tomon <code>VARCHAR2</code> bo'lsa — <b>to'ldirilmagan semantika</b>: satrlar aynan bir xil bo'lishi kerak, probellar ham hisobga olinadi.</li>
+<li>Satr literali <code>CHAR</code> hisoblanadi. Qoida <code>IN</code> ro'yxatiga ham tegishli: qiymatlardan bittasi <code>VARCHAR2</code> bo'lsa, hammasi aynan solishtiriladi.</li>
 </ul>
 <pre><code><span class="kw">DECLARE</span>
    l_ch  <span class="kw">CHAR</span>(5)     := <span class="str">'ABC'</span>;   <span class="com">-- 'ABC  '</span>
@@ -295,9 +309,9 @@ l_x     := <span class="kw">CONCAT</span>(<span class="kw">CONCAT</span>(l_famil
    <span class="kw">END IF</span>;
 <span class="kw">END</span>;</code></pre>
 <p>Bunday xatolarni topish juda qiyin. Yechim: <code>CHAR</code>dan qoching yoki taqqoslashda <code>RTRIM</code> ishlating.</p>
-<p><b>Satr funksiyalari va CHAR.</b> Ko'pchilik funksiyalar argument turidagi qiymat qaytaradi: <code>CHAR</code> argument <code>CHAR</code> natija beradi (probellar bilan). <code>LENGTH</code> <code>CHAR</code> uchun to'ldirilgan uzunlikni qaytaradi.</p>
+<p><b>Satr funksiyalari va CHAR.</b> Satr qaytaradigan funksiyalar natijani doim <code>VARCHAR2</code> turida beradi. Faqat <code>UPPER</code> va <code>LOWER</code> bundan mustasno: argument <code>CHAR</code> bo'lsa, natija ham <code>CHAR</code> bo'ladi. <code>LENGTH</code> esa <code>CHAR</code> uchun to'ldirilgan uzunlikni qaytaradi.</p>
 
-<h3>Satr funksiyalari bo'yicha qisqa ma'lumotnoma</h3>
+<h3 id="satr-funksiyalari-boyicha-qisqa-malumotnoma">Satr funksiyalari bo'yicha qisqa ma'lumotnoma</h3>
 <p>Kitob barcha satr funksiyalarini alifbo tartibida tavsiflaydi. Quyida ularning qisqacha ro'yxati:</p>
 <table>
 <tr><th>Funksiya</th><th>Vazifasi</th></tr>
@@ -328,7 +342,7 @@ l_x     := <span class="kw">CONCAT</span>(<span class="kw">CONCAT</span>(l_famil
 </table>
 <div class="box tip"><b class="t">Bugungi kun uchun qo'shimcha</b>11g R2'da paydo bo'lgan <code>LISTAGG</code> (satrlarni guruh bo'yicha birlashtirish, 19c'dan <code>DISTINCT</code> bilan) va 12c'dagi <code>JSON_VALUE</code>/<code>JSON_TABLE</code> funksiyalari bugungi matn bilan ishlashning ajralmas qismi. 21c'dan <code>JSON</code> turi ham bor.</div>
 
-<div class="summary"><h4>Bob xulosasi</h4>
+<div class="summary"><h4 id="bob-xulosasi">Bob xulosasi</h4>
 <ul>
 <li>Satr turlari: <code>VARCHAR2</code> (asosiy tanlov), <code>CHAR</code> (qat'iy uzunlik, probel bilan to'ldiriladi), <code>NVARCHAR2</code>/<code>NCHAR</code> (milliy to'plam). PL/SQL'da 32 767 baytgacha; <code>BYTE</code>/<code>CHAR</code> semantikasiga e'tibor bering.</li>
 <li>Bosib chiqarilmaydigan belgilar — <code>CHR</code>; birlashtirish — <code>||</code> (NULL e'tiborsiz qoldiriladi).</li>
@@ -342,6 +356,7 @@ l_x     := <span class="kw">CONCAT</span>(<span class="kw">CONCAT</span>(l_famil
 </main>
 </div>
 <button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/sections.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

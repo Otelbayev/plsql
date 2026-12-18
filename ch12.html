@@ -4,19 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>12-bob. To'plamlar (collections)</title>
+<meta name="color-scheme" content="light dark">
+<script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ch12">
 <div class="layout">
 <nav class="toc" id="toc"></nav>
-<main>
-<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<main id="main">
 <section class="chapter">
 <div class="chapter-label">III qism · 12-bob</div>
 <h2>To'plamlar (collections)</h2>
 <p><b>To'plam</b> (collection) — bir xil turdagi elementlardan iborat ro'yxat yoki massiv. Boshqa tillardagi massivlar, ro'yxatlar va lug'atlar (map/dictionary) PL/SQL'da to'plamlar orqali amalga oshiriladi. To'plamlar PL/SQL'ning eng kuchli va eng ko'p ishlatiladigan imkoniyatlaridan biri: ular ma'lumotlarni xotirada keshlash, ko'p qatorli ma'lumotni dasturlar orasida uzatish va — eng muhimi — <code>BULK COLLECT</code> hamda <code>FORALL</code> bilan SQL'ni bir necha barobar tezlashtirish (21-bob) uchun asos. Bu bob katta: to'plam turlari, metodlari, e'lon qilish, to'ldirish, murojaat qilish, satr kalitli to'plamlar, murakkab va ko'p darajali to'plamlar, SQL ichida to'plamlar, <code>MULTISET</code> amallari va sxema darajasidagi to'plamlar.</p>
 
-<h3>To'plamlar haqida umumiy ma'lumot</h3>
+<h3 id="toplamlar-haqida-umumiy-malumot">To'plamlar haqida umumiy ma'lumot</h3>
 <p>To'plamlar qayerda foydali:</p>
 <ul>
 <li><b>Ma'lumotlar ro'yxatlarini boshqarish</b> — masalan, foydalanuvchi tanlagan elementlar ro'yxati.</li>
@@ -26,7 +27,7 @@
 <li><b>Ro'yxatlarni parametr sifatida uzatish</b>, shu jumladan Java yoki boshqa mijoz dasturlardan.</li>
 </ul>
 
-<h4>Tushunchalar va atamalar</h4>
+<h4 id="tushunchalar-va-atamalar">Tushunchalar va atamalar</h4>
 <table>
 <tr><th>Atama</th><th>Ma'nosi</th></tr>
 <tr><td><b>Element</b> va <b>indeks</b></td><td>To'plamdagi har bir qiymat — element; unga indeks (kalit) orqali murojaat qilinadi: <code>l_ismlar(3)</code>.</td></tr>
@@ -38,7 +39,7 @@
 <tr><td><b>Ichma-ich jadval bilan ishlash</b> (unnesting)</td><td>To'plamni SQL'da jadval kabi o'qish — <code>TABLE(...)</code> operatori bilan.</td></tr>
 </table>
 
-<h4>To'plam turlari</h4>
+<h4 id="toplam-turlari">To'plam turlari</h4>
 <p>PL/SQL uch turdagi to'plamni taklif qiladi:</p>
 <table>
 <tr><th></th><th>Assotsiativ massiv</th><th>Ichma-ich jadval</th><th>VARRAY</th></tr>
@@ -56,7 +57,7 @@
 <p><b>Ichma-ich jadvallar</b> (nested tables) — chegaralanmagan, SQL'da ishlatish mumkin, to'plamlar ustida to'plam nazariyasi amallarini (birlashma, kesishma, ayirma) bajarish mumkin.</p>
 <p><b>VARRAY</b> (variable-size array) — maksimal o'lchamli, tartib saqlanadigan massiv. Jadval ustuni sifatida qator bilan birga saqlanadi va tartibni saqlaydi.</p>
 
-<h4>To'plamlarga misollar</h4>
+<h4 id="toplamlarga-misollar">To'plamlarga misollar</h4>
 <p><b>Assotsiativ massiv:</b></p>
 <pre><code><span class="kw">DECLARE</span>
    <span class="kw">TYPE</span> ismlar_t <span class="kw">IS TABLE OF VARCHAR2</span>(100) <span class="kw">INDEX BY PLS_INTEGER</span>;
@@ -105,28 +106,37 @@
    l_tel(3) := <span class="str">'+998935555555'</span>;
    l_tel.<span class="kw">EXTEND</span>;                             <span class="com">-- ORA-06532: Subscript outside of limit</span>
 <span class="kw">END</span>;</code></pre>
+<p>Ichma-ich jadval ustuni uchun esa saqlash jadvalining nomini ham berish kerak. Unga to'g'ridan-to'g'ri murojaat qilib bo'lmaydi, faqat tashqi jadval orqali:</p>
+<pre><code><span class="kw">CREATE</span> <span class="kw">TABLE</span> talabalar (
+   id          <span class="kw">NUMBER</span> PRIMARY KEY,
+   ism         <span class="kw">VARCHAR2</span>(100),
+   qiziqishlar satrlar_nt
+)
+NESTED <span class="kw">TABLE</span> qiziqishlar STORE <span class="kw">AS</span> talaba_qiziqish_st;</code></pre>
 
-<h4>To'plamlar qayerda ishlatilishi mumkin</h4>
+<h4 id="toplamlar-qayerda-ishlatilishi-mumkin">To'plamlar qayerda ishlatilishi mumkin</h4>
 <ul>
 <li><b>Yozuv maydoni sifatida</b> — yozuv turining maydoni to'plam bo'lishi mumkin.</li>
 <li><b>Dastur parametri sifatida</b> — to'plam turi paketda yoki sxemada e'lon qilingan bo'lishi kerak, toki chaqiruvchi ham uni ko'ra olsin. Ikki to'plam turi tuzilmasi bir xil bo'lsa ham, ular <b>turli turlar</b> hisoblanadi va bir-biriga o'zlashtirib bo'lmaydi.</li>
 <li><b>Funksiya qaytaradigan qiymat sifatida</b> — shu jumladan SQL'da <code>TABLE()</code> bilan o'qiladigan "jadval funksiyalari" (17-bob).</li>
 <li><b>Jadval ustuni sifatida</b> — faqat sxema darajasidagi ichma-ich jadval yoki VARRAY.</li>
+<li><b>Funksiya natijasidan bitta element</b> olish mumkin: <code>ranglar(8041)(1)</code>. Natija <code>NULL</code> to'plam bo'lsa <code>COLLECTION_IS_NULL</code>, element topilmasa boshqa istisno chiqadi.</li>
 <li><b>Obyekt turi atributi sifatida</b> (26-bob).</li>
 </ul>
 
-<h4>To'plam turini tanlash</h4>
-<p>Kitob tavsiyalari:</p>
+<h4 id="toplam-turini-tanlash">To'plam turini tanlash</h4>
+<p>Muallif birinchi navbatda assotsiativ massivga murojaat qiladi: kod eng kam, initsializatsiya va <code>EXTEND</code> kerak emas. Tanlash qoidalari:</p>
 <ul>
 <li>Faqat PL/SQL ichida ishlatiladigan, SQL'dan ko'rinmasligi kerak bo'lgan ro'yxat — <b>assotsiativ massiv</b>. Initsializatsiya kerak emas, eng sodda.</li>
 <li>Siyrak ma'lumot, manfiy yoki satr kalitlari kerak — <b>assotsiativ massiv</b>.</li>
 <li>To'plam SQL'da (<code>TABLE()</code> bilan) ishlatilishi kerak yoki jadval ustuni bo'lishi kerak — <b>ichma-ich jadval</b> yoki <b>VARRAY</b>.</li>
 <li>To'plamlar ustida to'plam amallari (<code>MULTISET UNION</code>, <code>INTERSECT</code>, <code>EXCEPT</code>, taqqoslash) kerak — <b>ichma-ich jadval</b>.</li>
 <li>Elementlar soni chegaralangan, tartibi muhim va ma'lumot qator bilan birga saqlanishi kerak (kichik ro'yxatlar) — <b>VARRAY</b>.</li>
+<li>Ustunda katta hajmli, o'sib boradigan ro'yxat saqlansa — <b>ichma-ich jadval</b>: elementlar alohida jadvalda turadi.</li>
 <li>Java/JDBC kabi tashqi muhitga massiv uzatish — sxema darajasidagi ichma-ich jadval yoki VARRAY.</li>
 </ul>
 
-<h3>To'plam metodlari (o'rnatilgan funksiyalar)</h3>
+<h3 id="toplam-metodlari-ornatilgan-funksiyalar">To'plam metodlari (o'rnatilgan funksiyalar)</h3>
 <p>To'plamlar maxsus metodlarga ega; ular nuqta bilan chaqiriladi: <code>to'plam.METOD[(argumentlar)]</code>. Ba'zilari funksiya (qiymat qaytaradi), ba'zilari protsedura (to'plamni o'zgartiradi).</p>
 <table>
 <tr><th>Metod</th><th>Tur</th><th>Vazifasi</th></tr>
@@ -141,32 +151,33 @@
 </table>
 <p>Initsializatsiya qilinmagan (NULL) ichma-ich jadval yoki VARRAY'da <code>EXISTS</code>dan boshqa metodni chaqirish <code>COLLECTION_IS_NULL</code> istisnosini ko'taradi. Assotsiativ massivda bu muammo yo'q.</p>
 
-<h4>COUNT metodi</h4>
+<h4 id="count-metodi">COUNT metodi</h4>
 <p>To'plamdagi <b>mavjud</b> elementlar sonini qaytaradi. Siyrak to'plamda u <code>LAST</code>ga teng bo'lmasligi mumkin:</p>
 <pre><code>l_ismlar(1) := <span class="str">'A'</span>; l_ismlar(10) := <span class="str">'B'</span>;
 <span class="com">-- l_ismlar.COUNT = 2, l_ismlar.LAST = 10</span>
 <span class="kw">IF</span> l_ismlar.<span class="kw">COUNT</span> = 0 <span class="kw">THEN</span> ... <span class="com">-- bo'sh to'plamni tekshirish</span></code></pre>
 <p>Ichma-ich jadval NULL bo'lsa, <code>COUNT</code> ham xato beradi — avval <code>IS NOT NULL</code> bilan tekshiring yoki to'plamni doim initsializatsiya qiling.</p>
 
-<h4>DELETE metodi</h4>
+<h4 id="delete-metodi">DELETE metodi</h4>
 <pre><code>l_t.<span class="kw">DELETE</span>;          <span class="com">-- hammasini o'chirish; COUNT = 0</span>
 l_t.<span class="kw">DELETE</span>(5);       <span class="com">-- 5-indeksdagi elementni</span>
 l_t.<span class="kw">DELETE</span>(5, 10);   <span class="com">-- 5 dan 10 gacha (shu jumladan) barcha elementlarni</span></code></pre>
 <ul>
 <li>Mavjud bo'lmagan indeksni o'chirish xato bermaydi.</li>
+<li>Xotira darhol qaytmaydi: u butun sahifa bo'shagandagina ozod bo'ladi. Argumentsiz <code>DELETE</code> esa hamma xotirani birdan bo'shatadi.</li>
 <li>Oraliqda boshlanish oxiridan katta bo'lsa, hech narsa o'chirilmaydi.</li>
 <li>VARRAY'da faqat argumentsiz <code>DELETE</code> (hammasini) mumkin — VARRAY doim zich qolishi kerak. Oxiridan olib tashlash uchun <code>TRIM</code>.</li>
 <li>Ichma-ich jadvalda o'chirilgan element o'rni "egallab turadi": keyinroq <code>l_t(5) := ...</code> bilan uni qayta to'ldirish mumkin va <code>EXTEND</code> undan keyingi joyni qo'shadi.</li>
 </ul>
 
-<h4>EXISTS metodi</h4>
+<h4 id="exists-metodi">EXISTS metodi</h4>
 <p><code>EXISTS(i)</code> — <code>i</code> indeksida element bor bo'lsa <code>TRUE</code>. Mavjud bo'lmagan elementni o'qish <code>NO_DATA_FOUND</code> (assotsiativ massiv, ichma-ich jadvalda o'chirilgan joy) yoki <code>SUBSCRIPT_BEYOND_COUNT</code> (chegaradan tashqarida) xatosini beradi, shuning uchun siyrak to'plamlarda avval tekshiring:</p>
 <pre><code><span class="kw">IF</span> l_kesh.<span class="kw">EXISTS</span>(p_id) <span class="kw">THEN</span>
    <span class="kw">RETURN</span> l_kesh(p_id);
 <span class="kw">END IF</span>;</code></pre>
 <p><code>EXISTS</code> — NULL to'plamda ham xato bermaydigan yagona metod (u <code>FALSE</code> qaytaradi).</p>
 
-<h4>EXTEND metodi</h4>
+<h4 id="extend-metodi">EXTEND metodi</h4>
 <p>Ichma-ich jadval va VARRAY'ga element qo'shishdan oldin joy ajratish kerak:</p>
 <pre><code>l_t.<span class="kw">EXTEND</span>;         <span class="com">-- oxiriga 1 ta NULL element</span>
 l_t.<span class="kw">EXTEND</span>(5);      <span class="com">-- 5 ta NULL element</span>
@@ -175,20 +186,20 @@ l_t(l_t.<span class="kw">LAST</span>) := <span class="str">'Yangi'</span>;</code
 <p>Agar element turi <code>NOT NULL</code> bilan e'lon qilingan bo'lsa, faqat <code>EXTEND(n, i)</code> shakli ruxsat etiladi. VARRAY'da <code>LIMIT</code>dan oshib ketish <code>SUBSCRIPT_OUTSIDE_LIMIT</code> beradi. Assotsiativ massivlarda <code>EXTEND</code> ishlatilmaydi — shunchaki yangi indeksga yoziladi.</p>
 <div class="box tip"><b class="t">Maslahat</b>Sikl ichida har elementga bir martadan <code>EXTEND</code> qilish o'rniga, kerakli sonni oldindan bilsangiz, bitta <code>EXTEND(n)</code> chaqiring — bu tezroq.</div>
 
-<h4>FIRST va LAST metodlari</h4>
+<h4 id="first-va-last-metodlari">FIRST va LAST metodlari</h4>
 <p><code>FIRST</code> — eng kichik, <code>LAST</code> — eng katta ishlatilgan indeks. Bo'sh to'plamda ikkalasi ham <b>NULL</b>. Satr kalitli massivlarda — alfavit (NLS tartiblash) bo'yicha birinchi va oxirgi kalit.</p>
 <pre><code><span class="com">-- Zich to'plamni aylanish:</span>
 <span class="kw">FOR</span> i <span class="kw">IN</span> l_t.<span class="kw">FIRST</span> .. l_t.<span class="kw">LAST</span> <span class="kw">LOOP</span> ... <span class="kw">END LOOP</span>;</code></pre>
 <p>Diqqat: bo'sh to'plamda <code>FOR i IN NULL .. NULL</code> — <code>VALUE_ERROR</code>! Xavfsizroq: <code>FOR i IN 1 .. l_t.COUNT</code> (zich, 1 dan boshlanadigan to'plam uchun; bo'sh bo'lsa sikl bajarilmaydi). Siyrak to'plam uchun — pastdagi <code>NEXT</code> usuli.</p>
 
-<h4>LIMIT metodi</h4>
+<h4 id="limit-metodi">LIMIT metodi</h4>
 <p>VARRAY'ning e'londagi maksimal o'lchamini qaytaradi. Ichma-ich jadval va assotsiativ massivda NULL qaytaradi.</p>
 <pre><code><span class="kw">IF</span> l_tel.<span class="kw">COUNT</span> &lt; l_tel.<span class="kw">LIMIT</span> <span class="kw">THEN</span>
    l_tel.<span class="kw">EXTEND</span>;
    l_tel(l_tel.<span class="kw">LAST</span>) := p_yangi_raqam;
 <span class="kw">END IF</span>;</code></pre>
 
-<h4>PRIOR va NEXT metodlari</h4>
+<h4 id="prior-va-next-metodlari">PRIOR va NEXT metodlari</h4>
 <p><code>NEXT(i)</code> — <code>i</code>dan keyingi <b>mavjud</b> indeks, <code>PRIOR(i)</code> — oldingisi; yo'q bo'lsa NULL. Siyrak to'plamni xavfsiz aylanishning standart usuli:</p>
 <pre><code>l_i := l_t.<span class="kw">FIRST</span>;
 <span class="kw">WHILE</span> l_i <span class="kw">IS NOT NULL</span> <span class="kw">LOOP</span>
@@ -204,15 +215,15 @@ l_i := l_t.<span class="kw">LAST</span>;
 <span class="kw">END LOOP</span>;</code></pre>
 <p>Bu usul zich, siyrak va bo'sh to'plamlarning barchasida to'g'ri ishlaydi. <code>i</code> mavjud bo'lishi shart emas: <code>NEXT(7)</code> 7 dan keyingi birinchi mavjud indeksni topadi.</p>
 
-<h4>TRIM metodi</h4>
+<h4 id="trim-metodi">TRIM metodi</h4>
 <p>Ichma-ich jadval yoki VARRAY oxiridan elementlarni olib tashlaydi (<code>DELETE</code>dan farqli o'laroq joy ham yo'qoladi):</p>
 <pre><code>l_t.<span class="kw">TRIM</span>;       <span class="com">-- oxirgi 1 ta element</span>
 l_t.<span class="kw">TRIM</span>(3);    <span class="com">-- oxirgi 3 ta</span>
 <span class="com">-- elementlar sonidan ko'p TRIM — SUBSCRIPT_BEYOND_COUNT</span></code></pre>
 <p>Ogohlantirish: bitta ichma-ich jadvalda <code>DELETE</code> va <code>TRIM</code>ni aralashtirmang. <code>TRIM</code> <code>DELETE</code> bilan o'chirilgan joylarni ham "element" deb hisoblaydi, natijada kutilmagan xatti-harakat bo'ladi.</p>
 
-<h3>To'plamlar bilan ishlash</h3>
-<h4>To'plam turlarini e'lon qilish</h4>
+<h3 id="toplamlar-bilan-ishlash">To'plamlar bilan ishlash</h3>
+<h4 id="toplam-turlarini-elon-qilish">To'plam turlarini e'lon qilish</h4>
 <p><b>Assotsiativ massiv:</b></p>
 <pre><code><span class="kw">TYPE</span> tur_nomi <span class="kw">IS TABLE OF</span> element_turi [<span class="kw">NOT NULL</span>]
    <span class="kw">INDEX BY</span> { <span class="kw">PLS_INTEGER</span> | <span class="kw">BINARY_INTEGER</span> | <span class="kw">VARCHAR2</span>(n) | <span class="kw">STRING</span>(n) | tur%<span class="kw">TYPE</span> | subtip };</code></pre>
@@ -220,6 +231,15 @@ l_t.<span class="kw">TRIM</span>(3);    <span class="com">-- oxirgi 3 ta</span>
 <span class="kw">TYPE</span> kitoblar_aat  <span class="kw">IS TABLE OF</span> kitoblar%<span class="kw">ROWTYPE INDEX BY PLS_INTEGER</span>;
 <span class="kw">TYPE</span> nomlar_aat    <span class="kw">IS TABLE OF</span> kitoblar.nomi%<span class="kw">TYPE INDEX BY</span> kitoblar.isbn%<span class="kw">TYPE</span>;
 <span class="kw">TYPE</span> sozlamalar_aat <span class="kw">IS TABLE OF VARCHAR2</span>(4000) <span class="kw">INDEX BY VARCHAR2</span>(100);</code></pre>
+<p>Element turi deyarli istalgan PL/SQL turi bo'lishi mumkin. Istisno: <code>REF CURSOR</code> va istisnolar (exception).</p>
+<p><b>Umumiy turlar paketi.</b> Sanalar massivi turini e'lon qilishning yagona yo'li bor, shuning uchun uni har dasturda qayta yozish shart emas. Kitob bunday turlarni bitta paketga yig'ib, hammaga ruxsat berishni taklif qiladi:</p>
+<pre><code><span class="kw">CREATE</span> <span class="kw">OR</span> <span class="kw">REPLACE</span> <span class="kw">PACKAGE</span> toplam_turlari
+<span class="kw">IS</span>
+   <span class="kw">TYPE</span> sana_aat    <span class="kw">IS</span> <span class="kw">TABLE</span> <span class="kw">OF</span> <span class="kw">DATE</span>            <span class="kw">INDEX</span> <span class="kw">BY</span> <span class="kw">PLS_INTEGER</span>;
+   <span class="kw">TYPE</span> son_aat     <span class="kw">IS</span> <span class="kw">TABLE</span> <span class="kw">OF</span> <span class="kw">NUMBER</span>          <span class="kw">INDEX</span> <span class="kw">BY</span> <span class="kw">PLS_INTEGER</span>;
+   <span class="kw">TYPE</span> mantiq_aat  <span class="kw">IS</span> <span class="kw">TABLE</span> <span class="kw">OF</span> <span class="kw">BOOLEAN</span>         <span class="kw">INDEX</span> <span class="kw">BY</span> <span class="kw">PLS_INTEGER</span>;
+   <span class="kw">TYPE</span> matn_aat    <span class="kw">IS</span> <span class="kw">TABLE</span> <span class="kw">OF</span> <span class="kw">VARCHAR2</span>(32767) <span class="kw">INDEX</span> <span class="kw">BY</span> <span class="kw">PLS_INTEGER</span>;
+<span class="kw">END</span> toplam_turlari;</code></pre>
 <p><b>Ichma-ich jadval va VARRAY</b> — PL/SQL'da (<code>TYPE</code>) yoki sxemada (<code>CREATE TYPE</code>):</p>
 <pre><code><span class="com">-- PL/SQL ichida:</span>
 <span class="kw">TYPE</span> ismlar_nt <span class="kw">IS TABLE OF VARCHAR2</span>(100);
@@ -232,8 +252,9 @@ l_t.<span class="kw">TRIM</span>(3);    <span class="com">-- oxirgi 3 ta</span>
 <p><b>VARRAY o'lchamini o'zgartirish.</b> Sxema darajasidagi VARRAY chegarasini <code>ALTER TYPE ... MODIFY LIMIT</code> bilan oshirish mumkin (kamaytirish mumkin emas):</p>
 <pre><code><span class="kw">ALTER TYPE</span> telefonlar_va <span class="kw">MODIFY LIMIT</span> 5 <span class="kw">CASCADE</span>;</code></pre>
 <p><code>CASCADE</code> o'zgarishni bu turga bog'liq jadvallar va turlarga tarqatadi.</p>
+<p>Element turini ham kengaytirish mumkin: <code>ALTER TYPE ismlar_nt MODIFY ELEMENT TYPE VARCHAR2(200) CASCADE;</code> (matn, <code>RAW</code> va sonlar uchun, faqat kattalashtirish). <code>CASCADE</code> o'rniga <code>INVALIDATE</code> yozilsa, bog'liq obyektlar shunchaki yaroqsiz holatga o'tkaziladi.</p>
 
-<h4>To'plamlarni e'lon qilish va initsializatsiya qilish</h4>
+<h4 id="toplamlarni-elon-qilish-va-initsializatsiya-qilish">To'plamlarni e'lon qilish va initsializatsiya qilish</h4>
 <p>To'plam o'zgaruvchisi turdan keyin oddiy o'zgaruvchi kabi e'lon qilinadi. Farqi — initsializatsiyada:</p>
 <ul>
 <li><b>Assotsiativ massiv</b> e'lon qilingan zahoti bo'sh va ishlatishga tayyor.</li>
@@ -254,7 +275,7 @@ l_t.<span class="kw">TRIM</span>(3);    <span class="com">-- oxirgi 3 ta</span>
 </ul>
 <p>To'plamni boshqasiga o'zlashtirish uchun ikkalasi <b>aynan bir xil turdagi</b> bo'lishi kerak. O'zlashtirishda maqsad to'plamdagi barcha eski elementlar yo'qoladi.</p>
 
-<h4>To'plamlarni ma'lumot bilan to'ldirish</h4>
+<h4 id="toplamlarni-malumot-bilan-toldirish">To'plamlarni ma'lumot bilan to'ldirish</h4>
 <p><b>1. Indeks bo'yicha o'zlashtirish:</b></p>
 <pre><code>l_aa(10) := <span class="str">'qiymat'</span>;              <span class="com">-- assotsiativ massiv — darhol</span>
 l_nt.<span class="kw">EXTEND</span>; l_nt(l_nt.<span class="kw">LAST</span>) := <span class="str">'qiymat'</span>;   <span class="com">-- ichma-ich jadval — avval EXTEND</span></code></pre>
@@ -269,7 +290,7 @@ l_nt.<span class="kw">EXTEND</span>; l_nt(l_nt.<span class="kw">LAST</span>) := 
 <p><b>5. Bazadagi to'plam ustunidan</b> — <code>SELECT telefonlar INTO l_tel FROM mijozlar WHERE id = 1;</code></p>
 <div class="box note"><b class="t">Indeks qiymatlaridan foydalanish</b>Kitob alohida ta'kidlaydi: assotsiativ massiv indeksini oddiy "1, 2, 3" sifatida emas, <b>ma'noli kalit</b> sifatida ishlating. Masalan, birlamchi kalit (<code>l_kitoblar(r.id)</code>) bo'yicha to'ldirsangiz, keyin <code>l_kitoblar.EXISTS(p_id)</code> bilan bir zumda qidirish mumkin — sikl kerak emas. Bu "indeks — ma'lumotning bir qismi" yondashuvi juda kuchli.</div>
 
-<h4>To'plam ichidagi ma'lumotlarga murojaat qilish</h4>
+<h4 id="toplam-ichidagi-malumotlarga-murojaat-qilish">To'plam ichidagi ma'lumotlarga murojaat qilish</h4>
 <pre><code>l_qiymat := l_t(i);                 <span class="com">-- skalyar element</span>
 l_nomi   := l_kitoblar(10).nomi;    <span class="com">-- yozuvlar to'plami: element, keyin maydon</span>
 l_x      := l_matritsa(2)(3);       <span class="com">-- ko'p darajali: qator, keyin ustun</span></code></pre>
@@ -283,7 +304,7 @@ l_x      := l_matritsa(2)(3);       <span class="com">-- ko'p darajali: qator, k
 <tr><td><code>VALUE_ERROR</code></td><td>Indeks NULL yoki butunga aylantirib bo'lmaydi</td></tr>
 </table>
 
-<h4>Satr kalitli to'plamlardan foydalanish</h4>
+<h4 id="satr-kalitli-toplamlardan-foydalanish">Satr kalitli to'plamlardan foydalanish</h4>
 <p>9i R2'dan boshlab assotsiativ massiv kaliti <code>VARCHAR2</code> bo'lishi mumkin. Bu boshqa tillardagi lug'at/xesh-xaritaga to'g'ridan-to'g'ri mos keladi:</p>
 <pre><code><span class="kw">DECLARE</span>
    <span class="kw">TYPE</span> poytaxtlar_t <span class="kw">IS TABLE OF VARCHAR2</span>(50) <span class="kw">INDEX BY VARCHAR2</span>(50);
@@ -322,9 +343,12 @@ l_x      := l_matritsa(2)(3);       <span class="com">-- ko'p darajali: qator, k
    <span class="kw">END</span>;
 <span class="kw">END</span>;</code></pre>
 <p><b>Bir nechta indeks.</b> Bitta ma'lumotni turli kalitlar bo'yicha tez topish kerak bo'lsa, bir nechta "indeks to'plami" yaratish mumkin: asosiy to'plam id bo'yicha, ikkinchisi esa ISBN → id bog'lanishini saqlaydi. Bu xotiradagi jadvalda ikkilamchi indeksga o'xshaydi.</p>
+<p><b>Keshning narxi.</b> Kitob sinovida 10 000 ta so'rov 2 soniyaga yaqin, shuncha murojaat keshdan 0,1 soniya olgan. Evaziga har sessiya o'z nusxasini PGA'da saqlaydi: 10 000 foydalanuvchida 10 000 nusxa. Shuning uchun usul kichik o'zgarmas jadvallarga, har foydalanuvchi faqat kichik qismini o'qiydigan katta jadvallarga va paketli ishlovga mos.</p>
 <p><b>Indeks sifatida satrlarni ishlatishda hiyla.</b> Agar kalit bir nechta qiymatdan iborat bo'lsa (masalan, muallif + yil), ularni ajratuvchi bilan birlashtiring: <code>l_t(p_muallif || '|' || p_yil)</code>.</p>
+<p><b>Qidiruv siklini indeksga almashtiring.</b> Muallif xulosasi: to'plamni element-element aylanib qiymat qidirayotgan bo'lsangiz, o'sha qiymatni indeksga aylantiring. "Bu nom ishlatilganmi?" degan savolga <code>g_nomlar(p_nom) := TRUE;</code> va <code>RETURN g_nomlar.EXISTS(p_nom);</code> yetadi. Saqlangan qiymatning o'zi ahamiyatsiz, muhimi indeks.</p>
+<p><b>Tezlik.</b> Oracle satr kalitni xeshlaydi. 100 belgigacha butun indeks bilan farq deyarli sezilmaydi, 1000 belgida bir yarim, 10 000 belgida olti baravar sekin. Kalitni qisqa tuting.</p>
 
-<h4>Murakkab ma'lumot turlari to'plamlari</h4>
+<h4 id="murakkab-malumot-turlari-toplamlari">Murakkab ma'lumot turlari to'plamlari</h4>
 <p>9i R2'dan boshlab to'plam elementi istalgan murakkab tur bo'lishi mumkin — yozuv, obyekt, boshqa to'plam:</p>
 <pre><code><span class="kw">DECLARE</span>
    <span class="kw">TYPE</span> talaba_rt <span class="kw">IS RECORD</span> (
@@ -339,7 +363,7 @@ l_x      := l_matritsa(2)(3);       <span class="com">-- ko'p darajali: qator, k
    DBMS_OUTPUT.PUT_LINE(l_guruh(1).baholar(2));    <span class="com">-- 4</span>
 <span class="kw">END</span>;</code></pre>
 
-<h4>Ko'p darajali to'plamlar</h4>
+<h4 id="kop-darajali-toplamlar">Ko'p darajali to'plamlar</h4>
 <p>Element turi o'zi to'plam bo'lgan to'plam — <b>ko'p darajali</b> (multilevel) to'plam. Bu ko'p o'lchovli massivlarni modellashtirish imkonini beradi:</p>
 <pre><code><span class="kw">DECLARE</span>
    <span class="kw">TYPE</span> qator_t    <span class="kw">IS TABLE OF NUMBER INDEX BY PLS_INTEGER</span>;
@@ -353,10 +377,10 @@ l_x      := l_matritsa(2)(3);       <span class="com">-- ko'p darajali: qator, k
    <span class="kw">END LOOP</span>;
    DBMS_OUTPUT.PUT_LINE(l_m(2)(3));    <span class="com">-- 6</span>
 <span class="kw">END</span>;</code></pre>
-<p>Kitob bunday tuzilma ustiga qurilgan <b>uch o'lchovli massiv</b> paketini misol qilib keltiradi: paket ichida ko'p darajali to'plam yashiringan, tashqariga esa <code>qiymat_ber(x, y, z, v)</code> va <code>qiymat(x, y, z)</code> kabi oddiy API ko'rsatiladi. Bu inkapsulyatsiya foydali: ichki tuzilmani keyinchalik o'zgartirsangiz ham chaqiruvchi kod buzilmaydi.</p>
-<p><b>Qanchalik chuqur borish mumkin?</b> Texnik jihatdan darajalar soni deyarli cheklanmagan. Kitob tajribasida juda chuqur (o'nlab) darajalar ishlaydi, lekin kodni o'qish qiyinlashadi va xotira sarfi o'sadi. Amalda 2–3 darajadan oshsa, ma'lumot modelini qayta ko'rib chiqing.</p>
+<p>Kitob bunday tuzilma ustiga qurilgan uch o'lchovli massiv paketini misol qiladi. Massiv parametr sifatida uzatiladi, katakka esa <code>setcell</code>, <code>getcell</code> va <code>EXISTS</code> dasturlari orqali murojaat qilinadi. Foydasi bor: <code>l_m(1)(2)(3)</code> yozuvida qaysi indeks X, qaysisi Z ekani ko'rinmaydi, hammasi bir xil turda bo'lgani uchun adashilsa xato ham chiqmaydi. Nomli parametrlar bu chalkashlikni yo'qotadi. Har indeks uchun ma'noli <code>SUBTYPE</code> e'lon qilish ham yordam beradi.</p>
+<p><b>Qanchalik chuqur borish mumkin?</b> Texnik jihatdan darajalar soni deyarli cheklanmagan. Muallif 250 darajagacha yetgan, keyin xotira tugagan. Amalda 2–3 darajadan oshsa, ma'lumot modelini qayta ko'rib chiqing.</p>
 
-<h3>SQL ichida to'plamlar bilan ishlash</h3>
+<h3 id="sql-ichida-toplamlar-bilan-ishlash">SQL ichida to'plamlar bilan ishlash</h3>
 <p>Sxema darajasidagi ichma-ich jadval va VARRAY'lar SQL'da ishlatilishi mumkin. Bu ikki yo'nalishda ishlaydi: to'plamni jadval kabi o'qish va jadval ma'lumotidan to'plam yasash.</p>
 <p><b><code>TABLE()</code> operatori</b> to'plamni "jadvalga aylantiradi" (unnesting) — uni <code>FROM</code> bandida ishlatish mumkin:</p>
 <pre><code><span class="kw">DECLARE</span>
@@ -373,18 +397,26 @@ l_x      := l_matritsa(2)(3);       <span class="com">-- ko'p darajali: qator, k
 <p>Jadval ustunidagi to'plamni o'qish:</p>
 <pre><code><span class="kw">SELECT</span> m.ism, t.COLUMN_VALUE <span class="kw">AS</span> telefon
   <span class="kw">FROM</span> mijozlar m, <span class="kw">TABLE</span>(m.telefonlar) t;</code></pre>
+<p>Ichida kerakli element bor qatorlarni topish: <code>WHERE '+998901234567' IN (SELECT COLUMN_VALUE FROM TABLE(m.telefonlar))</code>. <code>TABLE()</code> natijasi oddiy jadvaldek: uni boshqa jadval bilan <code>JOIN</code> yoki <code>UNION</code> qilish, <code>ORDER BY</code> bilan saralash mumkin. Bu PL/SQL'dagi ro'yxatni saralashning eng oson yo'li.</p>
 <p><b><code>CAST</code> va <code>MULTISET</code></b> — so'rov natijasini to'plamga aylantirish:</p>
 <pre><code><span class="kw">SELECT</span> <span class="kw">CAST</span>(<span class="kw">MULTISET</span>(<span class="kw">SELECT</span> nomi <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> muallif = <span class="str">'Navoiy'</span>) <span class="kw">AS</span> ismlar_nt)
   <span class="kw">INTO</span> l_nomlar
   <span class="kw">FROM</span> dual;</code></pre>
 <p><b>Ustundagi to'plamni yangilash.</b> To'plamni butunlay almashtirish — oddiy <code>UPDATE ... SET ustun = yangi_to'plam</code>. Ichma-ich jadval ustunining alohida elementlarini <code>TABLE()</code> bilan DML orqali o'zgartirish ham mumkin:</p>
+<p><b>COLLECT</b> (10g, tartib va <code>DISTINCT</code> bilan 11.2'dan) — guruhdagi qiymatlarni to'plamga yig'adigan agregat funksiya:</p>
+<pre><code><span class="kw">SELECT</span> muallif,
+       CAST(<span class="kw">COLLECT</span>(nomi <span class="kw">ORDER</span> <span class="kw">BY</span> yil) <span class="kw">AS</span> ismlar_nt) <span class="kw">AS</span> asarlari
+  <span class="kw">FROM</span> kitoblar
+ <span class="kw">GROUP</span> <span class="kw">BY</span> muallif;</code></pre>
+<p><code>CAST(MULTISET(...))</code>ni bog'langan ichki so'rov bilan ishlatib, asosiy qator va uning tafsilotlarini bitta <code>FETCH</code>da olish mumkin. Bosh qator takrorlanmaydi va tarmoq murojaatlari kamayadi.</p>
 <pre><code><span class="kw">INSERT INTO TABLE</span>(<span class="kw">SELECT</span> qiziqishlar <span class="kw">FROM</span> talabalar <span class="kw">WHERE</span> id = 1)
 <span class="kw">VALUES</span> (<span class="str">'shaxmat'</span>);</code></pre>
 <p>VARRAY elementlarini SQL bilan alohida o'zgartirib bo'lmaydi — butun VARRAY'ni PL/SQL'da o'zgartirib, qayta yozish kerak.</p>
 <p><b>Tartib haqida:</b> VARRAY ustuni saqlanganda va o'qilganda elementlar tartibi saqlanadi. Ichma-ich jadval esa bazada tartibsiz to'plam sifatida saqlanadi — o'qilganda tartib kafolatlanmaydi.</p>
 <div class="box warn"><b class="t">PL/SQL turlari SQL'da</b>12c'gacha <code>TABLE()</code> faqat sxema darajasidagi turlar bilan ishlardi. <b>12c'dan</b> boshlab paket spetsifikatsiyasida e'lon qilingan to'plam turlari (shu jumladan <code>INDEX BY PLS_INTEGER</code> assotsiativ massivlar) ham PL/SQL'dan chaqirilgan statik SQL ichida <code>TABLE()</code> bilan ishlatilishi mumkin.</div>
+<p>Blokning o'zida e'lon qilingan (lokal) tur esa 12c'da ham <code>TABLE()</code> bilan ishlamaydi. Yuqoridagi amallar PL/SQL ifodasida emas, faqat SQL ichida qo'llanadi.</p>
 
-<h3>Ichma-ich jadvallar uchun MULTISET amallari</h3>
+<h3 id="ichma-ich-jadvallar-uchun-multiset-amallari">Ichma-ich jadvallar uchun MULTISET amallari</h3>
 <p>Oracle 10g ichma-ich jadvallarni <b>multitoʻplam</b> (multiset — takrorlanuvchi elementlarga ruxsat beruvchi to'plam) sifatida ko'rib, ular ustida matematik amallarni qo'shdi. Bular faqat ichma-ich jadvallarga taalluqli.</p>
 <table>
 <tr><th>Amal</th><th>Natija</th></tr>
@@ -401,7 +433,7 @@ l_x      := l_matritsa(2)(3);       <span class="com">-- ko'p darajali: qator, k
 <tr><td><code>CARDINALITY(t)</code></td><td>Elementlar soni (NULL jadval uchun NULL)</td></tr>
 </table>
 
-<h4>Ichma-ich jadvallarni tenglikka va a'zolikka tekshirish</h4>
+<h4 id="ichma-ich-jadvallarni-tenglikka-va-azolikka-tekshirish">Ichma-ich jadvallarni tenglikka va a'zolikka tekshirish</h4>
 <pre><code><span class="kw">DECLARE</span>
    a ismlar_nt := ismlar_nt(<span class="str">'Aziz'</span>, <span class="str">'Bobur'</span>);
    b ismlar_nt := ismlar_nt(<span class="str">'Bobur'</span>, <span class="str">'Aziz'</span>);
@@ -412,12 +444,13 @@ l_x      := l_matritsa(2)(3);       <span class="com">-- ko'p darajali: qator, k
 <span class="kw">END</span>;</code></pre>
 <p>Tenglik tartibga e'tibor bermaydi, lekin takrorlar sonini hisobga oladi. Agar ikkala jadvalda NULL element bo'lsa, natija NULL bo'lishi mumkin (SQL NULL qoidalari). Tenglik faqat element turi taqqoslanadigan bo'lsa ishlaydi (masalan, yozuvlar to'plamini taqqoslab bo'lmaydi; obyektlar uchun <code>MAP</code> metodi kerak).</p>
 
-<h4>Elementning a'zoligini tekshirish</h4>
+<h4 id="elementning-azoligini-tekshirish">Elementning a'zoligini tekshirish</h4>
 <pre><code><span class="kw">IF</span> <span class="str">'Aziz'</span> <span class="kw">MEMBER OF</span> a <span class="kw">THEN</span> ...
 <span class="kw">IF</span> c <span class="kw">SUBMULTISET OF</span> a <span class="kw">THEN</span> ...        <span class="com">-- c ning hamma elementlari a da bor</span></code></pre>
 <p><code>MEMBER OF</code> — "ro'yxatda bormi?" degan savolga eng qisqa javob; sikl yozish shart emas.</p>
+<p>Kitob ogohlantiradi: SQL buyrug'i ichida <code>MEMBER OF</code> juda sekin, PL/SQL ichida esa yaxshi ishlaydi. SQL'da <code>IN (SELECT ... FROM TABLE(...))</code>ni ma'qul ko'ring.</p>
 
-<h4>Yuqori darajadagi to'plam amallari</h4>
+<h4 id="yuqori-darajadagi-toplam-amallari">Yuqori darajadagi to'plam amallari</h4>
 <pre><code><span class="kw">DECLARE</span>
    x ismlar_nt := ismlar_nt(<span class="str">'A'</span>, <span class="str">'B'</span>, <span class="str">'B'</span>, <span class="str">'C'</span>);
    y ismlar_nt := ismlar_nt(<span class="str">'B'</span>, <span class="str">'C'</span>, <span class="str">'D'</span>);
@@ -431,7 +464,7 @@ l_x      := l_matritsa(2)(3);       <span class="com">-- ko'p darajali: qator, k
 <span class="kw">END</span>;</code></pre>
 <p>Natijaviy jadval zich bo'ladi va 1 dan indekslanadi. Natija elementlarining tartibi kafolatlanmagan.</p>
 
-<h4>Ichma-ich jadvallardagi takrorlar bilan ishlash</h4>
+<h4 id="ichma-ich-jadvallardagi-takrorlar-bilan-ishlash">Ichma-ich jadvallardagi takrorlar bilan ishlash</h4>
 <pre><code><span class="kw">IF</span> x <span class="kw">IS A SET</span> <span class="kw">THEN</span> ...                 <span class="com">-- takrorlar yo'qmi</span>
 r := <span class="kw">SET</span>(x);                              <span class="com">-- A B C — takrorlarsiz</span>
 DBMS_OUTPUT.PUT_LINE(<span class="kw">CARDINALITY</span>(x));     <span class="com">-- 4</span>
@@ -439,15 +472,16 @@ DBMS_OUTPUT.PUT_LINE(<span class="kw">CARDINALITY</span>(<span class="kw">SET</s
 <span class="kw">IF</span> r <span class="kw">IS EMPTY</span> <span class="kw">THEN</span> ...</code></pre>
 <p><code>CARDINALITY</code> va <code>COUNT</code> o'xshash, farqi: NULL jadvalda <code>CARDINALITY</code> NULL qaytaradi, <code>COUNT</code> esa xato beradi.</p>
 
-<h3>Sxema darajasidagi to'plamlarni boshqarish</h3>
-<h4>Ichma-ich jadvallar va VARRAY'lar uchun zarur imtiyozlar</h4>
+<h3 id="sxema-darajasidagi-toplamlarni-boshqarish">Sxema darajasidagi to'plamlarni boshqarish</h3>
+<h4 id="ichma-ich-jadvallar-va-varraylar-uchun-zarur-imtiyozlar">Ichma-ich jadvallar va VARRAY'lar uchun zarur imtiyozlar</h4>
 <p>Sxema darajasidagi to'plam turi — ma'lumotlar bazasi obyekti. Boshqa sxemaning turidan foydalanish uchun <code>EXECUTE</code> imtiyozi kerak:</p>
 <pre><code><span class="kw">GRANT EXECUTE ON</span> ismlar_nt <span class="kw">TO</span> hisobot_user;
 <span class="com">-- hisobot_user:</span>
 l_t kutubxona.ismlar_nt := kutubxona.ismlar_nt();</code></pre>
 <p>Turni yaratish uchun <code>CREATE TYPE</code> imtiyozi kerak. Agar tur jadvalda yoki boshqa turda ishlatilayotgan bo'lsa, uni oddiy <code>CREATE OR REPLACE</code> bilan o'zgartirib bo'lmaydi — <code>ALTER TYPE</code> yoki bog'liq obyektlarni avval o'chirish kerak (<code>DROP TYPE ... FORCE</code> ehtiyotkorlik bilan).</p>
+<p>To'plam ustuniga <code>INSERT</code> yoki <code>UPDATE</code> qiladigan foydalanuvchiga ham turga <code>EXECUTE</code> kerak, chunki konstruktor shusiz chaqirilmaydi. Osonroq yo'l: ishni protsedura ichiga olib, foydalanuvchiga faqat protseduraga ruxsat berish.</p>
 
-<h4>To'plamlar va ma'lumotlar lug'ati</h4>
+<h4 id="toplamlar-va-malumotlar-lugati">To'plamlar va ma'lumotlar lug'ati</h4>
 <p>Sxemadagi to'plam turlari haqida ma'lumot quyidagi ko'rinishlarda:</p>
 <table>
 <tr><th>Ko'rinish</th><th>Nima ko'rsatadi</th></tr>
@@ -464,7 +498,7 @@ l_t kutubxona.ismlar_nt := kutubxona.ismlar_nt();</code></pre>
 
 <div class="box note"><b class="t">Bugungi kun uchun</b>Oracle 18c'da <b>qualified expressions</b> qo'shildi: assotsiativ massivni ham bitta ifoda bilan to'ldirish mumkin — <code>l_poytaxt := poytaxtlar_t('O''zbekiston' =&gt; 'Toshkent', 'Tojikiston' =&gt; 'Dushanbe');</code>. 21c'da esa <code>FOR i, v IN PAIRS OF l_t LOOP</code> va <code>FOR v IN VALUES OF l_t</code> kabi to'plam iteratorlari paydo bo'ldi — ular siyrak to'plamni <code>NEXT</code>siz aylanish imkonini beradi.</div>
 
-<div class="summary"><h4>Bob xulosasi</h4>
+<div class="summary"><h4 id="bob-xulosasi">Bob xulosasi</h4>
 <ul>
 <li>Uch tur: assotsiativ massiv (faqat PL/SQL, siyrak, butun yoki satr kalit), ichma-ich jadval (SQL'da ham, chegarasiz, <code>MULTISET</code> amallari), VARRAY (chegaralangan, zich, tartibli).</li>
 <li>Ichma-ich jadval va VARRAY konstruktor bilan initsializatsiya qilinadi va element qo'shishdan oldin <code>EXTEND</code> talab qiladi.</li>
@@ -479,6 +513,7 @@ l_t kutubxona.ismlar_nt := kutubxona.ismlar_nt();</code></pre>
 </main>
 </div>
 <button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/sections.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

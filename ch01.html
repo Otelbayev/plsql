@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>1-bob. PL/SQL'ga kirish</title>
+<meta name="color-scheme" content="light dark">
+<script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ch01">
 <div class="layout">
 <nav class="toc" id="toc"></nav>
-<main>
-<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<main id="main">
 <section class="chapter">
 <div class="chapter-label">I qism · 1-bob</div>
 <h2>PL/SQL'ga kirish</h2>
@@ -18,7 +19,7 @@
 <p><b>PL/SQL</b> — <i>Procedural Language extensions to SQL</i>, ya'ni "SQL tilining protsedurali kengaytmasi". SQL relyatsion ma'lumotlar bazasidan ma'lumot so'rash va uni o'zgartirish uchun deyarli hamma joyda ishlatiladigan til. Biroq SQL o'z-o'zidan "deklarativ": siz <i>nima</i> kerakligini aytasiz, uni <i>qanday</i> bajarishni emas. Unda o'zgaruvchilar, shartlar, sikllar, xatolarni ushlash yo'q. Oracle kompaniyasi bu kamchiliklarni to'ldirish va Oracle bazasi ustida jiddiy, muhim ilovalar qurish uchun to'liq dasturlash tilini berish maqsadida PL/SQL'ni yaratdi.</p>
 <p>Bu bobda PL/SQL nima ekanligi, qanday paydo bo'lgani, versiyalari, Oracle Database 12c'dagi yangiliklar, foydali manbalar va mualliflarning amaliy maslahatlari ko'rib chiqiladi.</p>
 
-<h3>PL/SQL nima?</h3>
+<h3 id="pl-sql-nima">PL/SQL nima?</h3>
 <p>PL/SQL'ning asosiy xususiyatlari to'rtta:</p>
 <ul>
 <li><b>Tuzilmali, o'qilishi oson til.</b> Kod aniq kalit so'zlar (<code>DECLARE</code>, <code>BEGIN</code>, <code>EXCEPTION</code>, <code>END</code>) bilan bo'limlarga ajratiladi, shuning uchun dasturning maqsadi koddan yaqqol ko'rinib turadi. Dasturlashni endi boshlayotganlar uchun yaxshi boshlang'ich til; boshqa tillarni biladiganlar esa sintaksisga tez ko'nikadi.</li>
@@ -27,28 +28,29 @@
 <li><b>Yuqori unumdorlikka ega, baza bilan chambarchas bog'langan til.</b> Oracle bilan Java+JDBC, C++, .NET va boshqa tillar orqali ham ishlash mumkin. Lekin bazaga samarali murojaat qiluvchi kodni aynan PL/SQL'da yozish eng oson. Masalan, faqat PL/SQL'ga xos <code>FORALL</code> operatori ommaviy DML amallarini o'nlab marta tezlashtira oladi.</li>
 </ul>
 
-<h3>PL/SQL'ning kelib chiqishi</h3>
+<h3 id="pl-sqlning-kelib-chiqishi">PL/SQL'ning kelib chiqishi</h3>
 <p>Oracle kompaniyasi doimo deklarativ, ya'ni "protsedurasiz" yondashuvlarni ilgari surgan. Oracle Server — dunyodagi eng kuchli va barqaror relyatsion bazalardan biri, Oracle Forms kabi vositalar esa "ekranni chizib qo'y" uslubida ishlab, ko'p kod yozmasdan ilova yaratishga imkon bergan.</p>
 
-<h4>PL/SQL'ning ilk yillari</h4>
+<h4 id="pl-sqlning-ilk-yillari">PL/SQL'ning ilk yillari</h4>
 <p>Dastlab SQL'ning deklarativ kuchi va relyatsion texnologiyaning yangiligi dasturchilarga yetarli edi. Ammo talablar oshgani sari dasturchilarga murakkab formulalar, istisno holatlar va biznes qoidalarni forma va skriptlar ichiga joylash kerak bo'ldi.</p>
 <p>1988-yilda Oracle 6-versiya chiqdi va uning muhim qismi "protsedurali opsiya" — PL/SQL edi. Taxminan shu paytda SQL*Forms 3.0 (hozirgi Oracle Forms'ning eski nomi) ham chiqdi va unda ilk bor mijoz tomonida PL/SQL dvigateli ishlatildi.</p>
 <p>Birinchi versiya juda cheklangan edi: server tomonda faqat SQL va protsedurali buyruqlardan iborat "paketli ishlov" (batch) skriptlarini yozish mumkin edi; modulli ilova qurib yoki biznes qoidalarni serverda saqlab bo'lmasdi. Massivlar yo'q edi, operatsion tizim bilan kiritish/chiqarish ham yo'q edi. Shunga qaramay, dasturchilar uni juda iliq kutib oldi — SQL*Forms ichida oddiy <code>IF</code> yozish imkoni ham katta yutuq edi.</p>
+<p>Mijoz tomonda SQL*Forms 3.0 protsedura va funksiya yaratishga ruxsat berardi, lekin funksiyalar hujjatlarda ko'rsatilmagan edi. Shuning uchun ko'p dasturchi ulardan yillar davomida foydalanmagan.</p>
 <p>O'sha paytda kam odam sezgan narsa: PL/SQL ortidagi asl g'oya kengroq edi. Oracle o'z arxitekturasidagi ikki zaif nuqtani anglagan edi — <b>ko'chmaslik</b> va <b>bajarish huquqi</b> muammolari.</p>
 
-<h4>Ilovalarning ko'chuvchanligi yaxshilandi</h4>
+<h4 id="ilovalarning-kochuvchanligi-yaxshilandi">Ilovalarning ko'chuvchanligi yaxshilandi</h4>
 <p>1980-yillardayoq Oracle ko'p operatsion tizim va apparat platformalarda ishlar edi. Biroq murakkab mantiq uchun dasturchilar COBOL, C, FORTRAN kabi xost tillarga o'tishga majbur bo'lar, natijada ilova ko'chmas bo'lib qolardi. PL/SQL ana shu murakkab talablarni ham operatsion tizimga bog'liq bo'lmagan Oracle muhitining o'zida hal qilish uchun yaratildi. Bugun Java va boshqa tillar ham ko'chmalikni ta'minlaydi, lekin PL/SQL bu yo'lda kashshoflardan biri bo'lgan.</p>
 
-<h4>Bajarish huquqi va tranzaksiya yaxlitligi</h4>
+<h4 id="bajarish-huquqi-va-tranzaksiya-yaxlitligi">Bajarish huquqi va tranzaksiya yaxlitligi</h4>
 <p>Ko'chmaslikdan ham muhimroq masala — <b>bajarish huquqi</b> (execution authority). SQL'dagi <code>GRANT</code> buyrug'i bilan kim qaysi jadvalni o'zgartira olishini aniq belgilash mumkin. Ammo <code>GRANT</code> foydalanuvchi biznes tranzaksiyasi uchun kerakli o'zgarishlarni <i>to'g'ri ketma-ketlikda</i> bajarishini kafolatlay olmaydi.</p>
 <p>PL/SQL buni shunday hal qiladi: foydalanuvchiga jadvalni o'zgartirish huquqini emas, balki faqat <b>protsedurani bajarish</b> huquqini berasiz. Protsedura boshqa sxemaga (uning "egasi" — <i>definer</i>) tegishli bo'ladi va jadvallarga kerakli huquqlar o'sha egaga beriladi. Shunda protsedura tranzaksiyaning "darvozaboni"ga aylanadi: Forms ilovasi bo'ladimi yoki Pro*C dasturi, pul o'tkazish kabi amalni faqat shu protsedura orqali bajara oladi va tranzaksiya yaxlitligi kafolatlanadi.</p>
 <p>Oracle8i'dan boshlab <code>AUTHID</code> bandi qo'shildi. Unda dastur egasining huquqlari bilan ishlash (<code>AUTHID DEFINER</code>, standart) yoki uni chaqirayotgan foydalanuvchining huquqlari bilan ishlash (<code>AUTHID CURRENT_USER</code>, <i>invoker rights</i>) tanlanadi. Bu mavzu 24-bobda batafsil yoritiladi.</p>
 
-<h4>Kamtarona boshlanish, uzluksiz rivojlanish</h4>
+<h4 id="kamtarona-boshlanish-uzluksiz-rivojlanish">Kamtarona boshlanish, uzluksiz rivojlanish</h4>
 <p>SQL qanchalik kuchli bo'lmasin, to'laqonli ilova qurish uchun yetarli moslashuvchanlik bermaydi. PL/SQL esa Oracle muhitidan chiqmasdan turib samarali ilovalar yozishga imkon beradi. PL/SQL 1.0 davrida "buni PL/SQL'da qilib bo'lmaydi" degan gap ko'p eshitilardi. Bugun bu gap bahonaga aylangan: agar biror talab oldida "iloji yo'q" deyishga shaylansangiz, avval tilni chuqurroq o'rganing va Oracle taqdim etgan tayyor paketlarni ko'zdan kechiring — deyarli har doim yechim topiladi.</p>
 <p>Oracle har bir yangi versiyada PL/SQL'ni yaxshilab kelgan: ko'plab tayyor (built-in) paketlar, obyektga yo'naltirilgan imkoniyatlar, massivga o'xshash turli tuzilmalar, kodni optimallashtiruvchi va ogohlantirish beruvchi kompilyator qo'shildi.</p>
 
-<h3>Mana, PL/SQL shunday</h3>
+<h3 id="mana-pl-sql-shunday">Mana, PL/SQL shunday</h3>
 <p>Agar dasturlashga yoki PL/SQL'ga endi kirib kelayotgan bo'lsangiz, xavotir olmang — mualliflar ikki sababga ko'ra optimistik:</p>
 <ul>
 <li>Dasturlash tillarini o'rganish chet tilini o'rganishdan osonroq. Kompyuter juda tez, lekin umuman ijodkor emas, shuning uchun unga qat'iy sintaksis bilan gapirishga to'g'ri keladi. Qat'iy (istisnosiz) qoidalar esa o'rganishni yengillashtiradi.</li>
@@ -56,7 +58,7 @@
 </ul>
 <p>Quyidagi misollar PL/SQL'ning asosiy tuzilish va imkoniyatlarini ko'rsatadi.</p>
 
-<h4>SQL bilan integratsiya</h4>
+<h4 id="sql-bilan-integratsiya">SQL bilan integratsiya</h4>
 <p>PL/SQL'ning eng muhim jihati — SQL bilan uzviy bog'liqligi. SQL buyruqlarini bajarish uchun ODBC yoki JDBC kabi oraliq "yelim" dasturlar kerak emas; <code>SELECT</code> yoki <code>UPDATE</code>ni to'g'ridan-to'g'ri kodga yozasiz:</p>
 <pre><code> 1  <span class="kw">DECLARE</span>
  2     l_soni  <span class="kw">INTEGER</span>;
@@ -85,7 +87,7 @@
 <tr><td>14–16</td><td>Jadvaldagi ma'lumotni o'zgartirish; o'rnatilgan <code>REPLACE</code> funksiyasi matndagi bir qismni boshqasiga almashtiradi.</td></tr>
 </table>
 
-<h4>Boshqaruv va shartli mantiq</h4>
+<h4 id="boshqaruv-va-shartli-mantiq">Boshqaruv va shartli mantiq</h4>
 <p>PL/SQL dasturning qaysi qatorlari bajarilishini aniq boshqarish uchun to'liq vositalar to'plamini beradi:</p>
 <ul>
 <li><b><code>IF</code> va <code>CASE</code></b> — shartli mantiq ("agar kitob 1000 betdan ko'p bo'lsa, unda...").</li>
@@ -118,7 +120,7 @@
 <tr><td>9–14</td><td>Agar balans 1000 dan tushib ketsa, to'lovlarni to'xtatamiz; aks holda navbatdagi to'lovni amalga oshiramiz.</td></tr>
 </table>
 
-<h4>Xatolik yuz berganda</h4>
+<h4 id="xatolik-yuz-berganda">Xatolik yuz berganda</h4>
 <p>PL/SQL xatolarni ham <b>ko'tarish</b> (raise), ham <b>ushlash</b> (handle) uchun kuchli mexanizmga ega. Quyidagi protsedura hisob nomi va balansini oladi, balans juda kam bo'lsa ataylab istisno ko'taradi:</p>
 <pre><code> 1  <span class="kw">PROCEDURE</span> hisobni_tekshir (
  2     p_hisob_id <span class="kw">IN</span> hisoblar.id%<span class="kw">TYPE</span>)
@@ -160,7 +162,7 @@
 </table>
 <p>Xatolarni qayta ishlash 6-bobda to'liq ko'rib chiqiladi. Bu misollar PL/SQL kodi qanday ko'rinishini va uni yozish ham, o'qish ham qanchalik osonligini his qilish uchun berildi.</p>
 
-<h3>PL/SQL versiyalari haqida</h3>
+<h3 id="pl-sql-versiyalari-haqida">PL/SQL versiyalari haqida</h3>
 <p>Har bir Oracle Database versiyasi o'zining PL/SQL versiyasi bilan keladi. Yangi versiyalarda imkoniyatlar ko'payadi va PL/SQL dasturchisining eng katta vazifalaridan biri — shu yangiliklardan xabardor bo'lish, ularni o'z ilovalarida qanday qo'llashni o'rganish va qaysilari eski kodni qayta yozishga arzishini aniqlash. Dastlabki versiyalarda PL/SQL raqami baza raqamidan farq qilgan, Oracle8'dan boshlab ular bir xil.</p>
 <div class="box note"><b class="t">Eslatma</b>Oracle Developer (Forms, Reports) vositalari ham o'z PL/SQL versiyasiga ega va u odatda bazadagidan orqada qoladi. Kitob server tomonidagi PL/SQL'ga bag'ishlangan.</div>
 <table>
@@ -180,7 +182,7 @@
 <tr><td>12.1 (12c R1)</td><td>2013-yil iyun. Dastur va ko'rinishlarga kirish huquqlarini boshqarish yaxshilandi; SQL va PL/SQL yaqinlashtirildi (masalan, <code>VARCHAR2</code> maksimal uzunligi, dinamik SQL'da bog'lash); SQL ichida oddiy funksiyalarni e'lon qilish; <code>UTL_CALL_STACK</code> paketi.</td></tr>
 </table>
 
-<h4>Oracle Database 12c'dagi yangi PL/SQL imkoniyatlari</h4>
+<h4 id="oracle-database-12cdagi-yangi-pl-sql-imkoniyatlari">Oracle Database 12c'dagi yangi PL/SQL imkoniyatlari</h4>
 <ul>
 <li><b>Faqat PL/SQL'ga xos turlar SQL chegarasidan o'ta oladi.</b> 12.1 gacha, masalan, assotsiativ massivni dinamik SQL'ga bog'lab (bind) bo'lmasdi. Endi bunday qiymatlarni anonim bloklarga, SQL ichidagi funksiya chaqiruvlariga, <code>CALL</code> buyrug'iga va SQL'dagi <code>TABLE</code> operatoriga uzatish mumkin.</li>
 <li><b><code>ACCESSIBLE BY</code> bandi.</b> Paket spetsifikatsiyasida qaysi dastur birliklari bu paketni chaqira olishini ko'rsatish mumkin. Bu yordamchi paketlar uchun "oq ro'yxat" (whitelist) vazifasini bajaradi.</li>
@@ -194,9 +196,9 @@
 <li><b><code>UTL_CALL_STACK</code> paketi.</b> Avval <code>DBMS_UTILITY</code>dagi uchta funksiya (<code>FORMAT_CALL_STACK</code>, <code>FORMAT_ERROR_STACK</code>, <code>FORMAT_ERROR_BACKTRACE</code>) formatlangan satr qaytarardi. Yangi paket xuddi shu ma'lumotni ancha batafsil, element-element olishga imkon beradi.</li>
 </ul>
 
-<h3>PL/SQL dasturchilari uchun manbalar</h3>
+<h3 id="pl-sql-dasturchilari-uchun-manbalar">PL/SQL dasturchilari uchun manbalar</h3>
 <p>Kitobning birinchi nashri 1995-yilda chiqqan va PL/SQL haqidagi Oracle'dan tashqari yozilgan ilk mustaqil kitob bo'lgan. O'shandan beri kitoblar, IDE'lar, utilitalar va saytlar ko'paydi. Ulardan unumli foydalanish ishingizni ham, kodingiz sifatini ham ancha yaxshilaydi.</p>
-<h4>O'Reilly'ning PL/SQL seriyasi</h4>
+<h4 id="oreillyning-pl-sql-seriyasi">O'Reilly'ning PL/SQL seriyasi</h4>
 <ul>
 <li><b>Oracle PL/SQL Programming</b> (Feuerstein, Pribyl) — siz o'qiyotgan, tilning har bir imkoniyatini qamrab oluvchi asosiy qo'llanma.</li>
 <li><b>Learning Oracle PL/SQL</b> — boshlovchilar va boshqa tildan o'tayotganlar uchun yumshoqroq kirish.</li>
@@ -206,7 +208,7 @@
 <li><b>Oracle PL/SQL for DBAs</b> — ma'murlar uchun: DBA funksiyalarining ko'pi PL/SQL paketlari orqali beriladi, dasturchilar kodidagi muammolarni topish uchun ham PL/SQL bilish kerak.</li>
 <li><b>Oracle PL/SQL Language Pocket Reference</b> va <b>Built-ins Pocket Reference</b> — cho'ntak hajmidagi qisqa ma'lumotnomalar.</li>
 </ul>
-<h4>Internetdagi manbalar</h4>
+<h4 id="internetdagi-manbalar">Internetdagi manbalar</h4>
 <ul>
 <li><b>PL/SQL Obsession</b> — Steven Feuersteinning portali: taqdimotlar, kodlar, bepul utilitalar, videolar.</li>
 <li><b>PL/SQL Challenge</b> — "faol o'rganish": PL/SQL, SQL, mantiq va APEX bo'yicha viktorinalar orqali bilimni sinash.</li>
@@ -217,9 +219,9 @@
 </ul>
 <div class="box tip"><b class="t">Bugungi kun uchun qo'shimcha</b>Kitob 2014-yilda chiqqan. Hozirgi rasmiy hujjatlar <i>docs.oracle.com</i>da, bepul sinov bazasi uchun <b>Oracle Live SQL</b> (brauzerda) va <b>Oracle Database Free</b> (Docker yoki o'rnatish) qulay. Steven Feuersteinning "Practically Perfect PL/SQL" YouTube kanali ham foydali.</div>
 
-<h3>Bir necha maslahat</h3>
+<h3 id="bir-necha-maslahat">Bir necha maslahat</h3>
 <p>Mualliflar o'n minglab dasturchilar bilan ishlash tajribasidan kelib chiqib quyidagilarni maslahat beradi.</p>
-<h4>Shoshilmang!</h4>
+<h4 id="shoshilmang">Shoshilmang!</h4>
 <p>Muddatlar doim tig'iz, lekin talablarni darhol minglab qator kodga aylantirishga tashlansangiz, natijada tuzatib ham, qo'llab-quvvatlab ham bo'lmaydigan chalkashlik hosil bo'ladi. Puxta rejalashtirsangiz, muddatga ulgurish ehtimoli ko'proq. Yangi ilova yoki dastur yozishdan oldin:</p>
 <ul>
 <li><b>Avval test holatlari va test skriptlarini tuzing.</b> Dastur to'g'ri ishlaganini qanday tekshirishni oldindan bilsangiz, uning interfeysini (parametrlar, natijalar) to'g'ri loyihalaysiz.</li>
@@ -228,17 +230,17 @@
 <li><b>Yuqoridan pastga loyihalash</b> (top-down design, bosqichma-bosqich aniqlashtirish) usulidan foydalaning. Shunda har bir modulning bajariluvchi qismi qisqa va tushunarli bo'ladi. Bunda lokal (ichki) modullar katta rol o'ynaydi.</li>
 </ul>
 <p>Esda tuting: dasturlashda shoshqaloqlik nafaqat isrofgarchilik, balki ko'plab xatolar va yo'qotilgan dam olish kunlarining kafolatidir.</p>
-<h4>Yordam so'rashdan qo'rqmang</h4>
+<h4 id="yordam-sorashdan-qorqmang">Yordam so'rashdan qo'rqmang</h4>
 <p>Tajribali dasturchilar ko'pincha mag'rurlik tufayli yordam so'rashdan tortinadi — bu eng xavfli odatlardan biri. Kitobdagi hikoya: jamoaning eng tajribali dasturchisi bir xatoni soatlab qidiradi, oxiri kichikroq hamkasbini chaqiradi va u bir qarashda muammoni topadi. Gap malakada emas: o'z kodimizga juda yaqin bo'lganimiz uchun xatoni ko'rmaymiz, bizga shunchaki "yangi ko'z" kerak. Tashkilotda quyidagilarni joriy qiling:</p>
 <ul>
 <li><b>"Bilmayman" deyishni rag'batlantiring.</b> Ilova yoki kod haqida bilmagan narsani yashirish xavfli; savol berish odatiy hol bo'lgan muhit yarating.</li>
 <li><b>Yordam so'rang.</b> Xatoning sababini 30 daqiqada topa olmasangiz, darhol so'rang. Har kimga "sherik" tayinlanadigan tizim ham yaxshi.</li>
 <li><b>Rasmiy kod ko'rib chiqish (code review) jarayonini yo'lga qo'ying.</b> Hech bir kod boshqa dasturchi tomonidan o'qilib, konstruktiv tanqid qilinmasdan sinov yoki ishlab chiqarishga chiqmasin.</li>
 </ul>
-<h4>Ijodiy, hatto radikal yondashing</h4>
+<h4 id="ijodiy-hatto-radikal-yondashing">Ijodiy, hatto radikal yondashing</h4>
 <p>Odamlar odatga bog'lanib qoladi: kodni bir usulda yozamiz, mahsulotning cheklovlari haqida taxmin qilamiz va "bu baribir bo'lmaydi" deb yechimlarni sinab ko'rmasdan rad etamiz. "Bundan tez ishlay olmaydi", "foydalanuvchi xohlagandek qilib bo'lmaydi, keyingi versiyada", "falon mahsulotda bo'lsa oson edi" degan gaplar tanish. Aslida dastur deyarli har doim biroz tezroq ishlashi, ekran esa foydalanuvchi xohlagandek ishlashi mumkin. Odatlaringizni qayta baholang, an'anaviy usullardan chetga chiqib tajriba qiling. "Buni qilib bo'lmaydi" o'rniga "agar buni boshqacha qilsam-chi..." deb o'ylashni odat qiling.</p>
 
-<div class="summary"><h4>Bob xulosasi</h4>
+<div class="summary"><h4 id="bob-xulosasi">Bob xulosasi</h4>
 <ul>
 <li>PL/SQL — Oracle'ning SQL ustiga qurilgan protsedurali tili: tuzilmali, ko'chma, ichki (xost muhitda ishlaydi) va baza bilan ishlashda juda samarali.</li>
 <li>U ko'chmaslik va bajarish huquqi muammolarini hal qilish uchun yaratilgan; protsedura tranzaksiyaning "darvozaboni" bo'la oladi.</li>
@@ -250,6 +252,7 @@
 </main>
 </div>
 <button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/sections.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>5-bob. Sikllar bilan takroriy ishlash</title>
+<meta name="color-scheme" content="light dark">
+<script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ch05">
 <div class="layout">
 <nav class="toc" id="toc"></nav>
-<main>
-<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<main id="main">
 <section class="chapter">
 <div class="chapter-label">II qism · 5-bob</div>
 <h2>Sikllar bilan takroriy ishlash</h2>
@@ -23,10 +24,10 @@
 </ul>
 <p>Har biri muayyan vaziyat uchun mo'ljallangan. To'g'ri sikl turini tanlash kodni qisqaroq, tushunarliroq va xatolardan xoliroq qiladi. Bob oxirida sikllar bilan ishlash bo'yicha amaliy maslahatlar beriladi.</p>
 
-<h3>Sikl asoslari</h3>
+<h3 id="sikl-asoslari">Sikl asoslari</h3>
 <p>Nega turli sikllar kerak? Chunki har biri siklni boshqarishning boshqa usulini beradi: qachon boshlanadi, necha marta aylanadi va qachon tugaydi. Masalan: aniq necha marta takrorlanishini bilsangiz — <code>FOR</code>; shart bajarilguncha — <code>WHILE</code>; kamida bir marta bajarilishi kerak bo'lsa — oddiy sikl.</p>
 
-<h4>Turli sikllar misolida</h4>
+<h4 id="turli-sikllar-misolida">Turli sikllar misolida</h4>
 <p>Bir xil vazifani — berilgan yillar oralig'i uchun har yilga <code>yillik_hisobot(yil)</code> protsedurasini chaqirishni — to'rt usulda yozib ko'ramiz.</p>
 <p><b>Oddiy sikl:</b></p>
 <pre><code><span class="kw">PROCEDURE</span> hisobotlar_oddiy (p_bosh <span class="kw">IN PLS_INTEGER</span>, p_oxir <span class="kw">IN PLS_INTEGER</span>)
@@ -74,7 +75,7 @@
 <span class="kw">END</span>;</code></pre>
 <p>Bu misolda <code>FOR</code> sikli eng mos keladi, chunki chegaralar oldindan ma'lum.</p>
 
-<h4>PL/SQL sikllarining tuzilishi</h4>
+<h4 id="pl-sql-sikllarining-tuzilishi">PL/SQL sikllarining tuzilishi</h4>
 <p>Har qanday sikl ikki qismdan iborat:</p>
 <ul>
 <li><b>Sikl chegarasi</b> (loop boundary) — sikl qachon boshlanib qachon tugashini belgilaydigan qism: <code>LOOP</code> kalit so'zidan oldingi narsalar (<code>FOR ... IN ...</code>, <code>WHILE shart</code>) va <code>END LOOP</code>.</li>
@@ -88,7 +89,7 @@
 <li>Sikl qanday bilib oladi: navbatdagi aylanish kerakmi?</li>
 </ul>
 
-<h3>Oddiy sikl</h3>
+<h3 id="oddiy-sikl">Oddiy sikl</h3>
 <p>Eng sodda tuzilma: <code>LOOP</code> kalit so'zi, tana va <code>END LOOP</code>.</p>
 <pre><code><span class="kw">LOOP</span>
    bajariladigan operatorlar
@@ -106,7 +107,7 @@
 <span class="kw">END LOOP</span>;</code></pre>
 <p>Bu sikl hech qachon to'xtamaydi — unga chiqish yo'lini berish kerak.</p>
 
-<h4>Oddiy sikldan chiqish: EXIT va EXIT WHEN</h4>
+<h4 id="oddiy-sikldan-chiqish-exit-va-exit-when">Oddiy sikldan chiqish: EXIT va EXIT WHEN</h4>
 <p><b><code>EXIT</code></b> — shartsiz chiqish. Odatda <code>IF</code> ichida ishlatiladi:</p>
 <pre><code><span class="kw">LOOP</span>
    l_balans := hisob_balansi(l_id);
@@ -121,7 +122,7 @@
    <span class="kw">EXIT WHEN</span> l_balans &lt;= 0;
    tolov_qil(l_id, l_balans);
 <span class="kw">END LOOP</span>;</code></pre>
-<p>Muallif <code>EXIT WHEN</code>ni afzal ko'radi: chiqish shartini bitta qatorda ochiq ifodalaydi. <code>EXIT</code> va <code>EXIT WHEN</code> istalgan sikl turida ishlaydi, lekin keyinroq ko'ramizki, ularni <code>FOR</code> va <code>WHILE</code>da ishlatish yaxshi uslub emas.</p>
+<p>Qaysi birini tanlash kerak? Chiqish bitta shartga bog'liq bo'lsa, <code>EXIT WHEN</code> yaxshi. Chiqish shartlari bir nechta bo'lsa yoki har birida turli natija qaytarish kerak bo'lsa, <code>IF</code>/<code>CASE</code> tarmoqlari ichidagi oddiy <code>EXIT</code> qulayroq. Ikkalasi ham istalgan sikl turida ishlaydi, lekin keyinroq ko'ramizki, ularni <code>FOR</code> va <code>WHILE</code>da ishlatish yaxshi uslub emas.</p>
 <p>Klassik misol — kursordan qatorlarni o'qish:</p>
 <pre><code><span class="kw">OPEN</span> c_kitoblar;
 <span class="kw">LOOP</span>
@@ -131,7 +132,7 @@
 <span class="kw">END LOOP</span>;
 <span class="kw">CLOSE</span> c_kitoblar;</code></pre>
 
-<h4>REPEAT UNTIL siklini imitatsiya qilish</h4>
+<h4 id="repeat-until-siklini-imitatsiya-qilish">REPEAT UNTIL siklini imitatsiya qilish</h4>
 <p>Ba'zi tillarda (Pascal va boshqalar) tana avval bajariladigan, shart esa oxirida tekshiriladigan <code>REPEAT ... UNTIL</code> sikli bor. PL/SQL'da bunday sikl yo'q, lekin uni oddiy sikl bilan osongina yasash mumkin — <code>EXIT WHEN</code>ni tananing <b>oxiriga</b> qo'yasiz:</p>
 <pre><code><span class="kw">LOOP</span>
    ... tana ...
@@ -139,7 +140,7 @@
 <span class="kw">END LOOP</span>;</code></pre>
 <p>Bunda tana kamida bir marta bajariladi va shart har bir aylanish oxirida tekshiriladi.</p>
 
-<h4>Ataylab cheksiz qilingan sikl</h4>
+<h4 id="ataylab-cheksiz-qilingan-sikl">Ataylab cheksiz qilingan sikl</h4>
 <p>Ba'zi dasturlar to'xtovsiz ishlashi kerak: masalan, bazadagi holatni kuzatib turuvchi yoki navbatdan xabarlarni kutib turuvchi fon jarayonlari. Ular uchun ataylab cheksiz sikl ishlatiladi:</p>
 <pre><code><span class="kw">LOOP</span>
    malumot_yigish;
@@ -148,15 +149,34 @@
    <span class="kw">END IF</span>;
    DBMS_LOCK.SLEEP(10);   <span class="com">-- 10 soniya kutish</span>
 <span class="kw">END LOOP</span>;</code></pre>
-<p><code>SLEEP</code> muhim: busiz sikl protsessorni 100% band qilib, serverga jiddiy zarar yetkazishi mumkin. (Oracle 18c'dan boshlab <code>DBMS_SESSION.SLEEP</code> ham bor va u maxsus huquq talab qilmaydi.)</p>
-<p>Bunday siklni qanday to'xtatish mumkin? Ma'mur sessiyani o'ldirishi mumkin, lekin bu qo'pol usul. Yaxshiroq yo'li — sikl ichida "to'xta" signalini tekshirish: masalan, jadvaldagi bayroq, <code>DBMS_PIPE</code> yoki <code>DBMS_ALERT</code> orqali kelgan xabar:</p>
-<pre><code><span class="kw">LOOP</span>
-   ...
-   <span class="kw">EXIT WHEN</span> toxtash_soralganmi();
-   DBMS_LOCK.SLEEP(10);
-<span class="kw">END LOOP</span>;</code></pre>
+<p><code>SLEEP</code> muhim: busiz sikl protsessorni 100% band qilib, serverga jiddiy zarar yetkazishi mumkin. Oracle 18c'da <code>DBMS_LOCK.SLEEP</code> eskirgan deb e'lon qilindi. O'rniga <code>DBMS_SESSION.SLEEP</code> ishlating: u <code>DBMS_LOCK</code>ga alohida huquq talab qilmaydi.</p>
+<p>Bunday siklni qanday to'xtatish mumkin? SQL*Plus'dagi anonim blok uchun <code>Ctrl-C</code> yetadi, ammo fonda ishlayotgan saqlanadigan protsedura uchun emas. <code>ALTER SYSTEM KILL SESSION</code> kitobga ko'ra ba'zi versiyalarda sikldagi sessiyani to'xtata olmaydi. Operatsion tizim vositalari (Unix'da <code>kill</code>, Windows'da <code>orakill.exe</code>) esa umumiy server (shared server) rejimida boshqa sessiyalarni ham o'chirib yuborishi mumkin. Yaxshiroq yo'li — sikl ichida "to'xta" signalini tekshirish. Kitob buning uchun <code>DBMS_PIPE</code> kanalidan foydalanadi:</p>
+<pre><code><span class="kw">DECLARE</span>
+   c_kanal  <span class="kw">CONSTANT</span> <span class="kw">VARCHAR2</span>(20) := <span class="str">'kuzatuvchi'</span>;
+   l_natija INTEGER;
+   l_xabar  <span class="kw">VARCHAR2</span>(64);
+<span class="kw">BEGIN</span>
+   l_natija := DBMS_PIPE.CREATE_PIPE(c_kanal);       <span class="com">-- shaxsiy kanal</span>
+   <span class="kw">LOOP</span>
+      malumot_yigish;
+      DBMS_LOCK.SLEEP(10);
+      <span class="kw">IF</span> DBMS_PIPE.RECEIVE_MESSAGE(c_kanal, 0) = 0 <span class="kw">THEN</span>
+         DBMS_PIPE.UNPACK_MESSAGE(l_xabar);
+         <span class="kw">EXIT</span> <span class="kw">WHEN</span> l_xabar = <span class="str">'toxta'</span>;
+      <span class="kw">END</span> <span class="kw">IF</span>;
+   <span class="kw">END</span> <span class="kw">LOOP</span>;
+<span class="kw">END</span>;
 
-<h3>WHILE sikli</h3>
+<span class="com">-- Boshqa sessiyadan, o'sha foydalanuvchi nomidan:</span>
+<span class="kw">DECLARE</span>
+   l_natija INTEGER := DBMS_PIPE.CREATE_PIPE(<span class="str">'kuzatuvchi'</span>);
+<span class="kw">BEGIN</span>
+   DBMS_PIPE.PACK_MESSAGE(<span class="str">'toxta'</span>);
+   l_natija := DBMS_PIPE.SEND_MESSAGE(<span class="str">'kuzatuvchi'</span>);
+<span class="kw">END</span>;</code></pre>
+<p>Kanal shaxsiy bo'lgani uchun xabarni aynan shu foydalanuvchi yuborishi kerak. Bir vaqtda bir nechta shunday sikl ishlasa, har biriga alohida kanal nomi bering.</p>
+
+<h3 id="while-sikli">WHILE sikli</h3>
 <p><code>WHILE</code> — shartli sikl: shart TRUE bo'lib turar ekan, aylanaveradi.</p>
 <pre><code><span class="kw">WHILE</span> shart
 <span class="kw">LOOP</span>
@@ -183,7 +203,7 @@
 <p>Bu yerda oldindan necha yil kerakligini bilmaymiz va boshlang'ich summa allaqachon yetarli bo'lsa, sikl umuman ishlamasligi kerak — <code>WHILE</code> aynan shunday holat uchun.</p>
 <p><code>WHILE</code> va oddiy siklning asosiy farqi: oddiy siklda chiqish sharti tananing ichida (istalgan joyda), <code>WHILE</code>da esa chegarada, boshida. <code>WHILE</code> shartini o'qib, sikl qachon tugashini darhol tushunish mumkin.</p>
 
-<h3>Sonli FOR sikli</h3>
+<h3 id="sonli-for-sikli">Sonli FOR sikli</h3>
 <p>Sonli <code>FOR</code> sikli — oldindan belgilangan butun sonlar diapazoni bo'ylab yuradigan "hisoblovchi" sikl.</p>
 <pre><code><span class="kw">FOR</span> indeks <span class="kw">IN</span> [<span class="kw">REVERSE</span>] quyi_chegara .. yuqori_chegara
 <span class="kw">LOOP</span>
@@ -197,7 +217,7 @@
 <tr><td>Qachon ishlatiladi</td><td>Sikl tanasini aniq, oldindan ma'lum marta bajarish kerak bo'lsa va uni erta to'xtatish kerak bo'lmasa.</td></tr>
 </table>
 
-<h4>Sonli FOR sikli qoidalari</h4>
+<h4 id="sonli-for-sikli-qoidalari">Sonli FOR sikli qoidalari</h4>
 <ul>
 <li><b>Indeksni e'lon qilmang.</b> PL/SQL uni avtomatik ravishda <code>PLS_INTEGER</code> turidagi lokal o'zgaruvchi sifatida e'lon qiladi. Uning sohasi — faqat siklning o'zi; sikldan tashqarida u mavjud emas. Agar shu nomli o'zgaruvchini o'zingiz e'lon qilsangiz, sikl indeksi uni <b>yopadi</b> (ikkisi turli o'zgaruvchi bo'ladi) — bu chalkashlikka olib keladi.</li>
 <li><b>Diapazon chegaralari</b> sikl boshlanishida bir marta hisoblanadi. Ular literal, o'zgaruvchi yoki butun songa aylanadigan ifoda bo'lishi mumkin. Sikl ichida chegaradagi o'zgaruvchini o'zgartirish aylanishlar soniga ta'sir qilmaydi.</li>
@@ -207,7 +227,7 @@
 <li><b>Qadam har doim 1.</b> PL/SQL'da <code>STEP</code> yo'q (Oracle 21c'dan oldin) — boshqa qadamlar uchun pastdagi usullarga qarang.</li>
 </ul>
 
-<h4>Sonli FOR sikliga misollar</h4>
+<h4 id="sonli-for-sikliga-misollar">Sonli FOR sikliga misollar</h4>
 <pre><code><span class="com">-- 1 dan 10 gacha</span>
 <span class="kw">FOR</span> i <span class="kw">IN</span> 1 .. 10 <span class="kw">LOOP</span>
    kvadratni_yoz(i);
@@ -230,7 +250,7 @@
 <p>Oxirgi misolda, agar to'plam bo'sh bo'lsa, <code>COUNT</code> 0 qaytaradi, <code>1 .. 0</code> diapazoni bo'sh va sikl ishlamaydi — xato chiqmaydi. Ammo to'plamda "teshiklar" bo'lsa (siyrak to'plam), <code>FIRST</code>/<code>NEXT</code> usuli kerak (12-bob).</p>
 <div class="box warn"><b class="t">Qilmang</b>Sonli <code>FOR</code> siklini <code>EXIT</code> bilan erta to'xtatmang. <code>FOR</code> sikli "aniq N marta" degan va'da beradi. Agar shart bo'yicha erta chiqish kerak bo'lsa, <code>WHILE</code> yoki oddiy sikl tanlang.</div>
 
-<h4>Noodatiy qadamlar bilan ishlash</h4>
+<h4 id="noodatiy-qadamlar-bilan-ishlash">Noodatiy qadamlar bilan ishlash</h4>
 <p>Qadam 1 emas, masalan 2 yoki 5 bo'lishi kerak bo'lsa-chi? Ikki usul bor.</p>
 <p><b>1-usul: indeksni ko'paytirish.</b> 2 dan 100 gacha juft sonlar uchun 1..50 bo'ylab yurib, indeksni 2 ga ko'paytiramiz:</p>
 <pre><code><span class="kw">FOR</span> i <span class="kw">IN</span> 1 .. 50 <span class="kw">LOOP</span>
@@ -243,9 +263,10 @@
    <span class="kw">END IF</span>;
 <span class="kw">END LOOP</span>;</code></pre>
 <p>Birinchi usul samaraliroq (ikki baravar kam aylanish), ikkinchisi esa "har beshinchi" kabi shartlarda tushunarliroq. Kasr qadamlar (masalan, 0.5) kerak bo'lsa, <code>WHILE</code> sikli va o'zingiz boshqaradigan o'zgaruvchi ishlating.</p>
+<p>Qaysi usulni tanlasangiz ham, izoh yozing: sonli <code>FOR</code> bunday ishga mo'ljallanmagan va keyingi dasturchi sababini bilishi kerak.</p>
 <div class="box tip"><b class="t">Bugungi kun uchun qo'shimcha</b>Oracle 21c'da <code>FOR</code> sikli kengaytirildi: <code>FOR i IN 1 .. 100 BY 2 LOOP</code> (qadam), <code>FOR i IN 1..3, 10..12 LOOP</code> (bir nechta diapazon), <code>WHEN</code> filtri va <code>FOR x NUMBER(5,1) IN ...</code> (indeks turi) kabi imkoniyatlar paydo bo'ldi. 19c va undan eski versiyalarda yuqoridagi usullardan foydalaning.</div>
 
-<h3>Kursorli FOR sikli</h3>
+<h3 id="kursorli-for-sikli">Kursorli FOR sikli</h3>
 <p>Kursorli <code>FOR</code> sikli kursor (yoki to'g'ridan-to'g'ri <code>SELECT</code>) bilan bog'langan va so'rov qaytargan har bir qator uchun bir marta aylanadi.</p>
 <pre><code><span class="kw">FOR</span> yozuv <span class="kw">IN</span> { kursor_nomi | (<span class="kw">SELECT</span> ...) }
 <span class="kw">LOOP</span>
@@ -259,7 +280,7 @@
 </table>
 <p>Kursorli <code>FOR</code> sikli juda ko'p ishni o'zi bajaradi: yozuv o'zgaruvchisini (<code>%ROWTYPE</code>) avtomatik e'lon qiladi, kursorni ochadi (<code>OPEN</code>), har aylanishda qatorni oladi (<code>FETCH</code>), qatorlar tugaganini aniqlaydi (<code>%NOTFOUND</code>) va kursorni yopadi (<code>CLOSE</code>) — hatto sikl istisno bilan tugasa ham.</p>
 
-<h4>Kursorli FOR sikliga misol</h4>
+<h4 id="kursorli-for-sikliga-misol">Kursorli FOR sikliga misol</h4>
 <p>Kitoblarning sahifalar sonini yangilash vazifasini avval "qo'lda" yozamiz:</p>
 <pre><code><span class="kw">DECLARE</span>
    <span class="kw">CURSOR</span> c_kitob <span class="kw">IS</span>
@@ -292,9 +313,10 @@
    <span class="kw">END LOOP</span>;
 <span class="kw">END</span>;</code></pre>
 <p>Kod qisqaroq va xatoga kamroq moyil: kursorni yopishni yoki <code>EXIT</code>ni unutib bo'lmaydi. Yozuv o'zgaruvchisi (<code>r_kitob</code>, <code>r</code>) ham sonli indeks kabi faqat sikl ichida mavjud.</p>
+<p>Muallif so'rovni to'g'ridan-to'g'ri sikl ichiga yozishni tavsiya qilmaydi: SQL buyruqlari kodning kutilmagan joylariga sochilib, uni o'zgartirish qiyinlashadi. E'lon qilingan kursor afzal. Yana ikki qoida: kursorga parametr berish mumkin (<code>FOR r IN c_kitob('Qodiriy')</code>), so'rovdagi ifodaga esa taxallus (alias) kerak, aks holda unga <code>r.nom</code> orqali murojaat qilib bo'lmaydi.</p>
 <div class="box note"><b class="t">Unumdorlik haqida</b>Oracle 10g'dan boshlab, kompilyatorning optimallashtirish darajasi 2 yoki undan yuqori bo'lsa (standart shunday), kursorli <code>FOR</code> sikli qatorlarni yashirin ravishda 100 tadan bo'lib oladi — <code>BULK COLLECT</code>ga yaqin tezlik. Ammo sikl ichida DML (<code>INSERT</code>/<code>UPDATE</code>) bajarilsa, katta hajmlar uchun <code>BULK COLLECT</code> va <code>FORALL</code> (21-bob) ancha tezroq.</div>
 
-<h3>Sikl belgilari</h3>
+<h3 id="sikl-belgilari">Sikl belgilari</h3>
 <p>Siklga 3-bobda ko'rgan <b>belgi</b> (label) orqali nom berish mumkin. Belgi <code>LOOP</code> (yoki <code>FOR</code>/<code>WHILE</code>) oldidan qo'yiladi:</p>
 <pre><code>&lt;&lt;yillar&gt;&gt;
 <span class="kw">FOR</span> y <span class="kw">IN</span> 2010 .. 2014
@@ -312,6 +334,7 @@
 <li><b>Indekslarni aniqlashtirish:</b> <code>yillar.y</code> — ichki siklda tashqi sikl indeksiga aniq murojaat. Ayniqsa ikki siklda bir xil nomli indeks bo'lsa, foydali.</li>
 <li><b>Tushunarlilik:</b> <code>END LOOP oylar;</code> qaysi sikl tugayotganini ko'rsatadi — uzun, ichma-ich sikllarda juda qulay.</li>
 <li><b>Ichki sikldan tashqi siklni tugatish:</b> <code>EXIT yillar WHEN ...;</code> ikkala sikldan birdan chiqadi. Belgisiz <code>EXIT</code> faqat joriy (eng ichki) sikldan chiqaradi.</li>
+<li>Biroq muallif <code>EXIT belgi</code>dan qochishni maslahat beradi: u <code>GOTO</code>ga o'xshash, kuzatish qiyin mantiq hosil qiladi. Ehtiyoj tug'ilsa, avval siklni qayta tuzib ko'ring.</li>
 </ul>
 <pre><code>&lt;&lt;tashqi&gt;&gt;
 <span class="kw">LOOP</span>
@@ -321,7 +344,7 @@
    <span class="kw">END LOOP</span>;
 <span class="kw">END LOOP</span> tashqi;</code></pre>
 
-<h3>CONTINUE operatori</h3>
+<h3 id="continue-operatori">CONTINUE operatori</h3>
 <p>Oracle 11g'da qo'shilgan <code>CONTINUE</code> operatori siklning <b>joriy aylanishini</b> to'xtatib, darhol <b>keyingisiga</b> o'tadi (sikldan chiqmaydi). Ikki shakli bor: <code>CONTINUE</code> (shartsiz) va <code>CONTINUE WHEN shart</code>.</p>
 <pre><code><span class="kw">BEGIN</span>
    <span class="kw">FOR</span> i <span class="kw">IN</span> 1 .. 10
@@ -345,11 +368,17 @@
       ...
    <span class="kw">END LOOP</span>;
 <span class="kw">END LOOP</span>;</code></pre>
-<p>Muallif ogohlantiradi: <code>CONTINUE</code> — aslida <code>GOTO</code>ning bir ko'rinishi. U kodni soddalashtirishi mumkin, lekin uni ko'p joyda, ayniqsa tananing o'rtasida ishlatish sikl mantiqini kuzatishni qiyinlashtiradi. Uni asosan tananing boshida, "bu elementni ishlamaymiz" degan filtr sifatida ishlating.</p>
+<p><b>CONTINUE ham GOTO kabi yomonmi?</b> Muallif avval shunday deb o'ylagan, lekin PL/SQL jamoasidan Charles Wetherell uni boshqa fikrga ko'ndirgan. <code>EXIT</code> va <code>CONTINUE</code> tartibli (strukturali) o'tishlar hisoblanadi. <code>CONTINUE</code>siz yozilgan kodda ko'pincha ichma-ich <code>IF</code>lar, ortiqcha mantiqiy o'zgaruvchilar va nusxalangan bo'laklar ko'payadi. Eng qulay qolip — tananing boshida "bu elementni ishlamaymiz" degan filtrlar:</p>
+<pre><code><span class="kw">LOOP</span>
+   <span class="kw">EXIT</span> <span class="kw">WHEN</span> hammasi_tugadi;
+   <span class="kw">CONTINUE</span> <span class="kw">WHEN</span> element_bosh;
+   <span class="kw">CONTINUE</span> <span class="kw">WHEN</span> element_bekor_qilingan;
+   elementni_ishla;
+<span class="kw">END</span> <span class="kw">LOOP</span>;</code></pre>
 
-<h3>Takroriy ishlov berish bo'yicha maslahatlar</h3>
+<h3 id="takroriy-ishlov-berish-boyicha-maslahatlar">Takroriy ishlov berish bo'yicha maslahatlar</h3>
 
-<h4>Sikl indekslariga tushunarli nom bering</h4>
+<h4 id="sikl-indekslariga-tushunarli-nom-bering">Sikl indekslariga tushunarli nom bering</h4>
 <p>Matematikadan meros <code>i</code>, <code>j</code>, <code>k</code> nomlari qisqa siklda yaxshi, lekin murakkab yoki ichma-ich sikllarda nima ekanini tushunish qiyin bo'ladi:</p>
 <pre><code><span class="com">-- Tushunarsiz:</span>
 <span class="kw">FOR</span> i <span class="kw">IN</span> l_bosh .. l_oxir <span class="kw">LOOP</span>
@@ -362,7 +391,7 @@
       jadval_toldir(hafta_raqami, hafta_kuni);</code></pre>
 <p>Ikkinchi variant qo'shimcha izohsiz ham o'zini tushuntiradi.</p>
 
-<h4>Sikldan to'g'ri chiqish</h4>
+<h4 id="sikldan-togri-chiqish">Sikldan to'g'ri chiqish</h4>
 <p>Strukturaviy dasturlashning asosiy qoidasi: <b>bitta kirish, bitta chiqish</b>. Sikl faqat bitta joydan va tabiiy yo'l bilan tugashi kerak. Shundan kelib chiqadi:</p>
 <ul>
 <li><b><code>FOR</code> va <code>WHILE</code> sikllarida <code>EXIT</code> yoki <code>EXIT WHEN</code> ishlatmang.</b> <code>FOR</code> "diapazon bo'yicha N marta", <code>WHILE</code> "shart bajarilguncha" degan va'da beradi. Tana ichidagi qo'shimcha chiqish bu va'dani buzadi va o'quvchini chalg'itadi. Erta chiqish kerak bo'lsa, sikl turini o'zgartiring.</li>
@@ -387,7 +416,7 @@
 <p>Endi sikl qachon tugashi uning chegarasidan ko'rinib turibdi.</p>
 <p><b>Kursorli <code>FOR</code> sikli haqida alohida gap:</b> agar sikl faqat <b>bitta qator</b> uchun ishlatilsa yoki birinchi qatordan keyin <code>EXIT</code> bilan to'xtatilsa, bu noto'g'ri tanlov. Bitta qator uchun <code>SELECT ... INTO</code> yoki aniq <code>OPEN/FETCH/CLOSE</code> ishlating — bu niyatni aniq ifodalaydi.</p>
 
-<h4>FOR sikli bajarilishi haqida ma'lumot olish</h4>
+<h4 id="for-sikli-bajarilishi-haqida-malumot-olish">FOR sikli bajarilishi haqida ma'lumot olish</h4>
 <p>Kursorli <code>FOR</code> siklida kursor sikl tugashi bilan avtomatik yopiladi. Demak, sikldan keyin <code>c_kitob%ROWCOUNT</code> kabi atributlarga murojaat qilib bo'lmaydi — <code>INVALID_CURSOR</code> xatosi chiqadi. Agar sikldan keyin nechta qator ishlanganini bilish kerak bo'lsa, qiymatni sikl ichida o'zgaruvchiga saqlang:</p>
 <pre><code><span class="kw">DECLARE</span>
    <span class="kw">CURSOR</span> c_kitob <span class="kw">IS</span> <span class="kw">SELECT</span> * <span class="kw">FROM</span> kitoblar;
@@ -401,7 +430,7 @@
 <span class="kw">END</span>;</code></pre>
 <p>Sonli <code>FOR</code> siklida ham indeks sikldan keyin mavjud emas. Agar sikl qayerda to'xtaganini bilish kerak bo'lsa (masalan, xato yuz bergan aylanish), indeks qiymatini ham sikl ichida alohida o'zgaruvchiga yozing.</p>
 
-<h4>SQL buyrug'i — sikl o'rnida</h4>
+<h4 id="sql-buyrugi-sikl-ornida">SQL buyrug'i — sikl o'rnida</h4>
 <p>PL/SQL dasturchilari ko'pincha protsedurali fikrlaydi: "har bir qatorni o'qiy, tekshiray, yangilay". Ammo SQL o'zi to'plamlar bilan ishlaydigan til va ko'p hollarda butun siklni <b>bitta SQL buyrug'i</b> bilan almashtirish mumkin — bu deyarli har doim ancha tezroq.</p>
 <p>Masalan, eski uslub:</p>
 <pre><code><span class="kw">FOR</span> r <span class="kw">IN</span> (<span class="kw">SELECT</span> id, balans <span class="kw">FROM</span> hisoblar) <span class="kw">LOOP</span>
@@ -414,9 +443,10 @@
    <span class="kw">SET</span> holat = <span class="str">'QARZDOR'</span>
  <span class="kw">WHERE</span> balans &lt; 0;</code></pre>
 <p>Birinchi variant har bir qator uchun PL/SQL va SQL dvigatellari o'rtasida "kontekst almashinuvi" qiladi; ikkinchisi butun ishni SQL dvigatelining o'zida bir marta bajaradi. Bir jadvaldan boshqasiga ko'chirish ham xuddi shunday: sikl o'rniga <code>INSERT INTO ... SELECT ...</code> yoki <code>MERGE</code>.</p>
+<p>Sof SQL'ning kamchiliklari ham bor. Buyruq "yo hammasi, yo hech narsa" tamoyilida ishlaydi: bitta qator xato bersa, butun buyruq bekor bo'ladi. <code>INSERT ... SELECT</code> va undan keyingi <code>DELETE</code>da bir xil <code>WHERE</code> shartini ikki marta yozishga to'g'ri keladi. Xato bergan qatorlarni jurnalga yozib davom etish uchun sikl ichida <code>EXCEPTION</code>li blok, SQL'dagi <code>LOG ERRORS</code> yoki <code>FORALL ... SAVE EXCEPTIONS</code> (21-bob) ishlatiladi.</p>
 <p>Albatta, bu har doim ham mumkin emas: har bir qator uchun murakkab protsedurali mantiq, alohida xatolarni ushlash yoki boshqa tizimlarga murojaat kerak bo'lsa, sikl qoladi. Bunday holatlarda <code>BULK COLLECT</code> va <code>FORALL</code> (21-bob) eng yaxshi kelishuv. Lekin qoida oddiy: <b>avval masalani bitta SQL bilan hal qilishga urinib ko'ring</b>.</p>
 
-<div class="summary"><h4>Bob xulosasi</h4>
+<div class="summary"><h4 id="bob-xulosasi">Bob xulosasi</h4>
 <ul>
 <li>Oddiy <code>LOOP</code> — kamida bir marta bajariladi, <code>EXIT WHEN</code> bilan tugaydi; <code>REPEAT UNTIL</code> va ataylab cheksiz sikllar uchun.</li>
 <li><code>WHILE</code> — shart boshida tekshiriladi, tana umuman bajarilmasligi mumkin.</li>
@@ -430,6 +460,7 @@
 </main>
 </div>
 <button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/sections.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

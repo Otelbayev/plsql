@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>4-bob. Shartli va ketma-ket boshqaruv</title>
+<meta name="color-scheme" content="light dark">
+<script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ch04">
 <div class="layout">
 <nav class="toc" id="toc"></nav>
-<main>
-<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<main id="main">
 <section class="chapter">
 <div class="chapter-label">II qism · 4-bob</div>
 <h2>Shartli va ketma-ket boshqaruv</h2>
@@ -21,7 +22,7 @@
 </ul>
 <p>Dasturdagi mantiqning katta qismi aynan shartlarga tayanadi, shuning uchun bu operatorlarni puxta bilish kerak.</p>
 
-<h3>IF operatorlari</h3>
+<h3 id="if-operatorlari">IF operatorlari</h3>
 <p><code>IF</code> operatori dasturda shartli mantiqni amalga oshiradi: "agar shart bajarilsa, mana bu kodni bajar". U uch xil ko'rinishda bo'ladi:</p>
 <table>
 <tr><th>Shakl</th><th>Ta'rif</th></tr>
@@ -30,7 +31,7 @@
 <tr><td><code>IF THEN ELSIF ELSE END IF;</code></td><td>Ko'p tarmoqli shart: shartlar navbat bilan tekshiriladi, birinchi TRUE bo'lgani bajariladi.</td></tr>
 </table>
 
-<h4>IF-THEN kombinatsiyasi</h4>
+<h4 id="if-then-kombinatsiyasi">IF-THEN kombinatsiyasi</h4>
 <pre><code><span class="kw">IF</span> shart
 <span class="kw">THEN</span>
    ... operatorlar ...
@@ -52,9 +53,10 @@
 <tr><td>NULL</td><td>NULL</td><td>NULL</td><td>NULL</td><td>NULL</td></tr>
 </table>
 <p>Muhim xulosa: <code>NOT NULL</code> ham NULL. Shuning uchun <code>IF NOT (shart)</code> yozilsa ham, shart NULL bo'lganda hech bir tarmoq bajarilmaydi.</p>
+<p><b>NULL yoki UNKNOWN?</b> Relyatsion nazariyada <code>2 &lt; NULL</code> kabi solishtirishning natijasi <code>UNKNOWN</code> deb ataladi va u NULL bilan bir narsa emas. PL/SQL esa uni oddiygina NULL deb yuritadi. Amalda bu farq kodga ta'sir qilmaydi, lekin nazariya bo'yicha suhbatda atamani bilib qo'ygan yaxshi.</p>
 <div class="box tip"><b class="t">Maslahat</b><code>IF</code> ichidagi kodni chekinish bilan yozing va <code>THEN</code>ni alohida qatorga yoki shart oxiriga qo'ying — muhimi, butun jamoa bir xil uslubda yozsin.</div>
 
-<h4>IF-THEN-ELSE kombinatsiyasi</h4>
+<h4 id="if-then-else-kombinatsiyasi">IF-THEN-ELSE kombinatsiyasi</h4>
 <pre><code><span class="kw">IF</span> shart
 <span class="kw">THEN</span>
    ... TRUE bo'lganda ...
@@ -81,7 +83,7 @@
 l_balans_kam := l_yangi_balans &lt; l_minimal;</code></pre>
 <p>(Ikkinchi variantda, agar qiymatlardan biri NULL bo'lsa, natija ham NULL bo'ladi; birinchisida esa FALSE. Agar bu farq muhim bo'lsa, <code>NVL</code> qo'llang.)</p>
 
-<h4>IF-THEN-ELSIF kombinatsiyasi</h4>
+<h4 id="if-then-elsif-kombinatsiyasi">IF-THEN-ELSIF kombinatsiyasi</h4>
 <p>Bir nechta o'zaro istisno qiluvchi variantlardan birini tanlash uchun:</p>
 <pre><code><span class="kw">IF</span> shart1 <span class="kw">THEN</span>
    ...
@@ -107,7 +109,7 @@ l_balans_kam := l_yangi_balans &lt; l_minimal;</code></pre>
 <span class="kw">END IF</span>;</code></pre>
 <p>Bu ko'rinish ortiqchadek tuyulsa ham, har bir tarmoq qachon ishlashini darhol ko'rsatadi. Lekin unda <code>l_sotuv</code> NULL bo'lsa hech bir tarmoq ishlamaydi — kerak bo'lsa <code>ELSE</code> qo'shing.</p>
 
-<h4>IF sintaksisidagi tuzoqlardan qochish</h4>
+<h4 id="if-sintaksisidagi-tuzoqlardan-qochish">IF sintaksisidagi tuzoqlardan qochish</h4>
 <ul>
 <li><b>Har bir <code>IF</code> ga bitta <code>END IF</code> kerak.</b> Ichma-ich <code>IF</code>larda har birini yopishni unutmang.</li>
 <li><b><code>END IF</code> ikki so'zdan iborat</b> — <code>ENDIF</code> deb yozish xato.</li>
@@ -115,7 +117,7 @@ l_balans_kam := l_yangi_balans &lt; l_minimal;</code></pre>
 <li><b>Nuqtali vergul faqat <code>END IF</code> dan keyin.</b> <code>THEN</code>, <code>ELSE</code>, <code>ELSIF</code> kalit so'zlaridan keyin nuqtali vergul qo'yilmaydi (ular operator emas). <code>IF x THEN;</code> — xato.</li>
 </ul>
 
-<h4>Ichma-ich IF operatorlari</h4>
+<h4 id="ichma-ich-if-operatorlari">Ichma-ich IF operatorlari</h4>
 <p>Istalgan tarmoq ichiga yana <code>IF</code> joylashtirish mumkin:</p>
 <pre><code><span class="kw">IF</span> l_hisob_faol <span class="kw">THEN</span>
    <span class="kw">IF</span> l_balans &lt; 0 <span class="kw">THEN</span>
@@ -130,7 +132,7 @@ l_balans_kam := l_yangi_balans &lt; l_minimal;</code></pre>
    <span class="kw">IF</span> qarzi_bormi(l_hisob_id) <span class="kw">THEN</span>   <span class="com">-- faqat VIP hisoblar uchun chaqiriladi</span>
       ...</code></pre>
 
-<h4>Qisqa tutashuvli hisoblash (short-circuit evaluation)</h4>
+<h4 id="qisqa-tutashuvli-hisoblash-short-circuit-evaluation">Qisqa tutashuvli hisoblash (short-circuit evaluation)</h4>
 <p>PL/SQL mantiqiy ifodalarni <b>qisqa tutashuv</b> usulida hisoblaydi: natija aniq bo'lishi bilan qolgan qismini hisoblashni to'xtatadi.</p>
 <ul>
 <li><code>A AND B</code> da <code>A</code> FALSE bo'lsa, <code>B</code> hisoblanmaydi — natija baribir FALSE.</li>
@@ -143,10 +145,10 @@ l_balans_kam := l_yangi_balans &lt; l_minimal;</code></pre>
 <li><b>Unumdorlik:</b> arzon va ko'pincha FALSE bo'ladigan shartni <code>AND</code>ning chap tomoniga, qimmatini o'ng tomoniga qo'ying.</li>
 <li><b>Ehtiyot bo'ling:</b> agar o'ng tomondagi funksiya muhim "yon ta'sir" qilsa (masalan, jurnalga yozsa yoki global o'zgaruvchini o'zgartirsa), u har doim ham bajarilmasligi mumkin. Bunday funksiyalarni shart ichida chaqirmagan ma'qul.</li>
 </ul>
-<p>Agar chap qism NULL bo'lsa-chi? <code>NULL AND B</code> natijasi <code>B</code>ga bog'liq (B FALSE bo'lsa FALSE, aks holda NULL), shuning uchun bu holda <code>B</code> albatta hisoblanadi.</p>
-<div class="box note"><b class="t">Eslatma</b>Qisqa tutashuv <code>IF</code>, <code>ELSIF</code>, <code>CASE</code>, <code>WHILE</code> shartlarida va mantiqiy ifodalarda ishlaydi. Ammo hujjatlar uni rasman kafolatlamaydi; Oracle optimallashtiruvchisi ifoda qismlarining tartibini o'zgartirishi ham nazariy jihatdan mumkin. Yon ta'sirga tayanuvchi kod yozmang.</div>
+<p>Agar chap qism NULL bo'lsa-chi? Bu kontekstga bog'liq. <code>IF A AND B</code> shartida <code>A</code> NULL bo'lsa, <code>THEN</code> tarmog'i endi bajarilmasligi aniq, shuning uchun kitobga ko'ra PL/SQL <code>B</code>ni hisoblamaydi. <code>l_natija := A AND B</code> o'zlashtirishida esa natija NULL yoki FALSE bo'lishi mumkin, shu sababli <code>B</code> hisoblanadi.</p>
+<div class="box note"><b class="t">Eslatma</b>Qisqa tutashuv PL/SQL'ning <code>IF</code>, <code>CASE</code>, <code>WHILE</code> shartlarida va mantiqiy ifodalarida ishlaydi. SQL buyrug'ining <code>WHERE</code> qismida esa shartlar tartibini optimallashtiruvchi tanlaydi, u yerda chapdan o'ngga hisoblanishiga tayanib bo'lmaydi.</div>
 
-<h3>CASE operatorlari va ifodalari</h3>
+<h3 id="case-operatorlari-va-ifodalari">CASE operatorlari va ifodalari</h3>
 <p>Oracle9i'dan boshlab PL/SQL'da <code>CASE</code> bor. U bir nechta variantdan birini tanlashni <code>IF-ELSIF</code>ga qaraganda ixchamroq va tushunarliroq ifodalaydi. Ikki xil narsani farqlash kerak:</p>
 <ul>
 <li><b><code>CASE</code> operatori</b> — tanlangan tarmoqdagi <i>operatorlarni bajaradi</i>, <code>END CASE;</code> bilan tugaydi.</li>
@@ -154,7 +156,7 @@ l_balans_kam := l_yangi_balans &lt; l_minimal;</code></pre>
 </ul>
 <p>Har ikkisi ham ikki shaklda bo'ladi: <b>oddiy</b> (bitta ifodani qiymatlar bilan solishtiradi) va <b>qidiruvli</b> (har bir tarmoqda alohida mantiqiy shart).</p>
 
-<h4>Oddiy CASE operatori</h4>
+<h4 id="oddiy-case-operatori">Oddiy CASE operatori</h4>
 <pre><code><span class="kw">CASE</span> ifoda
    <span class="kw">WHEN</span> natija1 <span class="kw">THEN</span>
       operatorlar1
@@ -182,7 +184,7 @@ l_balans_kam := l_yangi_balans &lt; l_minimal;</code></pre>
 <p>Oddiy <code>CASE</code>da solishtirish <code>=</code> bilan amalga oshiriladi, shuning uchun <code>WHEN NULL</code> hech qachon mos kelmaydi (<code>NULL = NULL</code> — NULL). NULL'ni ushlash uchun qidiruvli <code>CASE</code> va <code>IS NULL</code> kerak.</p>
 <p>Ifoda istalgan turda bo'lishi mumkin — hatto <code>BOOLEAN</code>. Shu sababli <code>CASE TRUE WHEN shart1 THEN ... WHEN shart2 THEN ...</code> kabi hiyla ham ishlaydi, ammo buning uchun maxsus qidiruvli shakl bor.</p>
 
-<h4>Qidiruvli CASE operatori</h4>
+<h4 id="qidiruvli-case-operatori">Qidiruvli CASE operatori</h4>
 <pre><code><span class="kw">CASE</span>
    <span class="kw">WHEN</span> mantiqiy_ifoda1 <span class="kw">THEN</span>
       operatorlar1
@@ -213,9 +215,10 @@ l_balans_kam := l_yangi_balans &lt; l_minimal;</code></pre>
    <span class="kw">ELSE</span> bonus_ber(l_xodim_id, 0);
 <span class="kw">END CASE</span>;</code></pre>
 <p>Bu qisqaroq, lekin tarmoqlar tartibiga qattiq bog'liq. Qaysi uslubni tanlash — o'qishlilik va texnik xizmat ko'rsatish o'rtasidagi muvozanat masalasi.</p>
+<p>Kitob bu yerda alohida ogohlantiradi: shartlar ustma-ust tushsa (masalan, <code>BETWEEN 10000 AND 20000</code> va <code>BETWEEN 20000 AND 40000</code>), tarmoqlarni "chiroyliroq" tartibga solishning o'zi xato keltirib chiqaradi. 20000 maosh endi boshqa tarmoqqa tushadi. Shartlarni kesishmaydigan qilib yozing va ishlab turgan kod tartibini sababsiz o'zgartirmang.</p>
 <div class="box tip"><b class="t">Qachon IF, qachon CASE?</b>Bitta o'zgaruvchini bir nechta qiymat bilan solishtirsangiz — oddiy <code>CASE</code> eng tushunarli. Turli o'zgaruvchilarga bog'liq murakkab shartlar bo'lsa — qidiruvli <code>CASE</code> yoki <code>IF-ELSIF</code>. Faqat bitta shart bo'lsa — oddiy <code>IF</code>.</div>
 
-<h4>Ichma-ich CASE operatorlari</h4>
+<h4 id="ichma-ich-case-operatorlari">Ichma-ich CASE operatorlari</h4>
 <p><code>CASE</code> operatorlari ham bir-birining ichiga joylashtirilishi mumkin:</p>
 <pre><code><span class="kw">CASE</span>
    <span class="kw">WHEN</span> l_hisob_turi = <span class="str">'VIP'</span> <span class="kw">THEN</span>
@@ -228,7 +231,7 @@ l_balans_kam := l_yangi_balans &lt; l_minimal;</code></pre>
 <span class="kw">END CASE</span>;</code></pre>
 <p>Ichma-ich <code>IF</code> kabi, bu ham tezda tushunarsiz bo'lib qolishi mumkin — iloji bo'lsa mantiqni soddalashtiring yoki lokal dasturlarga ajrating.</p>
 
-<h4>CASE ifodalari</h4>
+<h4 id="case-ifodalari">CASE ifodalari</h4>
 <p><code>CASE</code> ifodasi qiymat qaytaradi va xuddi shu ikki shaklga ega:</p>
 <pre><code><span class="com">-- Oddiy CASE ifodasi</span>
 <span class="kw">CASE</span> ifoda
@@ -266,6 +269,17 @@ l_balans_kam := l_yangi_balans &lt; l_minimal;</code></pre>
    DBMS_OUTPUT.PUT_LINE(
       <span class="kw">CASE</span> <span class="kw">WHEN</span> l_baho &gt;= 3 <span class="kw">THEN</span> <span class="str">'O''tdi'</span> <span class="kw">ELSE</span> <span class="str">'Yiqildi'</span> <span class="kw">END</span>);
 <span class="kw">END</span>;</code></pre>
+<p>Foydali misol: <code>DBMS_OUTPUT.PUT_LINE</code> <code>BOOLEAN</code> qiymatni qabul qilmaydi, CASE ifodasi esa uni matnga aylantiradi. Ifoda hisob-kitob ichida ham kelishi mumkin:</p>
+<pre><code><span class="kw">FUNCTION</span> mantiq_matni (p_qiymat <span class="kw">IN</span> <span class="kw">BOOLEAN</span>) <span class="kw">RETURN</span> <span class="kw">VARCHAR2</span> <span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">RETURN</span> <span class="kw">CASE</span> p_qiymat
+             <span class="kw">WHEN</span> <span class="kw">TRUE</span>  <span class="kw">THEN</span> <span class="str">'Ha'</span>
+             <span class="kw">WHEN</span> <span class="kw">FALSE</span> <span class="kw">THEN</span> <span class="str">'Yo''q'</span>
+             <span class="kw">ELSE</span> <span class="str">'NULL'</span>
+          <span class="kw">END</span>;
+<span class="kw">END</span>;
+
+l_jami := <span class="kw">CASE</span> <span class="kw">WHEN</span> l_maosh &gt; 40000 <span class="kw">THEN</span> 500 <span class="kw">ELSE</span> 1000 <span class="kw">END</span> * 12;</code></pre>
 <p><code>CASE</code> ifodasini mantiqiy qiymat hosil qilishda ham ishlatsa bo'ladi va u SQL'da ham ishlaydi (PL/SQL ichidagi so'rovda ham, oddiy SQL'da ham):</p>
 <pre><code><span class="kw">SELECT</span> nomi,
        <span class="kw">CASE</span>
@@ -276,7 +290,7 @@ l_balans_kam := l_yangi_balans &lt; l_minimal;</code></pre>
   <span class="kw">FROM</span> kitoblar;</code></pre>
 <div class="box note"><b class="t">Bog'liq funksiyalar</b><code>CASE</code> ifodasining qisqartirilgan "qarindoshlari": <code>NVL(a, b)</code>, <code>NVL2(a, b, c)</code>, <code>COALESCE(a, b, ...)</code> (birinchi NULL bo'lmagan qiymat), <code>NULLIF(a, b)</code> (teng bo'lsa NULL) va faqat SQL'da ishlaydigan <code>DECODE</code>.</div>
 
-<h3>GOTO operatori</h3>
+<h3 id="goto-operatori">GOTO operatori</h3>
 <p><code>GOTO</code> boshqaruvni shartsiz ravishda belgi qo'yilgan operatorga o'tkazadi:</p>
 <pre><code><span class="kw">GOTO</span> belgi_nomi;
 ...
@@ -295,14 +309,14 @@ operator;</code></pre>
 <li><code>IF</code>ning bir tarmog'idan boshqasiga (masalan, <code>THEN</code>dan <code>ELSE</code>ga) sakrab bo'lmaydi.</li>
 <li>Istisnolar bo'limidan bajariluvchi bo'limga qaytib sakrab bo'lmaydi.</li>
 </ul>
-<p>Strukturaviy dasturlashda <code>GOTO</code> "spagetti kod" ramzi hisoblanadi: u dastur oqimini kuzatishni qiyinlashtiradi. PL/SQL'da sikllar, <code>EXIT</code>, <code>CONTINUE</code>, istisnolar va lokal dasturlar bo'lgani uchun <code>GOTO</code>ga deyarli hech qachon ehtiyoj tug'ilmaydi. Muallif xulosasi: undan foydalanmang, faqat juda kamdan-kam holatlarda (masalan, mashinada generatsiya qilingan kodda) oqlanishi mumkin.</p>
+<p>Strukturaviy dasturlashda <code>GOTO</code> "spagetti kod" ramzi hisoblanadi, chunki dastur oqimini kuzatishni qiyinlashtiradi. Muallif uni butunlay rad etmaydi: ba'zi hollarda <code>GOTO</code> mantiqni soddalashtirishi mumkin. Lekin PL/SQL'da sikllar, istisnolar va lokal dasturlar borligi uchun deyarli har doim yaxshiroq yo'l topiladi.</p>
 
-<h3>NULL operatori</h3>
+<h3 id="null-operatori">NULL operatori</h3>
 <p>Odatda har bir operator nimadir bajaradi. Ammo ba'zan PL/SQL'ga "hech narsa qilma" deb aytish kerak bo'ladi — buning uchun <code>NULL</code> operatori bor:</p>
 <pre><code><span class="kw">NULL</span>;</code></pre>
 <p>U hech narsa bajarmaydi, lekin sintaktik jihatdan to'laqonli operator. Nega kerak?</p>
 
-<h4>Dasturni o'qishni yaxshilash</h4>
+<h4 id="dasturni-oqishni-yaxshilash">Dasturni o'qishni yaxshilash</h4>
 <p>Ba'zan <code>IF</code> yoki <code>CASE</code>ning barcha holatlarini aniq yozib chiqish kodni tushunarliroq qiladi, hatto ba'zi holatlarda hech narsa qilinmasa ham. <code>NULL</code> bu niyatni ochiq ko'rsatadi:</p>
 <pre><code><span class="kw">IF</span> l_holat = <span class="str">'YANGI'</span> <span class="kw">THEN</span>
    yangi_buyurtmani_ishla(l_id);
@@ -322,7 +336,7 @@ operator;</code></pre>
 <li><code>CASE</code> operatorida <code>CASE_NOT_FOUND</code> chiqmasligi uchun <code>ELSE NULL;</code>.</li>
 </ul>
 
-<h4>Belgidan keyin NULL ishlatish</h4>
+<h4 id="belgidan-keyin-null-ishlatish">Belgidan keyin NULL ishlatish</h4>
 <p>Belgidan keyin albatta bajariladigan operator bo'lishi kerak. Agar <code>GOTO</code> bilan dastur oxiriga sakramoqchi bo'lsangiz, u yerda hech qanday ish qilish kerak bo'lmasa ham, <code>NULL</code> qo'yasiz:</p>
 <pre><code><span class="kw">PROCEDURE</span> qayta_ishla (p_id <span class="kw">IN NUMBER</span>)
 <span class="kw">IS</span>
@@ -336,7 +350,7 @@ operator;</code></pre>
 <span class="kw">END</span>;</code></pre>
 <p>(Albatta, bu misolni <code>RETURN</code> bilan <code>GOTO</code>siz yozish yaxshiroq: <code>IF p_id IS NULL THEN RETURN; END IF;</code>)</p>
 
-<div class="summary"><h4>Bob xulosasi</h4>
+<div class="summary"><h4 id="bob-xulosasi">Bob xulosasi</h4>
 <ul>
 <li><code>IF</code> uch shaklda: <code>IF-THEN</code>, <code>IF-THEN-ELSE</code>, <code>IF-THEN-ELSIF</code>. Shart faqat TRUE bo'lganda bajariladi; FALSE va NULL bir xil, <code>ELSE</code>ga tushadi.</li>
 <li><code>ELSIF</code> (E harfisiz), <code>END IF</code> (ikki so'z), nuqtali vergul faqat <code>END IF</code>dan keyin.</li>
@@ -349,6 +363,7 @@ operator;</code></pre>
 </main>
 </div>
 <button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/sections.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

@@ -4,19 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>11-bob. Yozuvlar (records)</title>
+<meta name="color-scheme" content="light dark">
+<script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ch11">
 <div class="layout">
 <nav class="toc" id="toc"></nav>
-<main>
-<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<main id="main">
 <section class="chapter">
 <div class="chapter-label">III qism · 11-bob</div>
 <h2>Yozuvlar (records)</h2>
 <p><b>Yozuv</b> (record) — bir nechta maydondan iborat murakkab ma'lumot tuzilmasi. U jadvalning bitta qatoriga juda o'xshaydi: har bir maydonning o'z nomi va turi bor, va ular birgalikda bitta mantiqiy birlikni — masalan, bitta kitob yoki bitta xodim haqidagi ma'lumotni — ifodalaydi. Bu bobda yozuvlarning foydasi, ularni e'lon qilish, dasturchi aniqlagan yozuvlar, ular bilan ishlash, taqqoslash va trigger psevdoyozuvlari ko'rib chiqiladi.</p>
 
-<h3>PL/SQL'dagi yozuvlar</h3>
+<h3 id="pl-sqldagi-yozuvlar">PL/SQL'dagi yozuvlar</h3>
 <p>Misol: <code>kitoblar</code> jadvalidagi bitta qatorni PL/SQL'ga o'qimoqchimiz. Yozuvlarsiz har bir ustun uchun alohida o'zgaruvchi kerak:</p>
 <pre><code><span class="kw">DECLARE</span>
    l_id        kitoblar.id%<span class="kw">TYPE</span>;
@@ -37,7 +38,7 @@
 <span class="kw">END</span>;</code></pre>
 <p>Maydonga <b>nuqta</b> orqali murojaat qilinadi: <code>yozuv.maydon</code>.</p>
 
-<h4>Yozuvlardan foydalanishning afzalliklari</h4>
+<h4 id="yozuvlardan-foydalanishning-afzalliklari">Yozuvlardan foydalanishning afzalliklari</h4>
 <p><b>Ma'lumotlarni abstraktlashtirish.</b> Yozuv bilan siz alohida ustunlar haqida emas, "kitob" haqida o'ylaysiz. Kod real dunyo obyektlarini aks ettiradi va tushunarliroq bo'ladi.</p>
 <p><b>Yaxlit amallar.</b> Yozuvni bitta birlik sifatida boshqarish mumkin:</p>
 <ul>
@@ -47,9 +48,15 @@
 <li>butun yozuvni NULL qilish yoki jadvalga yozish (9i R2'dan).</li>
 </ul>
 <p><b>Ixcham va soddaroq kod.</b> O'zgaruvchilar soni kamayadi, parametr ro'yxatlari qisqaradi, yangi ustun qo'shilsa ham kod ko'pincha o'zgarishsiz qoladi (ayniqsa <code>%ROWTYPE</code> bilan).</p>
-<p>Ammo muallif ogohlantiradi: yozuvlarni haddan tashqari ishlatmang. Agar dasturga faqat bitta-ikkita maydon kerak bo'lsa, butun yozuvni uzatish uning haqiqiy ehtiyojini yashiradi.</p>
+<p>Muallif o'zi uchun uchta qoida belgilagan:</p>
+<ul>
+<li>har bir kursor uchun mos yozuv e'lon qilish va <code>FETCH</code>ni alohida o'zgaruvchilarga emas, shu yozuvga qilish (kursorli <code>FOR</code> siklida yozuv o'zi yaraladi);</li>
+<li>jadval ma'lumoti uchun <code>%ROWTYPE</code> yozuvidan foydalanish, shunda tuzilma har kompilyatsiyada jadvalga moslashadi;</li>
+<li>o'rinli joyda alohida qiymatlar emas, yozuvni parametr qilib uzatish, shunda chaqiruvlar kamroq o'zgaradi.</li>
+</ul>
+<p>Bizdan qo'shimcha: dasturga bitta-ikkita maydon yetsa, butun yozuvni uzatmang, aks holda uning haqiqiy ehtiyoji ko'rinmay qoladi.</p>
 
-<h4>Yozuvlarni e'lon qilish</h4>
+<h4 id="yozuvlarni-elon-qilish">Yozuvlarni e'lon qilish</h4>
 <p>Yozuvni uch usulda e'lon qilish mumkin:</p>
 <p><b>1. Jadvalga asoslangan yozuv</b> — <code>%ROWTYPE</code> jadval yoki ko'rinish nomi bilan. Maydonlar jadval ustunlariga to'liq mos (nomi, tartibi, turi):</p>
 <pre><code>r_kitob kitoblar%<span class="kw">ROWTYPE</span>;</code></pre>
@@ -64,8 +71,9 @@ r_qisqa c_qisqa%<span class="kw">ROWTYPE</span>;           <span class="com">-- 
      <span class="kw">FROM</span> kitoblar <span class="kw">GROUP BY</span> muallif;
 r_stat c_stat%<span class="kw">ROWTYPE</span>;    <span class="com">-- r_stat.kitob_soni, r_stat.eng_qalin</span></code></pre>
 <div class="box note"><b class="t">12c: ko'rinmas ustunlar</b>Oracle 12c'da jadval ustuni <code>INVISIBLE</code> bo'lishi mumkin. Jadval nomiga <code>%ROWTYPE</code> ko'rinmas ustunlarni o'z ichiga olmaydi; ularni kiritish uchun ustunlarni aniq sanab o'tgan kursorga langarlang.</div>
+<p>Ko'rinmas ustun keyin <code>VISIBLE</code> qilinsa, yozuvda shu maydon paydo bo'ladi va jadvalga <code>%ROWTYPE</code> orqali bog'langan dasturlar <code>INVALID</code> holatga o'tadi.</p>
 
-<h4>Dasturchi aniqlagan yozuvlar</h4>
+<h4 id="dasturchi-aniqlagan-yozuvlar">Dasturchi aniqlagan yozuvlar</h4>
 <p>Jadval yoki kursorga mos kelmaydigan tuzilma kerak bo'lsa — masalan, bir nechta jadvaldan yig'ilgan ma'lumot yoki hisoblangan qiymatlar — o'z yozuv turingizni yarating:</p>
 <pre><code><span class="kw">TYPE</span> tur_nomi <span class="kw">IS RECORD</span> (
    maydon1  tur1 [[<span class="kw">NOT NULL</span>] := | <span class="kw">DEFAULT</span> qiymat],
@@ -106,14 +114,16 @@ r_stat c_stat%<span class="kw">ROWTYPE</span>;    <span class="com">-- r_stat.ki
 <li>Yozuv turi <b>faqat PL/SQL</b> tushunchasi: sxema darajasida <code>CREATE TYPE ... IS RECORD</code> yo'q (o'xshash maqsadlar uchun sxema darajasida obyekt turlari ishlatiladi, 26-bob).</li>
 </ul>
 
-<h4>Yozuvlar bilan ishlash</h4>
+<h4 id="yozuvlar-bilan-ishlash">Yozuvlar bilan ishlash</h4>
 <p><b>Yozuv darajasidagi amallar.</b> Butun yozuv bilan quyidagilarni qilish mumkin:</p>
 <ul>
 <li>bir yozuvni boshqasiga o'zlashtirish (<b>bir xil turdagi</b> bo'lsa, yoki <code>%ROWTYPE</code> yozuvlari maydonlari mos bo'lsa): <code>r_b := r_a;</code></li>
+<li>boshlang'ich qiymat berish: <code>r_joriy kitoblar%ROWTYPE := p_kitob;</code>. <code>IN</code> parametrni o'zgartirish kerak bo'lganda qulay;</li>
 <li><code>SELECT ... INTO</code> yoki <code>FETCH ... INTO</code> bilan to'ldirish;</li>
 <li>NULL qilish: <code>r_a := NULL;</code> (barcha maydonlar NULL bo'ladi; 9i'dan oldin bo'sh yozuvni o'zlashtirish kerak edi);</li>
 <li>parametr sifatida uzatish va funksiyadan qaytarish.</li>
 </ul>
+<p><b>Moslik.</b> <code>%ROWTYPE</code> yozuvini maydonlari soni va turi mos keladigan boshqa yozuvga, jumladan o'zingiz yaratgan <code>RECORD</code> turiga o'zlashtirish mumkin. Ammo alohida e'lon qilingan ikki <code>RECORD</code> turi maydonma-maydon bir xil bo'lsa ham, har xil tur hisoblanadi va bir-biriga o'zlashmaydi.</p>
 <p><b>Qila olmaydigan</b> narsalar:</p>
 <ul>
 <li><code>IS NULL</code> bilan butun yozuvni tekshirib bo'lmaydi: <code>IF r_a IS NULL</code> — xato.</li>
@@ -157,9 +167,10 @@ kitobni_yoz(r_kitob.nomi);</code></pre>
    <span class="kw">PROCEDURE</span> saqla (p_kitob <span class="kw">IN</span> kitoblar%<span class="kw">ROWTYPE</span>);
 <span class="kw">END</span>;</code></pre>
 <p><b>Funksiyadan yozuv qaytarish.</b> Yozuv qaytaradigan funksiyaning natijasidan to'g'ridan-to'g'ri maydon olish mumkin:</p>
+<p>Tanish misol: <code>UTL_FILE.FILE_TYPE</code> ham aslida paketda e'lon qilingan yozuv turi, ya'ni fayl dastagi ochganda siz yozuv e'lon qilasiz.</p>
 <pre><code>DBMS_OUTPUT.PUT_LINE(kitob_api.xulosa(10).nomi);</code></pre>
 
-<h4>Yozuvlarni taqqoslash</h4>
+<h4 id="yozuvlarni-taqqoslash">Yozuvlarni taqqoslash</h4>
 <p>PL/SQL ikki yozuvni <code>=</code> bilan taqqoslashni qo'llab-quvvatlamaydi. Har bir maydonni alohida solishtirish kerak — va NULL'larga e'tibor bering:</p>
 <pre><code><span class="kw">FUNCTION</span> kitoblar_teng (a <span class="kw">IN</span> kitoblar%<span class="kw">ROWTYPE</span>, b <span class="kw">IN</span> kitoblar%<span class="kw">ROWTYPE</span>)
    <span class="kw">RETURN BOOLEAN</span>
@@ -170,10 +181,11 @@ kitobni_yoz(r_kitob.nomi);</code></pre>
       <span class="kw">AND</span> ( a.muallif = b.muallif <span class="kw">OR</span> (a.muallif <span class="kw">IS NULL</span> <span class="kw">AND</span> b.muallif <span class="kw">IS NULL</span>) )
       <span class="kw">AND</span> ( a.sahifalar = b.sahifalar <span class="kw">OR</span> (a.sahifalar <span class="kw">IS NULL</span> <span class="kw">AND</span> b.sahifalar <span class="kw">IS NULL</span>) );
 <span class="kw">END</span>;</code></pre>
-<p>Agar NULL tekshiruvi bo'lmasa, ikkala yozuvda ham bir maydon NULL bo'lganda funksiya NULL (yolg'on) qaytaradi. Jadvallar ko'p bo'lsa, bunday funksiyalarni qo'lda yozish zerikarli va xatoga moyil — kitob ma'lumotlar lug'atidan (<code>USER_TAB_COLUMNS</code>) foydalanib, ularni avtomatik generatsiya qiladigan dastur misolini keltiradi. Generatsiya qilingan kod jadval o'zgarganda qayta yaratiladi.</p>
+<p>Agar NULL tekshiruvi bo'lmasa, ikkala yozuvda ham bir maydon NULL bo'lganda funksiya NULL (yolg'on) qaytaradi. Jadvallar ko'p bo'lsa, bunday funksiyalarni qo'lda yozish zerikarli va xatoga moyil — kitob buni lug'atdan (<code>ALL_TAB_COLUMNS</code>) ustun nomlarini olib, avtomatik yaratishni maslahat beradi va sayt fayllaridagi tayyor generatorga (<code>gen_record_comparison.pkg</code>) ishora qiladi. Jadval o'zgarsa, kod qayta yaratiladi.</p>
+<p>E'tibor bering: yuqoridagi funksiya bir tomonda <code>NULL</code>, ikkinchisida qiymat bo'lsa <code>FALSE</code> emas, <code>NULL</code> qaytaradi. <code>IF</code> uchun farqi yo'q, lekin <code>NOT kitoblar_teng(a, b)</code> yozilsa xato natija beradi. Natijani <code>NVL(..., FALSE)</code> bilan o'rang.</p>
 <div class="box tip"><b class="t">Maslahat</b><code>DECODE(a, b, 1, 0) = 1</code> SQL'da NULL'larni teng deb hisoblaydi — buni maydonlarni solishtirishda hiyla sifatida ishlatish mumkin, lekin faqat SQL kontekstida.</div>
 
-<h4>Trigger psevdoyozuvlari</h4>
+<h4 id="trigger-psevdoyozuvlari">Trigger psevdoyozuvlari</h4>
 <p>Qator darajasidagi DML triggeri ichida (19-bob) Oracle ikkita maxsus "yozuv" beradi:</p>
 <ul>
 <li><b><code>:OLD</code></b> — o'zgarishdan <b>oldingi</b> qator qiymatlari (<code>INSERT</code>da barcha maydonlar NULL);</li>
@@ -193,7 +205,7 @@ kitobni_yoz(r_kitob.nomi);</code></pre>
 saqla(:<span class="kw">NEW</span>);              <span class="com">-- XATO: parametr sifatida uzatib bo'lmaydi</span></code></pre>
 <p>Agar butun qatorni uzatish kerak bo'lsa, yozuvni maydonma-maydon to'ldirasiz (yoki generatsiya qilingan yordamchi kod bilan). Trigger ichida <code>:OLD</code> va <code>:NEW</code> ikki nuqta bilan yoziladi, <code>WHEN</code> bandida esa ikki nuqtasiz (<code>WHEN (NEW.sahifalar &gt; 1000)</code>). <code>REFERENCING</code> bandi ularga boshqa nom berishga imkon beradi.</p>
 
-<div class="summary"><h4>Bob xulosasi</h4>
+<div class="summary"><h4 id="bob-xulosasi">Bob xulosasi</h4>
 <ul>
 <li>Yozuv — nomli maydonlardan iborat tuzilma; maydonga <code>yozuv.maydon</code> bilan murojaat qilinadi.</li>
 <li>Uch xil e'lon: <code>jadval%ROWTYPE</code>, <code>kursor%ROWTYPE</code>, <code>TYPE ... IS RECORD</code> (dasturchi aniqlagan, ichma-ich bo'lishi mumkin).</li>
@@ -207,6 +219,7 @@ saqla(:<span class="kw">NEW</span>);              <span class="com">-- XATO: par
 </main>
 </div>
 <button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/sections.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

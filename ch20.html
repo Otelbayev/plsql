@@ -4,22 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>20-bob. PL/SQL kodini boshqarish</title>
+<meta name="color-scheme" content="light dark">
+<script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ch20">
 <div class="layout">
 <nav class="toc" id="toc"></nav>
-<main>
-<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<main id="main">
 <section class="chapter">
 <div class="chapter-label">V qism · 20-bob</div>
 <h2>PL/SQL kodini boshqarish</h2>
 <p>Kod yozish — ishning faqat bir qismi. Uni bazada saqlash, bog'liqliklarni kuzatish, qayta kompilyatsiya qilish, kompilyator ogohlantirishlaridan foydalanish, sinash, kuzatish (tracing), xatolarini topish (debugging), himoyalash va yangilash ham kerak. Bu bob shu "infratuzilma" vazifalarini qamrab oladi.</p>
 
-<h3>Bazadagi kodni boshqarish</h3>
+<h3 id="bazadagi-kodni-boshqarish">Bazadagi kodni boshqarish</h3>
 <p>Saqlangan PL/SQL kodi (protseduralar, funksiyalar, paketlar, triggerlar, turlar) bazada saqlanadi va u haqidagi barcha ma'lumot <b>ma'lumotlar lug'ati</b> (data dictionary) orqali ochiq. Bu juda kuchli imkoniyat: o'z kodingizni SQL bilan tahlil qila olasiz.</p>
 
-<h4>Ma'lumotlar lug'ati ko'rinishlariga umumiy sharh</h4>
+<h4 id="malumotlar-lugati-korinishlariga-umumiy-sharh">Ma'lumotlar lug'ati ko'rinishlariga umumiy sharh</h4>
 <p>Lug'at ko'rinishlari uch prefiks bilan keladi:</p>
 <ul>
 <li><code>USER_</code> — joriy foydalanuvchiga tegishli obyektlar;</li>
@@ -41,9 +42,9 @@
 <tr><td><code>USER_OBJECT_SIZE</code></td><td>kod hajmi (manba, tahlil qilingan, kompilyatsiya qilingan)</td></tr>
 <tr><td><code>USER_STORED_SETTINGS</code></td><td>eski: kompilyatsiya bayroqlari</td></tr>
 </table>
-<p>Kitob tavsiyasi: lug'at ko'rinishlarini SQL Developer va boshqa vositalarga qo'shimcha sifatida o'rganing — ular kod sifatini avtomatik tekshirish uchun beqiyos.</p>
+<p>Umumiy tavsiya: lug'at ko'rinishlarini SQL Developer va boshqa vositalarga qo'shimcha sifatida o'rganing — ular kod sifatini avtomatik tekshirish uchun beqiyos.</p>
 
-<h4>Saqlangan obyektlar haqida ma'lumot</h4>
+<h4 id="saqlangan-obyektlar-haqida-malumot">Saqlangan obyektlar haqida ma'lumot</h4>
 <pre><code><span class="com">-- Sxemadagi barcha PL/SQL obyektlari va holati</span>
 <span class="kw">SELECT</span> object_type, object_name, status, last_ddl_time
   <span class="kw">FROM</span> user_objects
@@ -58,7 +59,7 @@
 <span class="kw">SELECT</span> object_name, object_type <span class="kw">FROM</span> user_objects
  <span class="kw">WHERE</span> last_ddl_time &gt;= <span class="kw">TRUNC</span>(<span class="kw">SYSDATE</span>);</code></pre>
 
-<h4>Manba kodini ko'rsatish va qidirish</h4>
+<h4 id="manba-kodini-korsatish-va-qidirish">Manba kodini ko'rsatish va qidirish</h4>
 <p><code>USER_SOURCE</code>da har bir qator alohida yozuv: <code>NAME</code>, <code>TYPE</code>, <code>LINE</code>, <code>TEXT</code>. Bu kod bo'ylab qidirishning eng tez usuli:</p>
 <pre><code><span class="com">-- Qaysi dasturlar KITOBLAR jadvaliga murojaat qiladi (matn bo'yicha)?</span>
 <span class="kw">SELECT</span> name, type, line, text
@@ -70,8 +71,9 @@
 <span class="kw">SELECT</span> name, line, text <span class="kw">FROM</span> user_source
  <span class="kw">WHERE</span> <span class="kw">REGEXP_LIKE</span>(text, <span class="str">'WHEN\s+OTHERS\s+THEN\s+NULL'</span>, <span class="str">'i'</span>);</code></pre>
 <p>Diqqat: matnli qidiruv ko'p qatorga bo'lingan operatorlarni, sharhlarni va katta-kichik harflarni farqlay olmaydi. Aniqroq tahlil uchun PL/Scope (pastda) yaxshiroq. Shifrlangan (wrapped) kodning matni o'qib bo'lmaydi.</p>
+<p>Kitobda shu g'oyaga qurilgan <code>valstd</code> paketi bor: u masalan <code>-20</code> bilan boshlanadigan qattiq kodlangan xato raqamlarini qidiradi. Keraksiz natijalar ham chiqadi (sanalar, boshqa xato kodlari), lekin bunday tekshiruvni har kecha avtomatik ishga tushirib, hisobotini jamoaga ko'rsatish mumkin.</p>
 
-<h4>Pinlash talablarini aniqlash uchun dastur hajmidan foydalanish</h4>
+<h4 id="pinlash-talablarini-aniqlash-uchun-dastur-hajmidan-foydalani">Pinlash talablarini aniqlash uchun dastur hajmidan foydalanish</h4>
 <p><code>USER_OBJECT_SIZE</code> har bir obyektning hajmini ko'rsatadi: <code>SOURCE_SIZE</code> (manba), <code>PARSED_SIZE</code> (tahlil qilingan shakl — boshqa obyektlarni kompilyatsiya qilishda kerak), <code>CODE_SIZE</code> (bajariladigan kod — xotiraga yuklanadi), <code>ERROR_SIZE</code>.</p>
 <pre><code><span class="kw">SELECT</span> name, type, code_size
   <span class="kw">FROM</span> user_object_size
@@ -79,7 +81,7 @@
  <span class="kw">FETCH FIRST</span> 10 <span class="kw">ROWS ONLY</span>;</code></pre>
 <p>Katta va tez-tez ishlatiladigan paketlarni <code>DBMS_SHARED_POOL.KEEP</code> bilan umumiy hovuzga "pinlash" (doimiy saqlash) mumkin — shunda ular xotiradan chiqarib tashlanmaydi va qayta yuklashga vaqt sarflanmaydi (21-bob).</p>
 
-<h4>Saqlangan kodning xususiyatlarini olish</h4>
+<h4 id="saqlangan-kodning-xususiyatlarini-olish">Saqlangan kodning xususiyatlarini olish</h4>
 <p><code>USER_PLSQL_OBJECT_SETTINGS</code> har bir obyekt qanday parametrlar bilan kompilyatsiya qilinganini ko'rsatadi:</p>
 <table>
 <tr><th>Ustun</th><th>Ma'nosi</th></tr>
@@ -96,12 +98,14 @@
   <span class="kw">FROM</span> user_plsql_object_settings
  <span class="kw">WHERE</span> plsql_optimize_level &lt; 2;</code></pre>
 <p><code>USER_PROCEDURES</code> esa dastur darajasidagi xususiyatlarni beradi — masalan, qaysi funksiyalar <code>DETERMINISTIC</code> yoki <code>PIPELINED</code>, qaysi dasturlar <code>AUTHID CURRENT_USER</code> bilan.</p>
+<p>Ogohlantirishlari o'chirib qo'yilgan dasturlarni topish ham foydali: <code>WHERE plsql_warnings LIKE '%DISABLE%'</code>.</p>
 
-<h4>Triggerlar holatini ko'rinishlar orqali tahlil qilish va o'zgartirish</h4>
+<h4 id="triggerlar-holatini-korinishlar-orqali-tahlil-qilish-va-ozga">Triggerlar holatini ko'rinishlar orqali tahlil qilish va o'zgartirish</h4>
 <p>19-bobda ko'rilgan <code>USER_TRIGGERS</code> yordamida triggerlarning holatini avtomatik boshqarish mumkin. Masalan, katta yuklashdan oldin jadvalning barcha triggerlarini o'chirib, keyin yoqadigan dastur — lug'atdan triggerlar ro'yxatini olib, dinamik SQL bilan <code>ALTER TRIGGER</code> bajaradi. Yoki o'chirilgan qolib ketgan triggerlarni topish:</p>
 <pre><code><span class="kw">SELECT</span> table_name, trigger_name <span class="kw">FROM</span> user_triggers <span class="kw">WHERE</span> status = <span class="str">'DISABLED'</span>;</code></pre>
+<p>Kitobdagi yana bir tekshiruv: <code>UPDATE OF ustun</code> bilan yozilgan, lekin <code>WHEN</code> sharti yo'q triggerlarni topish (<code>USER_TRIGGERS.WHEN_CLAUSE IS NULL</code> va <code>USER_TRIGGER_COLS</code>da yozuvi bor). Ular qiymat aslida o'zgarmaganda ham ishlaydi.</p>
 
-<h4>Argumentlar haqidagi ma'lumotni tahlil qilish</h4>
+<h4 id="argumentlar-haqidagi-malumotni-tahlil-qilish">Argumentlar haqidagi ma'lumotni tahlil qilish</h4>
 <p><code>USER_ARGUMENTS</code> har bir dastur parametrini tavsiflaydi: <code>OBJECT_NAME</code>, <code>PACKAGE_NAME</code>, <code>OVERLOAD</code> (ortiqcha yuklangan versiya raqami), <code>ARGUMENT_NAME</code>, <code>POSITION</code> (0 — funksiya qaytaradigan qiymat), <code>DATA_TYPE</code>, <code>IN_OUT</code>, <code>DATA_LEVEL</code> (murakkab turlar uchun daraja).</p>
 <pre><code><span class="com">-- Paketning API'si</span>
 <span class="kw">SELECT</span> object_name, overload, position, argument_name, data_type, in_out
@@ -116,9 +120,9 @@
    <span class="kw">AND EXISTS</span> (<span class="kw">SELECT</span> 1 <span class="kw">FROM</span> user_arguments r
                 <span class="kw">WHERE</span> r.object_id = a.object_id <span class="kw">AND</span> r.subprogram_id = a.subprogram_id
                   <span class="kw">AND</span> r.position = 0);</code></pre>
-<p>Kitob <code>USER_ARGUMENTS</code> asosida dasturning sarlavhasini qayta tiklaydigan va ortiqcha yuklangan versiyalarni tahlil qiladigan vosita misolini ham keltiradi. Bu kod generatorlari va hujjat yaratish vositalari uchun asos.</p>
+<p><code>USER_PROCEDURES</code> dastur protsedura yoki funksiya ekanini aytmaydi. Kitobdagi <code>program_type</code> funksiyasi buni <code>USER_ARGUMENTS</code>dan aniqlaydi: <code>POSITION = 0</code> yozuvi bo'lsa, bu funksiya, bo'lmasa, protsedura. Shu ko'rinish orqali <code>LONG</code> yoki <code>CHAR</code> turidagi parametrlarni ham topish mumkin. O'xshash ma'lumotni <code>DBMS_DESCRIBE</code> paketi ham beradi.</p>
 
-<h4>Identifikatorlardan foydalanishni tahlil qilish (11g PL/Scope)</h4>
+<h4 id="identifikatorlardan-foydalanishni-tahlil-qilish-11g-pl-scope">Identifikatorlardan foydalanishni tahlil qilish (11g PL/Scope)</h4>
 <p><b>PL/Scope</b> — kompilyator tomonidan yig'iladigan, kodda ishlatilgan barcha identifikatorlar (o'zgaruvchilar, parametrlar, dasturlar, turlar, istisnolar...) haqidagi ma'lumot. Uni yoqish:</p>
 <pre><code><span class="kw">ALTER SESSION SET</span> plscope_settings = <span class="str">'IDENTIFIERS:ALL'</span>;
 <span class="kw">ALTER PACKAGE</span> kitob_api <span class="kw">COMPILE</span>;</code></pre>
@@ -139,10 +143,10 @@
 <p><code>SIGNATURE</code> ustuni identifikatorni noyob aniqlaydi — bir xil nomli turli o'zgaruvchilarni farqlash uchun. PL/Scope matnli qidiruvdan ancha aniq: u sharhlarni, satr literallarini va bir xil nomli turli elementlarni farqlaydi.</p>
 <div class="box note"><b class="t">Bugungi kun uchun</b>12.2'dan PL/Scope SQL operatorlarini ham yig'adi (<code>'STATEMENTS:ALL'</code>, ko'rinish <code>USER_STATEMENTS</code>) — kodda qaysi SQL qayerda ishlatilganini tahlil qilish mumkin.</div>
 
-<h3>Bog'liqliklarni boshqarish va kodni qayta kompilyatsiya qilish</h3>
+<h3 id="bogliqliklarni-boshqarish-va-kodni-qayta-kompilyatsiya-qilis">Bog'liqliklarni boshqarish va kodni qayta kompilyatsiya qilish</h3>
 <p>PL/SQL dasturlari boshqa obyektlarga bog'liq: jadvallar, ko'rinishlar, boshqa dasturlar, turlar. Agar bog'liq obyekt o'zgarsa (masalan, jadvalga ustun qo'shilsa yoki paket spetsifikatsiyasi o'zgarsa), Oracle unga bog'liq dasturlarni <b>yaroqsiz</b> (<code>INVALID</code>) deb belgilaydi. Keyingi chaqiruvda Oracle ularni avtomatik qayta kompilyatsiya qilishga urinadi.</p>
 
-<h4>Ma'lumotlar lug'ati ko'rinishlari bilan bog'liqliklarni tahlil qilish</h4>
+<h4 id="malumotlar-lugati-korinishlari-bilan-bogliqliklarni-tahlil-q">Ma'lumotlar lug'ati ko'rinishlari bilan bog'liqliklarni tahlil qilish</h4>
 <p><code>USER_DEPENDENCIES</code> har bir bog'liqlikni ko'rsatadi: <code>NAME</code>/<code>TYPE</code> — bog'liq obyekt, <code>REFERENCED_OWNER</code>/<code>REFERENCED_NAME</code>/<code>REFERENCED_TYPE</code> — u nimaga bog'liq.</p>
 <pre><code><span class="com">-- KITOB_API nimaga bog'liq?</span>
 <span class="kw">SELECT</span> referenced_type, referenced_name
@@ -160,27 +164,36 @@
  <span class="kw">START WITH</span> referenced_name = <span class="str">'KITOBLAR'</span>
  <span class="kw">CONNECT BY NOCYCLE PRIOR</span> name = referenced_name <span class="kw">AND PRIOR</span> type = referenced_type;</code></pre>
 <p>Kitob <b>paketlarning bog'liqliklarni qanday kamaytirishi</b>ni ta'kidlaydi: boshqa dasturlar paketning <b>spetsifikatsiyasiga</b> bog'liq, tanasiga emas. Shuning uchun tanani o'zgartirish chaqiruvchilarni yaroqsiz qilmaydi — bu katta tizimlarda qayta kompilyatsiya "ko'chkisi"ning oldini oladi. Bu paketlardan foydalanishning yana bir kuchli sababi.</p>
+<p>Bu ko'rinishlar hammasini ham ko'rsatmaydi: dinamik SQL, boshqa bazadagi dasturlar va tashqi ilovalarning chaqiruvlari ularda yo'q. Boshqa sxemalardagi bog'liqliklar uchun <code>ALL_DEPENDENCIES</code>ni tekshiring. Tayyor daraxt kerak bo'lsa, <code>utldtree.sql</code> skripti <code>DEPTREE_FILL</code> protsedurasi va <code>IDEPTREE</code> ko'rinishini yaratadi.</p>
+<p>Deyarli har bir dastur <code>STANDARD</code> paketiga bog'liq: <code>INSTR</code>, <code>LOWER</code>, <code>DUP_VAL_ON_INDEX</code>, <code>INTEGER</code> kabi asosiy elementlar shu yerda aniqlangan.</p>
 
-<h4>Nozik donali bog'liqlik (Oracle Database 11g)</h4>
+<h4 id="nozik-donali-bogliqlik-oracle-database-11g">Nozik donali bog'liqlik (Oracle Database 11g)</h4>
 <p>11g'gacha bog'liqliklar obyekt darajasida edi: jadvalga istalgan o'zgarish (hatto hech kim ishlatmaydigan yangi ustun qo'shish) unga bog'liq barcha dasturlarni yaroqsiz qilardi. 11g'dan boshlab Oracle <b>elementlar darajasida</b> kuzatadi:</p>
 <ul>
 <li>jadvalga yangi ustun qo'shish faqat <code>SELECT *</code> yoki <code>%ROWTYPE</code> ishlatgan dasturlarni yaroqsiz qiladi; faqat aniq ustunlarga murojaat qilganlar yaroqli qoladi;</li>
 <li>paket spetsifikatsiyasiga yangi element <b>oxiriga</b> qo'shilsa, mavjud elementlardan foydalanuvchi dasturlar yaroqli qoladi;</li>
 <li>ko'rinish ta'rifi o'zgarganda ham shunday.</li>
 </ul>
-<p>Bu yaroqsizlanishlarni sezilarli kamaytiradi. Kitob tavsiyasi: paket spetsifikatsiyasiga yangi elementlarni oxiriga qo'shing.</p>
+<p>Bu yaroqsizlanishlarni sezilarli kamaytiradi. To'liq foyda olish uchun SQL ichidagi PL/SQL o'zgaruvchilarini doim dastur nomi bilan yozing: <code>hisobot.l_oylik</code>. Aks holda jadvalga qo'shilgan yangi ustun nomi o'zgaruvchi nomi bilan bir xil chiqishi mumkin, shuning uchun Oracle dasturni qayta tekshirishga majbur bo'ladi. Yangi dasturlarni paket spetsifikatsiyasining oxiriga qo'shish ham foydali.</p>
+<p>Element darajasidagi bu bog'liqliklar lug'at ko'rinishlarida ko'rsatilmaydi.</p>
 
-<h4>Masofaviy bog'liqliklar</h4>
-<p>Agar dastur boshqa bazadagi (database link orqali) dasturni chaqirsa, bog'liqlikni Oracle ikki usulda tekshiradi — <code>REMOTE_DEPENDENCIES_MODE</code> parametri:</p>
+<h4 id="masofaviy-bogliqliklar">Masofaviy bog'liqliklar</h4>
+<p>Dastur boshqa bazadagi dasturni ham chaqirishi mumkin (database link orqali). Bunday bog'liqlik <b>bajarilish vaqtida</b> tekshiriladi: masofaviy dastur o'zgarganda mahalliysi darhol yaroqsiz deb belgilanmaydi. Tekshirishning ikki usuli bor — <code>REMOTE_DEPENDENCIES_MODE</code> parametri:</p>
 <ul>
 <li><b><code>TIMESTAMP</code></b> (standart) — chaqirilayotgan masofaviy dasturning oxirgi kompilyatsiya vaqti mahalliy dastur kompilyatsiya qilingandagi vaqt bilan solishtiriladi. Agar masofaviy dastur keyinroq kompilyatsiya qilingan bo'lsa — mahalliy dastur yaroqsiz bo'ladi (<code>ORA-04062</code>), hatto hech narsa aslida o'zgarmagan bo'lsa ham. Turli vaqt mintaqalaridagi serverlar yoki tez-tez qayta kompilyatsiya muammo tug'diradi.</li>
-<li><b><code>SIGNATURE</code></b> — faqat dastur imzosi (nomi, parametrlar soni, turlari, rejimlari) solishtiriladi. Tana o'zgarsa ham imzo o'zgarmasa, xato bo'lmaydi. Ammo nozik holatlar bor: standart qiymatni o'zgartirish yoki ba'zi tur o'zgarishlari imzoni o'zgartirmaydi va sezilmay qolishi mumkin.</li>
+<li><b><code>SIGNATURE</code></b> — faqat dastur imzosi (nomi, parametrlar soni, turlari, rejimlari) solishtiriladi. Tana o'zgarsa ham imzo o'zgarmasa, xato bo'lmaydi. Ammo ba'zi o'zgarishlar sezilmay qoladi: parametrning standart qiymati (chaqiruvchi eskisini ishlatishda davom etadi), yangi ortiqcha yuklangan versiya va parametr nomi. Bunday holda chaqiruvchini o'zingiz qayta kompilyatsiya qiling.</li>
 </ul>
 
-<h4>Oracle masofaviy chaqiruv modelining cheklovlari</h4>
-<p>Masofaviy PL/SQL chaqiruvlarida bir qator cheklovlar bor: masofaviy paket o'zgaruvchilariga to'g'ridan-to'g'ri murojaat qilib bo'lmaydi; ba'zi turlarni (REF CURSOR'lar eski versiyalarda, <code>BOOLEAN</code> va boshqa PL/SQL turlari) uzatish cheklangan; masofaviy kursor o'zgaruvchilari, masofaviy tranzaksiyalar boshqaruvi (ikki fazali commit) murakkablashadi. Kitob tavsiyasi: masofaviy dasturlar bilan sodda interfeyslar orqali ishlang va bog'liqlik muammolarini oldindan sinab ko'ring.</p>
+<h4 id="oracle-masofaviy-chaqiruv-modelining-cheklovlari">Oracle masofaviy chaqiruv modelining cheklovlari</h4>
+<p>Oracle mijoz vositalari uchun <code>SIGNATURE</code>, serverlararo chaqiruvlar uchun <code>TIMESTAMP</code> rejimini tavsiya qiladi.</p>
+<p>Boshqa bazadagi paketning quyidagi elementlaridan to'g'ridan-to'g'ri foydalanib bo'lmaydi:</p>
+<ul>
+<li><b>O'zgaruvchi va konstantalar.</b> O'rniga qiymatni oladigan va o'rnatadigan dasturlar yozing. Kitobga ko'ra ochiq paket o'zgaruvchisiga murojaat qiladigan dasturni ham masofadan chaqirib bo'lmaydi.</li>
+<li><b>Kursorlar.</b> Ochish, o'qish va yopish uchun alohida dasturlar yozing.</li>
+<li><b>Istisnolar.</b> <code>RAISE_APPLICATION_ERROR</code> bilan <code>-20000 .. -20999</code> oralig'idagi raqamdan foydalaning.</li>
+</ul>
 
-<h4>Yaroqsiz dastur birliklarini qayta kompilyatsiya qilish</h4>
+<h4 id="yaroqsiz-dastur-birliklarini-qayta-kompilyatsiya-qilish">Yaroqsiz dastur birliklarini qayta kompilyatsiya qilish</h4>
 <p>Oracle yaroqsiz dasturni birinchi chaqiruvda avtomatik qayta kompilyatsiya qiladi. Lekin buni oldindan qilish yaxshi: birinchi foydalanuvchi kutmaydi, xatolar oldindan aniqlanadi, va bog'liq obyektlar "zanjir" tarzida qayta kompilyatsiya bo'lganda kutilmagan qulflanishlar bo'lmaydi.</p>
 <p><b>Qo'lda qayta kompilyatsiya:</b></p>
 <pre><code><span class="kw">ALTER PACKAGE</span> kitob_api <span class="kw">COMPILE</span>;               <span class="com">-- spetsifikatsiya va tana</span>
@@ -194,13 +207,15 @@
    UTL_RECOMP.RECOMP_SERIAL(<span class="str">'KUTUBXONA'</span>);      <span class="com">-- sxemaning barcha yaroqsiz obyektlari</span>
    <span class="com">-- yoki UTL_RECOMP.RECOMP_PARALLEL(4, 'KUTUBXONA');</span>
 <span class="kw">END</span>;</code></pre>
+<p><code>RECOMP_PARALLEL</code>da avval oqimlar soni, keyin sxema yoziladi; kitobdagi misolda tartib teskari berilgan. Parallel usul doim ham ancha tez bo'lavermaydi, chunki asosiy yuk diskka va tizim jadvallariga tushadi.</p>
 <p><b><code>DBMS_UTILITY.COMPILE_SCHEMA</code></b> — sxemadagi barcha (yoki faqat yaroqsiz — <code>compile_all =&gt; FALSE</code>) obyektlarni qayta kompilyatsiya qiladi. Shuningdek <code>utlrp.sql</code> skripti DBA'lar uchun butun bazani qayta kompilyatsiya qiladi.</p>
 <p>Kitob ogohlantiradi: ishlab turgan tizimda ko'p ishlatiladigan paketni qayta kompilyatsiya qilish boshqa sessiyalar uni ishlatayotgan bo'lsa kutib qolishi (library cache lock) va holatga ega paketlarda <code>ORA-04068</code> xatosini keltirib chiqarishi mumkin. Buni kam yuklamali vaqtda qiling yoki Edition-Based Redefinition'dan foydalaning (bob oxirida).</p>
+<p><code>ORA-04068</code>dan keyin qayta chaqirish ishlab ketishi mumkin, lekin sessiyadagi <b>barcha</b> paketlarning holati yo'qoladi. 10g'dan dasturni hech narsasi o'zgarmagan o'sha skript bilan qayta yaratish bog'liq dasturlarni yaroqsiz qilmaydi; bitta harf o'zgarsa yoki <code>ALTER ... COMPILE</code> ishlatilsa, qiladi.</p>
 
-<h3>Kompilyatsiya vaqtidagi ogohlantirishlar</h3>
+<h3 id="kompilyatsiya-vaqtidagi-ogohlantirishlar">Kompilyatsiya vaqtidagi ogohlantirishlar</h3>
 <p>10g'dan boshlab PL/SQL kompilyatori xatolardan tashqari <b>ogohlantirishlar</b> ham beradi: kod to'g'ri kompilyatsiya bo'ladi, lekin unda potentsial muammo, samarasizlik yoki shubhali joy bor.</p>
 
-<h4>Tezkor misol</h4>
+<h4 id="tezkor-misol">Tezkor misol</h4>
 <pre><code><span class="kw">ALTER SESSION SET</span> plsql_warnings = <span class="str">'ENABLE:ALL'</span>;
 
 <span class="kw">CREATE OR REPLACE PROCEDURE</span> xato_misol
@@ -215,7 +230,7 @@
 <span class="kw">SHOW ERRORS</span>
 <span class="com">-- PLW-06002: Unreachable code</span></code></pre>
 
-<h4>Kompilyatsiya ogohlantirishlarini yoqish</h4>
+<h4 id="kompilyatsiya-ogohlantirishlarini-yoqish">Kompilyatsiya ogohlantirishlarini yoqish</h4>
 <p>Ogohlantirishlar uch toifaga bo'linadi:</p>
 <table>
 <tr><th>Toifa</th><th>Kodlar</th><th>Ma'nosi</th></tr>
@@ -237,13 +252,13 @@
 <span class="com">-- Dasturiy ravishda</span>
 DBMS_WARNING.SET_WARNING_SETTING_STRING(<span class="str">'ENABLE:ALL'</span>, <span class="str">'SESSION'</span>);</code></pre>
 <p>Ogohlantirishlar <code>USER_ERRORS</code>da (<code>ATTRIBUTE = 'WARNING'</code>) saqlanadi va <code>SHOW ERRORS</code> bilan ko'rinadi. <code>DBMS_WARNING</code> paketi sozlamalarni o'qish, saqlash va tiklash imkonini beradi — masalan, vaqtincha o'zgartirib, keyin avvalgi holatga qaytarish.</p>
-<p>Kitob tavsiyasi: ishlab chiqish muhitida barcha ogohlantirishlarni yoqing va muhim ogohlantirishlarni (masalan, <code>PLW-06009</code>) xatoga aylantiring — shunda ular e'tiborsiz qolmaydi.</p>
+<p>Kitob ishlab chiqish muhitida barcha ogohlantirishlarni yoqishni (<code>ALTER SYSTEM</code> bilan butun baza uchun ham mumkin) va <code>PLW-05005</code>ni xatoga aylantirishni tavsiya qiladi: qiymat qaytarmaydigan funksiya umuman kompilyatsiya bo'lmasin. <code>PLW-06009</code>ni ham shunday qilish foydali. <code>ALTER ... COMPILE</code>da <code>REUSE SETTINGS</code>ni qo'shing, aks holda boshqa sozlamalar ham o'zgarib ketadi.</p>
 
-<h4>Ba'zi foydali ogohlantirishlar</h4>
+<h4 id="bazi-foydali-ogohlantirishlar">Ba'zi foydali ogohlantirishlar</h4>
 <table>
 <tr><th>Kod</th><th>Ma'nosi</th></tr>
-<tr><td><b>PLW-05000</b></td><td><code>NOCOPY</code> va parametr turi mos kelmaydi — <code>NOCOPY</code> e'tiborsiz qoldiriladi</td></tr>
-<tr><td><b>PLW-05001</b></td><td>oldingi e'lonlar bir xil nomli identifikatorni bir necha marta e'lon qilgan</td></tr>
+<tr><td><code>PLW-05000</code></td><td><code>NOCOPY</code> paket spetsifikatsiyasi va tanasida bir xil yozilmagan; spetsifikatsiyadagisi amal qiladi</td></tr>
+<tr><td><code>PLW-05001</code></td><td>bir xil nom ikki marta e'lon qilingan. O'zgaruvchi ishlatilmagan bo'lsa, kod xatosiz kompilyatsiya bo'ladi va buni faqat shu ogohlantirish ko'rsatadi</td></tr>
 <tr><td><b>PLW-05003</b></td><td>bir xil haqiqiy parametr <code>IN</code> va <code>NOCOPY</code> sifatida — aliasing natijasi kutilmagan bo'lishi mumkin</td></tr>
 <tr><td><b>PLW-05004</b></td><td>identifikator <code>STANDARD</code> paketidagi nom bilan bir xil (masalan, o'z <code>TO_CHAR</code> funksiyangiz) — chalkashlik xavfi</td></tr>
 <tr><td><b>PLW-05005</b></td><td>funksiya ba'zi yo'llarda <code>RETURN</code>siz tugaydi (ORA-06503 xavfi)</td></tr>
@@ -253,14 +268,16 @@ DBMS_WARNING.SET_WARNING_SETTING_STRING(<span class="str">'ENABLE:ALL'</span>, <
 <tr><td><b>PLW-06010</b></td><td>(11g) identifikator nomi kalit so'z bilan bir xil</td></tr>
 <tr><td><b>PLW-07203</b></td><td>parametr <code>NOCOPY</code> bilan tezroq ishlashi mumkin</td></tr>
 <tr><td><b>PLW-07204</b></td><td>ustun turidan farqli turga aylantirish — so'rov rejasi yomonlashishi (indeks ishlatilmasligi) mumkin</td></tr>
+<tr><td><code>PLW-07202</code></td><td>bog'langan o'zgaruvchi turi ustun turini aylantirishga majbur qiladi</td></tr>
 </table>
-<p>Kitob har bir ogohlantirishga misol keltiradi. Masalan, <code>PLW-07204</code>: <code>WHERE varchar_ustun = l_son</code> — Oracle ustunni songa aylantiradi va ustundagi indeks ishlatilmaydi. Ogohlantirish bu xavfli yashirin aylantirishni oldindan ko'rsatadi.</p>
-<p>Shuningdek, 10g'dagi optimallashtiruvchi o'lik kodni olib tashlaganda <code>PLW-06002</code> ba'zan noaniq (masalan, shartli kompilyatsiya yoki doimiy shartlar bilan) bo'lishi mumkin — har bir ogohlantirishni tahlil qiling.</p>
+<p>Masalan, <code>WHERE varchar_ustun = l_son</code> yozilsa, Oracle ustunni songa aylantiradi va undagi oddiy indeks ishlatilmaydi: <code>PLW-07204</code> shuni oldindan ko'rsatadi.</p>
+<p><code>PLW-06002</code> 10g'da optimallashtirishdan <b>keyingi</b> kodga qarab berilardi, shuning uchun u bajariladigan qatorlarda ham chiqishi mumkin edi. 11g'da tahlil aniqroq bo'ldi. <code>RETURN</code>dan keyingi o'lik kodni esa kompilyator faqat 12.1'dan boshlab sezadi.</p>
+<p><code>PLW-05003</code>ga sabab bo'ladigan xavf: bitta o'zgaruvchi ham <code>IN</code>, ham <code>IN OUT NOCOPY</code> parametrga berilsa, dastur ichida ikkinchisiga qiymat yozilishi bilan <code>IN</code> parametrning qiymati ham o'zgarib qoladi.</p>
 
-<h3>PL/SQL dasturlarini sinash</h3>
+<h3 id="pl-sql-dasturlarini-sinash">PL/SQL dasturlarini sinash</h3>
 <p>Muallif sinovga katta ahamiyat beradi va hazil bilan "dasturchilar sinashni yomon ko'radi" deb tan oladi. Bu bo'lim keng tarqalgan yomon amaliyotlar, umumiy tavsiyalar va avtomatlashtirilgan vositalarni ko'rib chiqadi.</p>
 
-<h4>Odatiy, sifatsiz sinov usullari</h4>
+<h4 id="odatiy-sifatsiz-sinov-usullari">Odatiy, sifatsiz sinov usullari</h4>
 <p>Kitob ko'pchilik dasturchilar qanday sinashini tasvirlaydi: kodni yozib, bir-ikki qiymat bilan qo'lda chaqirib, <code>DBMS_OUTPUT</code> natijalariga ko'z yugurtiradi va "ishlayapti" deb xulosa qiladi. Muammolar:</p>
 <ul>
 <li>sinov holatlari tasodifiy va to'liq emas — chegaraviy qiymatlar, NULL'lar, xatolar, bo'sh to'plamlar tekshirilmaydi;</li>
@@ -269,8 +286,9 @@ DBMS_WARNING.SET_WARNING_SETTING_STRING(<span class="str">'ENABLE:ALL'</span>, <
 <li>sinov ma'lumotlari tayyorlanmaydi va tozalanmaydi.</li>
 </ul>
 <p>Kitob oddiy satr funksiyasi (<code>SUBSTR</code>ga o'xshash "boshlanish va tugash pozitsiyasi" bo'yicha qism oluvchi) misolida ko'rsatadi: qo'lda o'nlab chaqiruvlar yozish va natijalarni solishtirish qanchalik zerikarli va xatoga moyil ekanini.</p>
+<p>Buning sabablarini ham kitob ochiq aytadi: yomon natijani ko'rgimiz kelmaydi, muddat qistaydi, rahbariyat sinovga vaqt ajratmaydi, sinovni tayyorlashning o'zi ham og'ir. Yana bir xato — sinovni eng oxiriga qoldirish: unga vaqt qolmaydi va o'zimiz bilmagan holda faqat o'tishi aniq holatlarni tanlaymiz.</p>
 
-<h4>PL/SQL kodini sinash bo'yicha umumiy maslahatlar</h4>
+<h4 id="pl-sql-kodini-sinash-boyicha-umumiy-maslahatlar">PL/SQL kodini sinash bo'yicha umumiy maslahatlar</h4>
 <ul>
 <li><b>Sinovlarni koddan oldin yoki u bilan birga yozing</b> (sinov orqali ishlab chiqish — TDD). Avval nima kutilishini aniqlang.</li>
 <li><b>Sinov holatlari ro'yxatini tuzing</b>: oddiy holatlar, chegaraviy qiymatlar, NULL, noto'g'ri kirishlar, kutilgan istisnolar.</li>
@@ -279,8 +297,9 @@ DBMS_WARNING.SET_WARNING_SETTING_STRING(<span class="str">'ENABLE:ALL'</span>, <
 <li><b>Kodni sinashga qulay qilib yozing</b>: kichik modullar, aniq kirish/chiqish, global holatga kamroq bog'liqlik.</li>
 <li><b>Topilgan har bir xato uchun sinov qo'shing</b> — u qaytib kelmasligi uchun.</li>
 </ul>
+<p>Kitob yana bir narsani ta'kidlaydi: 100 foizlik qamrovni maqsad qilmang. Rejadagi sinovlarning 10 foizini yozish ham hech narsadan yaxshi, qolganini keyin qo'shish osonroq. Sinov holatlarini dasturni yozishdan <b>oldin</b> ro'yxat qiling, uch kundan keyin ularning yarmi esdan chiqadi.</p>
 
-<h4>PL/SQL uchun avtomatlashtirilgan sinov variantlari</h4>
+<h4 id="pl-sql-uchun-avtomatlashtirilgan-sinov-variantlari">PL/SQL uchun avtomatlashtirilgan sinov variantlari</h4>
 <p>Kitob yozilgan paytdagi variantlar:</p>
 <ul>
 <li><b>utPLSQL</b> — ochiq kodli, JUnit uslubidagi birlik sinovlari freymvorki (muallifning o'zi boshlagan loyiha);</li>
@@ -305,11 +324,12 @@ DBMS_WARNING.SET_WARNING_SETTING_STRING(<span class="str">'ENABLE:ALL'</span>, <
 /
 <span class="kw">EXEC</span> ut.run(<span class="str">'test_baho'</span>);</code></pre></div>
 
-<h3>PL/SQL bajarilishini kuzatish (tracing)</h3>
+<h3 id="pl-sql-bajarilishini-kuzatish-tracing">PL/SQL bajarilishini kuzatish (tracing)</h3>
 <p><b>Kuzatish</b> — dastur bajarilayotganda nima sodir bo'layotgani haqida ma'lumot yig'ish: qaysi dasturlar chaqirildi, qanday qiymatlar bilan, qancha vaqt ketdi. Bu ishlab chiqarishdagi muammolarni tahlil qilish uchun zarur — u yerda debugger ishlatib bo'lmaydi.</p>
 <p>Kitobning asosiy tavsiyasi: <b>kuzatish kodini ilovaga dastlabdan joylashtiring</b>, uni yoqib-o'chirish mumkin bo'lsin (masalan, sozlamalar jadvali yoki paket bayrog'i orqali). <code>DBMS_OUTPUT.PUT_LINE</code>ni kodga sochib yubormang — u chiqishni faqat blok tugagandan keyin ko'rsatadi, hajmi cheklangan va ishlab chiqarishda ko'rinmaydi.</p>
+<p>Kuzatish bilan debug qilish boshqa-boshqa ish: avval kuzatish yozuvlari muammoning joyini toraytiradi, keyin debugger aniq qatorni topadi. Yaxshi kuzatish kodi ishlab chiqarishda ham qoladi, o'chiq paytida deyarli vaqt olmaydi, chaqiruvlar stekini yozadi va uni foydalanuvchining o'zi yoqa oladi. Tayyor vosita talabga mos kelsa, o'zingiznikini yozmang; kitob shular qatorida <code>Log4PLSQL</code>ni ham sanaydi.</p>
 
-<h4>DBMS_UTILITY.FORMAT_CALL_STACK</h4>
+<h4 id="dbms-utility-format-call-stack">DBMS_UTILITY.FORMAT_CALL_STACK</h4>
 <p>Joriy <b>chaqiruvlar steki</b>ni satr sifatida qaytaradi: qaysi dastur qaysi dasturni qaysi qatorda chaqirgan. Kuzatish yozuvlariga "bu yerga qanday yetib keldik" ma'lumotini qo'shish uchun foydali:</p>
 <pre><code><span class="kw">PROCEDURE</span> c <span class="kw">IS BEGIN</span> DBMS_OUTPUT.PUT_LINE(DBMS_UTILITY.FORMAT_CALL_STACK); <span class="kw">END</span>;
 <span class="kw">PROCEDURE</span> b <span class="kw">IS BEGIN</span> c; <span class="kw">END</span>;
@@ -324,7 +344,7 @@ DBMS_WARNING.SET_WARNING_SETTING_STRING(<span class="str">'ENABLE:ALL'</span>, <
 <span class="com">-- 0x...            1  anonymous block</span></code></pre>
 <p>Kamchiligi: natija formatlangan matn — uni tahlil qilish (masalan, faqat chaqiruvchi dastur nomini olish) uchun satrni "parchalash" kerak. Va paket ichidagi alohida dastur nomi ko'rsatilmaydi — faqat paket nomi va qator raqami. Xatolar uchun esa <code>FORMAT_ERROR_STACK</code> va <code>FORMAT_ERROR_BACKTRACE</code> (6-bob).</p>
 
-<h4>UTL_CALL_STACK (Oracle Database 12c)</h4>
+<h4 id="utl-call-stack-oracle-database-12c">UTL_CALL_STACK (Oracle Database 12c)</h4>
 <p>12c'da qo'shilgan <code>UTL_CALL_STACK</code> paketi stek haqidagi ma'lumotni <b>tuzilmali</b> shaklda beradi — satrni parchalash kerak emas:</p>
 <table>
 <tr><th>Funksiya</th><th>Qaytaradi</th></tr>
@@ -346,8 +366,14 @@ DBMS_WARNING.SET_WARNING_SETTING_STRING(<span class="str">'ENABLE:ALL'</span>, <
    <span class="kw">END</span>;
 <span class="kw">END</span>;</code></pre>
 <p>Natijada <code>KITOB_API.QOSH.TEKSHIR</code> kabi to'liq nom — paket ichidagi lokal dasturgacha — olinadi. Bu kuzatish va jurnal tizimlari uchun juda katta yaxshilanish.</p>
+<ul>
+<li>Xato chiqqan joy backtrace'da 1-o'rinda emas, <code>UTL_CALL_STACK.ERROR_DEPTH</code> o'rnida turadi: <code>BACKTRACE_LINE(UTL_CALL_STACK.ERROR_DEPTH)</code>.</li>
+<li>Backtrace'da ichki dastur nomi bo'lmaydi, faqat dastur birligi va qator.</li>
+<li>Optimallashtirish ba'zi chaqiruvlarni yo'qotib, chuqurlik raqamlarini o'zgartirishi mumkin.</li>
+<li>Paket masofaviy chaqiruv chegarasidan nariga o'tmaydi.</li>
+</ul>
 
-<h4>DBMS_APPLICATION_INFO</h4>
+<h4 id="dbms-application-info">DBMS_APPLICATION_INFO</h4>
 <p>Bu paket joriy sessiya nima qilayotgani haqida ma'lumotni <b>tizim ko'rinishlariga</b> yozadi — DBA va monitoring vositalari uni real vaqtda ko'radi:</p>
 <table>
 <tr><th>Dastur</th><th>Qayerda ko'rinadi</th></tr>
@@ -365,21 +391,21 @@ DBMS_WARNING.SET_WARNING_SETTING_STRING(<span class="str">'ENABLE:ALL'</span>, <
    DBMS_APPLICATION_INFO.SET_MODULE(<span class="kw">NULL</span>, <span class="kw">NULL</span>);    <span class="com">-- tozalash</span>
 <span class="kw">END</span>;</code></pre>
 <p>Afzalliklari: juda arzon (unumdorlikka ta'sir deyarli yo'q), ishlab chiqarishda doim yoqilgan bo'lishi mumkin, va Oracle'ning AWR/ASH hisobotlari, SQL trace natijalari modul va amal bo'yicha guruhlanadi — sekin SQL qaysi biznes-jarayonga tegishli ekanini darhol ko'rasiz.</p>
+<p>Ish tugaganda ham, istisno ishlovchisida ham qiymatlarni <code>NULL</code>ga qaytaring. Aks holda keyingi ish oldingi amal nomi ostida hisoblanadi. Joriy qiymatlarni <code>READ_MODULE</code> va <code>READ_CLIENT_INFO</code> o'qiydi.</p>
 
-<h4>opp_trace bilan kuzatish</h4>
-<p>Kitob muallifning kichik ochiq kodli kuzatish paketi — <code>opp_trace</code>ni taqdim etadi. Uning g'oyalari:</p>
+<h4 id="opp-trace-bilan-kuzatish">opp_trace bilan kuzatish</h4>
+<p>Kitob bilan birga kichik kuzatish paketi — <code>opp_trace</code> tarqatiladi. Uning g'oyalari:</p>
 <ul>
-<li>kuzatish yoqilgan yoki yo'qligini tekshirish uchun arzon funksiya (<code>opp_trace.trace_enabled</code>) — kuzatish o'chiq bo'lsa, xabarni yig'ish xarajati ham bo'lmasin;</li>
-<li>kuzatish yozuvlari jadvalga avtonom tranzaksiyada yoziladi;</li>
-<li>har bir yozuvga avtomatik ravishda chaqiruvlar steki qo'shiladi;</li>
-<li>kuzatishni "kontekst" (masalan, modul nomi) bo'yicha filtrlab yoqish mumkin.</li>
+<li>natijani ekranga yoki jadvalga yozadi;</li>
+<li><code>opp_trace.turn_on_trace</code> hamma kuzatishni, <code>turn_on_trace('balans')</code> esa faqat kontekstida shu so'z bor yozuvlarni yoqadi;</li>
+<li>chaqiruv doim <code>IF opp_trace.trace_is_on</code> ichida turadi. Shunda kuzatish o'chiq bo'lsa, argumentlarni hisoblash va satrlarni birlashtirishga ham vaqt ketmaydi.</li>
 </ul>
-<pre><code><span class="kw">IF</span> opp_trace.trace_enabled <span class="kw">THEN</span>
+<pre><code><span class="kw">IF</span> opp_trace.trace_is_on <span class="kw">THEN</span>
    opp_trace.trace_activity(<span class="str">'kitob_qosh'</span>, <span class="str">'id='</span> || l_id || <span class="str">', nomi='</span> || p_nomi);
 <span class="kw">END IF</span>;</code></pre>
 <div class="box tip"><b class="t">Maslahat</b>Bugun bu vazifa uchun ko'pincha <b>Logger</b> (OraOpenSource) ishlatiladi — u xuddi shu tamoyillarga asoslangan va darajalar (debug, info, warning, error), parametrlarni yozish va boshqa imkoniyatlarni beradi.</div>
 
-<h4>DBMS_TRACE vositasi</h4>
+<h4 id="dbms-trace-vositasi">DBMS_TRACE vositasi</h4>
 <p><code>DBMS_TRACE</code> — Oracle'ning o'rnatilgan PL/SQL kuzatish vositasi. U kodni o'zgartirmasdan dastur chaqiruvlari, istisnolar, SQL operatorlari va hatto har bir qatorning bajarilishini <code>PLSQL_TRACE_EVENTS</code> jadvaliga yozadi.</p>
 <p><b>O'rnatish:</b> DBA <code>tracetab.sql</code> skripti bilan kuzatish jadvallarini yaratadi (<code>PLSQL_TRACE_RUNS</code>, <code>PLSQL_TRACE_EVENTS</code>).</p>
 <p><b>Ishlatish:</b></p>
@@ -397,31 +423,34 @@ DBMS_WARNING.SET_WARNING_SETTING_STRING(<span class="str">'ENABLE:ALL'</span>, <
  <span class="kw">WHERE</span> runid = (<span class="kw">SELECT MAX</span>(runid) <span class="kw">FROM</span> plsql_trace_runs)
  <span class="kw">ORDER BY</span> event_seq;</code></pre>
 <p>Asosiy konstantalar: <code>TRACE_ALL_CALLS</code> / <code>TRACE_ENABLED_CALLS</code>, <code>TRACE_ALL_EXCEPTIONS</code> / <code>TRACE_ENABLED_EXCEPTIONS</code>, <code>TRACE_ALL_SQL</code>, <code>TRACE_ALL_LINES</code> / <code>TRACE_ENABLED_LINES</code>. "ENABLED" variantlari faqat <code>DEBUG</code> bilan kompilyatsiya qilingan dasturlarni kuzatadi — bu natijaviy ma'lumot hajmini cheklashga yordam beradi. Shuningdek <code>PAUSE_PLSQL_TRACE</code> / <code>RESUME_PLSQL_TRACE</code> bilan kuzatishni vaqtincha to'xtatish va <code>COMMENT_PLSQL_TRACE</code> bilan izoh qo'shish mumkin.</p>
+<p>Kitob natija trace fayliga yozilishini aytadi. Hozirgi Oracle hujjatlarida esa u yuqoridagi jadvallarga yoziladi. Paket o'rnatilmagan bo'lsa, DBA uni <code>dbmspbt.sql</code> va <code>prvtpbt.plb</code> bilan o'rnatadi. <code>TRACE_LIMIT</code> faqat oxirgi 8 192 ga yaqin hodisani saqlaydi. Umumiy server (shared server) ulanishida bu vositani ishlatib bo'lmaydi.</p>
 <p>Ehtiyot bo'ling: barcha qatorlarni kuzatish juda katta hajmdagi ma'lumot yaratadi va dasturni ancha sekinlashtiradi.</p>
 
-<h3>PL/SQL dasturlarini disk raskadrovka qilish (debugging)</h3>
-<p><b>Disk raskadrovka</b> — xatoning sababini topish va tuzatish. Bu sinovdan farq qiladi: sinov xato <b>borligini</b> ko'rsatadi, debugging esa uning <b>qayerda va nima uchun</b> ekanini topadi.</p>
+<h3 id="pl-sql-dasturlarini-debug-qilish-debugging">PL/SQL dasturlarini debug qilish (debugging)</h3>
+<p><b>Debug</b> — xatoning sababini topish va tuzatish. Bu sinovdan farq qiladi: sinov xato <b>borligini</b> ko'rsatadi, debugging esa uning <b>qayerda va nima uchun</b> ekanini topadi.</p>
 
-<h4>Disk raskadrovkaning noto'g'ri usuli</h4>
-<p>Kitob ikki keng tarqalgan yomon usulni tasvirlaydi:</p>
+<h4 id="debug-qilishning-notogri-usuli">Debug qilishning noto'g'ri usuli</h4>
+<p>Kitob ikki keng tarqalgan yomon usulni hazil aralash tasvirlaydi:</p>
 <ul>
-<li><b>"Hamma narsani tekshirish" usuli</b> — kodning har bir joyiga <code>DBMS_OUTPUT.PUT_LINE</code> qo'shish va natijalar ummonida xatoni izlash. Natijada kod ifloslanadi, xato esa yo'qolib ketadi.</li>
-<li><b>"Taxmin qilib o'zgartirish" usuli</b> — muammoni tushunmasdan kodni tasodifiy o'zgartirib ko'rish ("balki shu yerda NVL kerakdir?"). Bu ko'pincha yangi xatolar keltirib chiqaradi va asl sabab tuzatilmaydi.</li>
+<li><b>Tartibsiz debug.</b> Muammoni tushunmasdan kodning hamma joyiga <code>DBMS_OUTPUT.PUT_LINE</code> qo'yiladi, dastlabki nusxa saqlanmaydi, "balki shu yordam berar" deb tasodifiy o'zgarishlar kiritiladi. Ular yangi xatolarni keltirib chiqaradi.</li>
+<li><b>Mantiqsiz debug.</b> Ayb tarmoqdan, bazadan, hamkasbning eski kodidan qidiriladi, yaxshi ishlab turgan buyruqlar ham almashtiriladi. Kitobdagi hikoyada hisobot bo'sh chiqishining sababi oddiy bo'lib chiqadi: dasturchi deyarli bo'sh ishlab chiqish bazasiga ulangan ekan.</li>
 </ul>
 
-<h4>Disk raskadrovka maslahatlari va strategiyalari</h4>
-<p>Kitob tavsiyalari:</p>
+<h4 id="debug-qilish-maslahatlari-va-strategiyalari">Debug qilish maslahatlari va strategiyalari</h4>
+<p>Asosiy tavsiyalar:</p>
 <ul>
 <li><b>Debuggerdan foydalaning.</b> SQL Developer, Toad, PL/SQL Developer kabi IDE'larda o'rnatilgan debugger bor: to'xtash nuqtalari (breakpoint), qadamma-qadam bajarish, o'zgaruvchilar qiymatlarini ko'rish va o'zgartirish. Buning uchun dastur <code>DEBUG</code> bilan kompilyatsiya qilinishi va foydalanuvchida <code>DEBUG CONNECT SESSION</code>, <code>DEBUG ANY PROCEDURE</code> imtiyozlari bo'lishi kerak (12c'dan tarmoq ACL ham).</li>
 <li><b>Barcha ma'lumotni yig'ing.</b> Xato xabari, xato steki va backtrace, kirish ma'lumotlari, muhit. Xatoni qayta takrorlay oladigan sinov holatini yarating.</li>
+<li><b>Xato qachon chiqmasligini ham o'rganing.</b> Bu tekshiriladigan kod va shartlar doirasini keskin toraytiradi.</li>
 <li><b>Hech narsani taxmin qilmang.</b> "Bu yer to'g'ri ishlaydi, chunki men uni yozganman" — yo'q. Har bir taxminni tekshiring.</li>
+<li><b>Sinab ko'rmang, tahlil qiling.</b> Xato sababini tushunmasdan kiritilgan o'zgarish uni yashirishi mumkin, lekin tuzatganini isbotlamaydi. Avval sababni toping, keyin yechimni tekshiring.</li>
 <li><b>Tanaffus qiling va yordam so'rang.</b> Muammoni boshqa kishiga tushuntirishning o'zi ko'pincha yechimga olib keladi ("rezina o'rdak" usuli).</li>
 <li><b>Muammoni toraytiring.</b> Kodni qismlarga bo'lib, xato qaysi qismda ekanini aniqlang (ikkiga bo'lib qidirish). Kerakmas kodni vaqtincha olib tashlang.</li>
 <li><b>Bir vaqtda faqat bitta narsani o'zgartiring</b> va har bir o'zgarishdan keyin sinab ko'ring. Nimani o'zgartirganingizni yozib boring.</li>
 <li><b>Xatoni tuzatgandan keyin</b> — uning uchun avtomatik sinov qo'shing va shunga o'xshash xatolar kodning boshqa joylarida bormi, tekshiring.</li>
 </ul>
 
-<h3>Dastur birliklariga kirishni nazorat qilish uchun oq ro'yxatdan foydalanish</h3>
+<h3 id="dastur-birliklariga-kirishni-nazorat-qilish-uchun-oq-royxatd">Dastur birliklariga kirishni nazorat qilish uchun oq ro'yxatdan foydalanish</h3>
 <p>12c'da qo'shilgan <b><code>ACCESSIBLE BY</code></b> bandi dastur birligini faqat ko'rsatilgan dasturlar chaqira olishini belgilaydi — "oq ro'yxat" (whitelist). Bu katta tizimlarda ichki yordamchi paketlarni ilova kodining boshqa qismlari to'g'ridan-to'g'ri ishlatishini oldini oladi (hatto ular bir sxemada bo'lsa ham):</p>
 <pre><code><span class="kw">CREATE OR REPLACE PACKAGE</span> kitob_ichki
    <span class="kw">ACCESSIBLE BY</span> (<span class="kw">PACKAGE</span> kitob_api, <span class="kw">PROCEDURE</span> tungi_jarayon)
@@ -434,25 +463,26 @@ DBMS_WARNING.SET_WARNING_SETTING_STRING(<span class="str">'ENABLE:ALL'</span>, <
 <p>Tekshiruv <b>kompilyatsiya vaqtida</b> bajariladi. Oq ro'yxatdagi dastur hali mavjud bo'lmasa ham uni ko'rsatish mumkin. Anonim bloklar (masalan, SQL*Plus'dan to'g'ridan-to'g'ri chaqiruv) ham rad etiladi. Bu imkoniyat API qatlamlarini qat'iy ajratish uchun foydali: ilova faqat "ochiq" API paketlarini chaqiradi, ichki paketlar esa faqat API'dan foydalaniladi.</p>
 <div class="box note"><b class="t">Bugungi kun uchun</b>12.2'dan <code>ACCESSIBLE BY</code>ni paket ichidagi alohida dasturlarga ham qo'llash mumkin.</div>
 
-<h3>Saqlangan kodni himoyalash</h3>
+<h3 id="saqlangan-kodni-himoyalash">Saqlangan kodni himoyalash</h3>
 <p>Agar siz PL/SQL ilovasini mijozlarga tarqatsangiz (masalan, tijoriy dastur), kodingizni boshqalar o'qishi va o'zgartirishini xohlamasligingiz mumkin. Oracle <b>o'rash</b> (wrapping) — kodni o'qib bo'lmaydigan shaklga aylantirish imkonini beradi. O'ralgan kod bazada odatdagidek kompilyatsiya qilinadi va bajariladi, lekin <code>USER_SOURCE</code>da faqat tushunarsiz belgilar ko'rinadi.</p>
 
-<h4>O'rashning cheklovlari</h4>
+<h4 id="orashning-cheklovlari">O'rashning cheklovlari</h4>
 <ul>
 <li>O'rash — <b>kuchli shifrlash emas</b>. 10g'dan boshlangan algoritm uchun internetda "ochuvchi" (unwrap) vositalar mavjud. Bu faqat tasodifiy o'qishdan himoya — jiddiy sir (parollar, kalitlar) kodda saqlanmasin.</li>
 <li>Faqat PL/SQL obyektlari (paket tanasi va spetsifikatsiyasi, protsedura, funksiya, tur tanasi va spetsifikatsiyasi) o'raladi; triggerlarning tanasi o'ralmaydi (trigger o'ralgan protsedurani chaqirishi kerak).</li>
 <li>Paket spetsifikatsiyasini o'ramang (yoki ehtiyot bo'ling) — u foydalanuvchilar uchun hujjat vazifasini bajaradi.</li>
 <li>O'ralgan kodni debug qilib bo'lmaydi va xatolardagi qator raqamlari kam foyda beradi.</li>
-<li>O'ralgan kod faqat bir xil yoki yangiroq Oracle versiyasida ishlaydi (ko'pincha).</li>
+<li>O'raladigan kodda SQL*Plus almashtirish o'zgaruvchilarini (<code>&amp;nom</code>) ishlatib bo'lmaydi.</li>
+<li>O'ralgan kodni <code>wrap</code> dasturinikidan eski versiyadagi bazaga o'rnatib bo'lmaydi; faqat o'sha yoki yangiroq versiya mos keladi.</li>
 </ul>
 
-<h4>wrap dasturidan foydalanish</h4>
+<h4 id="wrap-dasturidan-foydalanish">wrap dasturidan foydalanish</h4>
 <p><code>wrap</code> — Oracle bilan keladigan buyruq qatori dasturi. U <code>.sql</code> faylini o'ralgan <code>.plb</code> fayliga aylantiradi:</p>
 <pre><code><span class="com"># operatsion tizim buyruq qatorida</span>
 wrap iname=kitob_api.pkb oname=kitob_api.plb</code></pre>
 <p>Keyin <code>.plb</code> fayli SQL*Plus'da odatdagidek bajariladi: <code>@kitob_api.plb</code>. Asl manbani albatta versiyalar boshqaruvi tizimida saqlang — o'ralgan koddan uni qayta tiklab bo'lmaydi (rasmiy yo'l bilan).</p>
 
-<h4>DBMS_DDL bilan dinamik o'rash</h4>
+<h4 id="dbms-ddl-bilan-dinamik-orash">DBMS_DDL bilan dinamik o'rash</h4>
 <p>10g R2'dan boshlab kodni bazaning o'zida, dasturiy ravishda o'rash mumkin:</p>
 <ul>
 <li><code>DBMS_DDL.WRAP(ddl)</code> — <code>CREATE OR REPLACE</code> matnini qabul qilib, o'ralgan versiyasini qaytaradi;</li>
@@ -466,15 +496,16 @@ wrap iname=kitob_api.pkb oname=kitob_api.plb</code></pre>
 /</code></pre>
 <p>Bu dinamik generatsiya qilingan kodni o'rash yoki o'rnatish skriptlarini avtomatlashtirish uchun qulay. Matn 32K dan katta bo'lsa, satrlar massivi variantidan foydalaniladi.</p>
 
-<h4>O'ralgan kod bilan ishlash bo'yicha ko'rsatmalar</h4>
+<h4 id="oralgan-kod-bilan-ishlash-boyicha-korsatmalar">O'ralgan kod bilan ishlash bo'yicha ko'rsatmalar</h4>
 <ul>
 <li>Manba kodni versiyalar boshqaruvida saqlang; o'rashni yig'ish (build) jarayonining oxirgi bosqichi qiling.</li>
 <li>Faqat haqiqatan himoya kerak bo'lgan qismlarni o'rang — odatda paket tanalarini.</li>
 <li>Sinovni o'ralmagan versiyada bajaring, lekin yakuniy tekshiruvni o'ralgan versiya bilan ham o'tkazing.</li>
 <li>O'ralgan kodda xatolarni kuzatish uchun yaxshi jurnal mexanizmi (xato kodlari, kontekst) juda muhim — chunki debugger ishlamaydi.</li>
 </ul>
+<p>O'ralgan dasturni sarlavhasidagi <code>WRAPPED</code> so'zidan tanish mumkin. Uning matni ancha kattalashadi: kitobdagi misollarda 57 KB kod 153 KB, 86 KB kod 357 KB bo'lgan. Bajariladigan kod hajmi esa o'zgarmaydi.</p>
 
-<h3>Versiyalarga asoslangan qayta aniqlash bilan tanishuv (Oracle Database 11g R2)</h3>
+<h3 id="versiyalarga-asoslangan-qayta-aniqlash-bilan-tanishuv-oracle">Versiyalarga asoslangan qayta aniqlash bilan tanishuv (Oracle Database 11g R2)</h3>
 <p><b>Edition-Based Redefinition</b> (EBR) — ilovani <b>to'xtatmasdan</b> yangilash imkoniyati. An'anaviy yondashuvda paketni qayta kompilyatsiya qilish uni ishlatayotgan sessiyalarga ta'sir qiladi va yangilash uchun "texnik tanaffus" kerak bo'ladi. EBR bilan:</p>
 <ul>
 <li>bazada kodning bir nechta <b>versiyasi</b> (edition) bir vaqtda mavjud bo'lishi mumkin;</li>
@@ -493,8 +524,9 @@ wrap iname=kitob_api.pkb oname=kitob_api.plb</code></pre>
 <span class="com">-- Tayyor bo'lgach, bazaning standart versiyasini almashtirish:</span>
 <span class="kw">ALTER DATABASE DEFAULT EDITION</span> = v2;</code></pre>
 <p>Versiyalanadigan obyektlar: PL/SQL dasturlari, sinonimlar, ko'rinishlar (jadvallar emas!). Jadval tuzilmasi o'zgarishlari uchun <b>versiyalangan ko'rinishlar</b> (editioning views) va <b>versiyalararo triggerlar</b> (crossedition triggers) ishlatiladi — ular eski va yangi versiyalar orasida ma'lumotlarni sinxronlashtiradi. Bu murakkab, lekin "nol to'xtash vaqti" (zero downtime) talab qilinadigan tizimlar uchun juda kuchli texnologiya. Kitob bu yerda faqat qisqa tanishuv beradi va batafsil ma'lumot uchun Oracle hujjatlariga yo'naltiradi.</p>
+<p>Ilova EBR'ga oldindan tayyorlanishi kerak va bu tayyorgarlikning o'zi odatiy to'xtash vaqtida bajariladi. Barcha versiyalardagi obyektlar <code>ALL_OBJECTS_AE</code> ko'rinishida turadi. Kitobdagi misolda <code>full_name</code> funksiyasi yangi versiyada "Familiya, Ism" ko'rinishini qaytaradi, <code>ora$base</code>dagi sessiyalar esa eski "Ism Familiya" ko'rinishini olaveradi.</p>
 
-<div class="summary"><h4>Bob xulosasi</h4>
+<div class="summary"><h4 id="bob-xulosasi">Bob xulosasi</h4>
 <ul>
 <li>Ma'lumotlar lug'ati (<code>USER_OBJECTS</code>, <code>USER_SOURCE</code>, <code>USER_PROCEDURES</code>, <code>USER_ARGUMENTS</code>, <code>USER_PLSQL_OBJECT_SETTINGS</code>, <code>USER_DEPENDENCIES</code>) bilan kodni SQL orqali tahlil qiling; PL/Scope (<code>USER_IDENTIFIERS</code>) aniqroq tahlil beradi.</li>
 <li>Bog'liqliklar: obyekt o'zgarsa, unga bog'liqlar yaroqsiz bo'ladi; 11g nozik donali bog'liqlik bu sonni kamaytiradi. Qayta kompilyatsiya: <code>ALTER ... COMPILE REUSE SETTINGS</code>, <code>UTL_RECOMP</code>.</li>
@@ -508,6 +540,7 @@ wrap iname=kitob_api.pkb oname=kitob_api.plb</code></pre>
 </main>
 </div>
 <button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/sections.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

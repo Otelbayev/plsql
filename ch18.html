@@ -4,19 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>18-bob. Paketlar</title>
+<meta name="color-scheme" content="light dark">
+<script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ch18">
 <div class="layout">
 <nav class="toc" id="toc"></nav>
-<main>
-<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<main id="main">
 <section class="chapter">
 <div class="chapter-label">V qism · 18-bob</div>
 <h2>Paketlar</h2>
 <p><b>Paket</b> — PL/SQL elementlarining (protseduralar, funksiyalar, turlar, o'zgaruvchilar, konstantalar, istisnolar, kursorlar) nomlangan guruhi. Paketlar PL/SQL'ning eng muhim tuzilmaviy vositasi: Oracle'ning o'zi ham o'z funksionalligining katta qismini paketlar shaklida beradi (<code>DBMS_OUTPUT</code>, <code>DBMS_SQL</code>, <code>UTL_FILE</code>, <code>DBMS_LOB</code>...). Muallif fikricha, deyarli har qanday jiddiy PL/SQL kodi paketlarda bo'lishi kerak.</p>
 
-<h3>Nega paketlar?</h3>
+<h3 id="nega-paketlar">Nega paketlar?</h3>
 <p>Paketlar quyidagilarni beradi:</p>
 <ul>
 <li><b>Ilovani ishlab chiqish va qo'llab-quvvatlash osonligi</b> — bog'liq elementlar bitta joyda, mantiqiy guruhlangan.</li>
@@ -24,10 +25,11 @@
 <li><b>Unumdorlik</b> — paketdagi biror elementga birinchi murojaatda butun paket xotiraga yuklanadi; keyingi murojaatlar diskka bormaydi. Paket ma'lumotlari sessiya davomida saqlanadi va keshlash uchun ishlatiladi.</li>
 <li><b>Kamroq qayta kompilyatsiya</b> — tanani o'zgartirish spetsifikatsiyaga bog'liq dasturlarni yaroqsiz qilmaydi.</li>
 <li><b>Sessiya holati</b> — paket darajasidagi o'zgaruvchilar sessiya davomida yashaydi.</li>
-<li><b>Ortiqcha yuklash</b> — faqat paketlarda (va lokal modullarda) mumkin.</li>
+<li><b>Ortiqcha yuklash</b> — paketlarda, lokal modullarda va obyekt turlarida mumkin, mustaqil dasturlarda emas.</li>
 </ul>
 
-<h4>Paket kuchini namoyish qilish</h4>
+<p>Muallif hatto bitta protsedura kerak bo'lganda ham darhol paketdan boshlashni maslahat beradi: odatda tez orada uning yoniga ikkinchisi qo'shiladi. Spetsifikatsiyani oldin yozib, tanada vaqtincha bo'sh qoliplar (stub) qoldirsangiz, boshqa dasturchilar sizni kutmasdan ishlay oladi.</p>
+<h4 id="paket-kuchini-namoyish-qilish">Paket kuchini namoyish qilish</h4>
 <p>Kitob oddiy misoldan boshlaydi. Tasavvur qiling, ilovaning ko'p joyida xodimning to'liq ismi "familiya, ism" ko'rinishida yig'iladi:</p>
 <pre><code>l_toliq_ism := r.familiya || <span class="str">', '</span> || r.ism;
 <span class="com">-- va l_toliq_ism VARCHAR2(200) sifatida turli joylarda turli uzunlik bilan e'lon qilingan</span></code></pre>
@@ -67,7 +69,7 @@
 /</code></pre>
 <p>Endi ilova shunchaki <code>l_ism xodim_pkg.toliq_ism_t := xodim_pkg.toliq_ism(r.familiya, r.ism);</code> yozadi. Format, uzunlik va so'rov — bitta joyda.</p>
 
-<h4>Paketga oid ba'zi tushunchalar</h4>
+<h4 id="paketga-oid-bazi-tushunchalar">Paketga oid ba'zi tushunchalar</h4>
 <table>
 <tr><th>Tushuncha</th><th>Ma'nosi</th></tr>
 <tr><td><b>Ma'lumotni yashirish</b> (information hiding)</td><td>Tizim yoki dastur tafsilotlarini olib tashlash va faqat kerakli interfeysni ko'rsatish.</td></tr>
@@ -79,7 +81,7 @@
 <tr><td><b>Sessiya doimiyligi</b> (persistence)</td><td>Paket darajasidagi ma'lumotlar sessiya davomida saqlanadi.</td></tr>
 </table>
 
-<h4>Yopiqlikni diagrammada ko'rsatish</h4>
+<h4 id="yopiqlikni-diagrammada-korsatish">Yopiqlikni diagrammada ko'rsatish</h4>
 <p>Kitob paketni ikki doiraviy qatlam sifatida tasvirlaydi: tashqi qatlam — spetsifikatsiyadagi ochiq elementlar, ichki yadro — tanadagi yopiq elementlar. Tashqi dastur faqat tashqi qatlamga "teginishi" mumkin; ochiq elementlar esa ichkaridagi istalgan narsaga murojaat qila oladi. Bu modelni paket loyihalashda qo'llang: avval nima <b>tashqariga</b> ko'rinishi kerakligini hal qiling, qolgan hammasini yopiq qoldiring.</p>
 <table>
 <tr><th></th><th>Spetsifikatsiyada (ochiq)</th><th>Faqat tanada (yopiq)</th></tr>
@@ -88,8 +90,8 @@
 <tr><td>Nima joylashtirish kerak</td><td>API: dasturlar sarlavhalari, ochiq turlar, konstantalar, istisnolar</td><td>yordamchi dasturlar, ichki ma'lumotlar, keshlar</td></tr>
 </table>
 
-<h3>Paketlarni yaratish qoidalari</h3>
-<h4>Paket spetsifikatsiyasi</h4>
+<h3 id="paketlarni-yaratish-qoidalari">Paketlarni yaratish qoidalari</h3>
+<h4 id="paket-spetsifikatsiyasi">Paket spetsifikatsiyasi</h4>
 <pre><code><span class="kw">CREATE OR REPLACE PACKAGE</span> nom
    [<span class="kw">AUTHID</span> { <span class="kw">DEFINER</span> | <span class="kw">CURRENT_USER</span> }]
    [<span class="kw">ACCESSIBLE BY</span> (...)]
@@ -109,7 +111,7 @@
 <p>Muallif tavsiyasi: spetsifikatsiyaga sharhlar yozing — bu paketdan foydalanuvchilar uchun asosiy hujjat. Va ochiq o'zgaruvchilardan qoching (pastda).</p>
 <p>Agar spetsifikatsiyada faqat turlar, konstantalar, istisnolar va o'zgaruvchilar bo'lsa (dastur yoki kursor sarlavhalari bo'lmasa), paket <b>tanasiz</b> bo'lishi mumkin. Bunday paketlar ilova bo'ylab umumiy konstantalar va turlar uchun qulay.</p>
 
-<h4>Paket tanasi</h4>
+<h4 id="paket-tanasi">Paket tanasi</h4>
 <pre><code><span class="kw">CREATE OR REPLACE PACKAGE BODY</span> nom
 <span class="kw">IS</span>
    [yopiq e'lonlar]
@@ -133,7 +135,7 @@
 <li>Tanani alohida kompilyatsiya qilish mumkin; spetsifikatsiya avval kompilyatsiya qilingan bo'lishi kerak.</li>
 </ul>
 
-<h4>Paketlarni initsializatsiya qilish</h4>
+<h4 id="paketlarni-initsializatsiya-qilish">Paketlarni initsializatsiya qilish</h4>
 <p>Paket sessiyada <b>birinchi marta</b> ishlatilganda (har qanday elementiga murojaat qilinganda) Oracle uni yuklaydi va initsializatsiya qiladi: spetsifikatsiya va tanadagi o'zgaruvchilarga standart qiymatlarni beradi va tananing <code>BEGIN ... END</code> bo'limini — <b>initsializatsiya bo'limini</b> — bajaradi. Bu sessiyada faqat bir marta sodir bo'ladi.</p>
 <p>Initsializatsiya bo'limi nima uchun foydali:</p>
 <ul>
@@ -160,9 +162,27 @@
 /</code></pre>
 <p><b>Initsializatsiya bo'limidan yon ta'sirlarni kutmang.</b> Kitob ogohlantiradi: initsializatsiyada faqat paketni ishga tayyorlash bilan bog'liq ishlar bo'lsin. Boshqa ma'lumotlarni o'zgartirish, xabar yuborish va hokazo — paket qachon initsializatsiya bo'lishini oldindan bilmaydigan kodda kutilmagan natijalarga olib keladi.</p>
 <p><b>Initsializatsiya muvaffaqiyatsiz bo'lsa.</b> Agar initsializatsiya bo'limida istisno ishlov berilmasa, u paket elementiga murojaat qilgan kodga tarqaladi. Muhim tuzoq: o'sha sessiyada keyingi murojaatda Oracle initsializatsiyani <b>qayta urinmaydi</b> (ba'zi holatlarda paket "yarim initsializatsiya" holatida qoladi), natijada paket o'zgaruvchilari noto'g'ri qiymatlar bilan qolishi mumkin. Kitobdagi misolda <code>VALUE_ERROR</code> tufayli birinchi chaqiruv xato bergan, ikkinchisi esa "muvaffaqiyatli", lekin NULL qiymat bilan ishlagan. Shuning uchun initsializatsiya bo'limida xatolarni ehtiyotkorlik bilan qayta ishlang va jurnalga yozing.</p>
-<p>Shuningdek, <code>ORA-04068: existing state of packages has been discarded</code> xatosi: agar paket boshqa sessiyada qayta kompilyatsiya qilinsa, holatga ega paketni ishlatayotgan sessiyalar keyingi murojaatda shu xatoni oladi va paket holati tashlab yuboriladi.</p>
+<p>Shuningdek, <code>ORA-04068: existing state of packages has been discarded</code> xatosi: agar paket boshqa sessiyada qayta kompilyatsiya qilinsa, holatga ega paketni ishlatayotgan sessiyalar keyingi murojaatda shu xatoni oladi va paket holati tashlab yuboriladi. Yangi 23ai/26ai versiyalarida paketga <code>RESETTABLE</code> bandi berilsa, holatni tashlash xavfsizligi bildiriladi va bu xatoning oldi olinadi.</p>
 
-<h3>Paket elementlarini chaqirish qoidalari</h3>
+<p>Yana bir tuzoq: paketning istisno bo'limi <b>e'londagi</b> standart qiymatlardan chiqqan xatoni ushlamaydi. Masalan, <code>g_kod VARCHAR2(2) := 'ABC'</code> xatosi u yerga yetib bormaydi. Shuning uchun xato berishi mumkin bo'lgan qiymatlarni e'londa emas, initsializatsiya bo'limida bering:</p>
+<pre><code><span class="kw">CREATE</span> <span class="kw">OR</span> <span class="kw">REPLACE</span> <span class="kw">PACKAGE</span> <span class="kw">BODY</span> hisob_pkg
+<span class="kw">IS</span>
+   g_kod <span class="kw">VARCHAR2</span>(2);                  <span class="com">-- bu yerda qiymat berilmaydi</span>
+
+   <span class="kw">PROCEDURE</span> initsializatsiya <span class="kw">IS</span>
+   <span class="kw">BEGIN</span>
+      g_kod := <span class="str">'ABC'</span>;                  <span class="com">-- xato endi ushlanadi</span>
+   <span class="kw">END</span>;
+<span class="kw">BEGIN</span>
+   initsializatsiya;
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> OTHERS <span class="kw">THEN</span>
+      xato_pkg.yoz(SQLCODE, DBMS_UTILITY.FORMAT_ERROR_BACKTRACE);
+      <span class="kw">RAISE</span>;
+<span class="kw">END</span> hisob_pkg;
+/</code></pre>
+<p>Boshqa paketlarning ma'lumotlarini ham initsializatsiya bo'limida o'rnatmang: u qachon ishlashini oldindan bilish qiyin. Buning o'rniga ilova boshida aniq chaqiriladigan <code>muhitni_tayyorla</code> kabi protsedura yozing.</p>
+<h3 id="paket-elementlarini-chaqirish-qoidalari">Paket elementlarini chaqirish qoidalari</h3>
 <p>Paketdan tashqarida ochiq elementga <b>nuqta</b> bilan murojaat qilinadi: <code>paket_nomi.element</code>.</p>
 <pre><code>l_til := sessiya_pkg.til;
 xodim_pkg.toliq_ism(<span class="str">'Karimov'</span>, <span class="str">'Aziz'</span>);
@@ -173,15 +193,16 @@ l_r kitob_api.xulosa_rt;                      <span class="com">-- paketdagi tur
 <p>Boshqa sxemadagi paket uchun: <code>sxema.paket.element</code> (yoki sinonim orqali). Paket ichida esa o'z elementlariga prefikssiz murojaat qilish mumkin (prefiks bilan ham — bu nom to'qnashuvlarini hal qiladi).</p>
 <p>Paketni ishlatish uchun unga <code>EXECUTE</code> imtiyozi kerak; bu imtiyoz paketning barcha ochiq elementlariga kirish beradi. Paketning alohida elementlariga imtiyoz berib bo'lmaydi (12c'da <code>ACCESSIBLE BY</code> qaysi dasturlar paketni chaqira olishini cheklaydi — 20-bob).</p>
 
-<h3>Paket ma'lumotlari bilan ishlash</h3>
+<h3 id="paket-malumotlari-bilan-ishlash">Paket ma'lumotlari bilan ishlash</h3>
 <p><b>Paket ma'lumotlari</b> — paket darajasida (spetsifikatsiyada yoki tanada, lekin biror dastur ichida emas) e'lon qilingan o'zgaruvchilar va konstantalar. Ular dasturning bitta chaqiruvidan ko'ra uzoqroq yashaydi.</p>
 
-<h4>Bitta Oracle sessiyasi ichida global</h4>
+<h4 id="bitta-oracle-sessiyasi-ichida-global">Bitta Oracle sessiyasi ichida global</h4>
 <p>Paket ma'lumotlari <b>sessiya</b> davomida saqlanadi, lekin turli sessiyalar o'rtasida <b>bo'linmaydi</b>: har bir sessiya paket o'zgaruvchilarining o'z nusxasiga ega (ular UGA/PGA xotirasida). Shuning uchun paket o'zgaruvchisi foydalanuvchilar o'rtasida ma'lumot almashish uchun yaramaydi — buning uchun jadvallar, <code>DBMS_PIPE</code>, <code>DBMS_ALERT</code> yoki navbatlar (AQ) kerak.</p>
+<p>Ba'zi vositalar bitta ilova uchun ikkinchi ulanish ochishi mumkin (kitobda Oracle Reports misol qilinadi). U boshqa sessiya bo'lgani uchun birinchisidagi paket qiymatlarini ko'rmaydi.</p>
 <p>Paket ma'lumotlari <code>COMMIT</code> va <code>ROLLBACK</code>ga bog'liq emas — <code>ROLLBACK</code> ularni qaytarmaydi. Sessiya tugaganda yoki paket qayta kompilyatsiya qilinganda (yoki <code>DBMS_SESSION.RESET_PACKAGE</code> chaqirilganda) yo'qoladi.</p>
 <div class="box note"><b class="t">Ulanishlar hovuzi haqida</b>Veb-ilovalarda bitta baza sessiyasi navbatma-navbat turli foydalanuvchilarga xizmat qiladi (connection pool). Paket o'zgaruvchilarida foydalanuvchiga xos ma'lumot saqlansa, u keyingi foydalanuvchiga "oqib" o'tishi mumkin. Bunday muhitda sessiya holatini har bir so'rov boshida qayta o'rnating yoki ilova kontekstlaridan (<code>SYS_CONTEXT</code>) foydalaning.</div>
 
-<h4>Global ochiq ma'lumotlar</h4>
+<h4 id="global-ochiq-malumotlar">Global ochiq ma'lumotlar</h4>
 <p>Spetsifikatsiyada e'lon qilingan o'zgaruvchi — <b>global ochiq</b> ma'lumot: uni paketga kirish huquqiga ega istalgan kod o'qiy va o'zgartira oladi. Bu xavfli:</p>
 <ul>
 <li>kim, qachon va nima uchun qiymatni o'zgartirganini kuzatib bo'lmaydi;</li>
@@ -210,7 +231,7 @@ l_r kitob_api.xulosa_rt;                      <span class="com">-- paketdagi tur
 /</code></pre>
 <p>Istisno — <b>konstantalar</b>: ular o'zgarmaydi, shuning uchun spetsifikatsiyada e'lon qilish xavfsiz.</p>
 
-<h4>Paket kursorlari</h4>
+<h4 id="paket-kursorlari">Paket kursorlari</h4>
 <p>Spetsifikatsiyada e'lon qilingan kursor — ochiq kursor; uni ilovaning istalgan joyida ishlatish mumkin. Bu so'rovlarni qayta ishlatish va standartlashtirish uchun qulay:</p>
 <pre><code><span class="kw">CREATE OR REPLACE PACKAGE</span> kitob_kursorlar <span class="kw">IS</span>
    <span class="kw">CURSOR</span> c_hammasi <span class="kw">IS</span> <span class="kw">SELECT</span> * <span class="kw">FROM</span> kitoblar <span class="kw">ORDER BY</span> nomi;
@@ -219,12 +240,14 @@ l_r kitob_api.xulosa_rt;                      <span class="com">-- paketdagi tur
 <p>Ammo paket kursorlari ham sessiya davomida "yashaydi": ochiq qolgan paket kursori dastur tugagandan keyin ham ochiq turadi. Bu bir tomondan foydali (bir dastur ochadi, boshqasi o'qishni davom ettiradi), lekin xavfli — kursorni yopishni unutsangiz, keyingi <code>OPEN</code> <code>ORA-06511: cursor already open</code> xatosini beradi va resurslar band bo'lib turadi.</p>
 <p>Kitob tavsiyalari:</p>
 <ul>
-<li>paket kursorlarini iloji boricha kursorli <code>FOR</code> siklida ishlating — u kursorni avtomatik ochadi va yopadi;</li>
-<li>aniq <code>OPEN</code> ishlatsangiz, istisno ishlovchilarida ham <code>%ISOPEN</code> tekshirib yoping;</li>
-<li>paketga kursorni ochish va yopish uchun yordamchi protseduralar qo'shing (<code>kursorni_och</code>, <code>kursorni_yop</code>) — ular holatni boshqaradi.</li>
+<li>ochishdan oldin kursor <b>yopiq</b> deb hisoblamang;</li>
+<li>o'qishdan oldin kursor <b>ochiq</b> deb ham hisoblamang;</li>
+<li>ish tugagach uni doim o'zingiz yoping, istisno ishlovchilarida ham;</li>
+<li>ochish va yopish uchun paketga yordamchi protseduralar qo'shing (<code>kursorni_och</code>, <code>kursorni_yop</code>), holatni <code>%ISOPEN</code> bilan shular tekshirsin.</li>
 </ul>
+<p>Kitob taqrizchilaridan JT Thomas boshqa yo'lni afzal ko'radi: ochiq kursor o'rniga ko'rinish (view) e'lon qilish. Oddiy ketma-ket o'qishda kursorli <code>FOR</code> sikli ham qulay, chunki u kursorni o'zi yopadi.</p>
 
-<h4>Seriyalashtiriladigan (serially reusable) paketlar</h4>
+<h4 id="seriyalashtiriladigan-serially-reusable-paketlar">Seriyalashtiriladigan (serially reusable) paketlar</h4>
 <p>Standart bo'yicha paket ma'lumotlari sessiya oxirigacha saqlanadi va UGA xotirasini egallaydi. Minglab sessiyali tizimlarda bu katta xotira sarfi bo'lishi mumkin. <code>PRAGMA SERIALLY_REUSABLE</code> paket holatini faqat <b>bitta server chaqiruvi</b> (masalan, bitta PL/SQL blokining bajarilishi) davomida saqlaydi:</p>
 <pre><code><span class="kw">CREATE OR REPLACE PACKAGE</span> vaqtinchalik_pkg <span class="kw">IS</span>
    <span class="kw">PRAGMA SERIALLY_REUSABLE</span>;
@@ -238,11 +261,12 @@ l_r kitob_api.xulosa_rt;                      <span class="com">-- paketdagi tur
 <span class="kw">END</span>;
 /</code></pre>
 <p>Bunday paketning xotirasi SGA'dagi umumiy hovuzda saqlanadi va chaqiruv tugagach boshqa sessiyalar uchun qayta ishlatiladi. Har bir yangi chaqiruvda paket qayta initsializatsiya qilinadi. Cheklovlar: bunday paketlarni triggerlardan yoki SQL'dan chaqirib bo'lmaydi; ular sessiya davomida keshlash uchun yaramaydi (aniq maqsadi aksincha). Ochiq kursorlar chaqiruv oxirida avtomatik yopiladi.</p>
+<p>Buni sinash oson: to'ldirish va ko'rsatishni bitta blokda chaqirsangiz, ma'lumot ko'rinadi. Ikki alohida blokda chaqirsangiz, ikkinchisida paket bo'm-bo'sh chiqadi.</p>
 
-<h3>Paketlarni qachon ishlatish kerak</h3>
+<h3 id="paketlarni-qachon-ishlatish-kerak">Paketlarni qachon ishlatish kerak</h3>
 <p>Kitob paketlarni ishlatishning beshta asosiy sababini ajratadi.</p>
 
-<h4>Ma'lumotlarga kirishni inkapsulyatsiya qiling</h4>
+<h4 id="malumotlarga-kirishni-inkapsulyatsiya-qiling">Ma'lumotlarga kirishni inkapsulyatsiya qiling</h4>
 <p>SQL'ni ilova bo'ylab sochib yubormang. Har bir jadval (yoki biznes-obyekt) uchun paket yarating — <b>"jadval API"</b> yoki "ma'lumotlarga kirish qatlami" (data access layer):</p>
 <pre><code><span class="kw">CREATE OR REPLACE PACKAGE</span> kitob_tapi <span class="kw">IS</span>
    <span class="kw">SUBTYPE</span> kitob_rt <span class="kw">IS</span> kitoblar%<span class="kw">ROWTYPE</span>;
@@ -261,8 +285,9 @@ l_r kitob_api.xulosa_rt;                      <span class="com">-- paketdagi tur
 <li>bunday paketlarni ma'lumotlar lug'atidan avtomatik generatsiya qilish mumkin.</li>
 </ul>
 <p>Muallif yondashuvi: ilova dasturchilari SQL'ni to'g'ridan-to'g'ri yozmasin — ular API orqali ishlasin. (Bu yondashuv bugungi kunda ham "SmartDB" / "Thick Database" nomlari bilan muhokama qilinadi.)</p>
+<p>Hammasini birdan qilolmasangiz, kitob kamida shularni taklif qiladi: bitta qatorli so'rovlarni funksiyalar ortiga yashiring, eng ko'p ishlatiladigan jadvallarni paketga o'rang, murakkab tranzaksiyalarni paket protsedurasiga aylantiring.</p>
 
-<h4>Literallarni qattiq kodlashdan qoching</h4>
+<h4 id="literallarni-qattiq-kodlashdan-qoching">Literallarni qattiq kodlashdan qoching</h4>
 <p>Kodda "sehrli" qiymatlar — <code>'A'</code> (faol), <code>3</code> (urinishlar soni), <code>-20001</code> (xato kodi) — tarqalib ketsa, ularning ma'nosi noaniq va ularni o'zgartirish qiyin. Ularni paketda nomlangan konstantalar sifatida e'lon qiling:</p>
 <pre><code><span class="kw">CREATE OR REPLACE PACKAGE</span> kutubxona_const <span class="kw">IS</span>
    c_holat_faol      <span class="kw">CONSTANT CHAR</span>(1) := <span class="str">'A'</span>;
@@ -276,16 +301,17 @@ l_r kitob_api.xulosa_rt;                      <span class="com">-- paketdagi tur
 <span class="kw">END</span>;
 /</code></pre>
 <p>Bunday paket tanasiz bo'lishi mumkin. Kamchiligi: konstanta qiymatini o'zgartirsangiz, unga bog'liq barcha dasturlar yaroqsiz bo'ladi. Agar qiymat tez-tez o'zgarsa, uni funksiya orqali bering (u holda faqat tana o'zgaradi) yoki sozlamalar jadvalidan o'qing.</p>
+<p>Butun ilova uchun yagona konstantalar paketi ayniqsa shunday: unga yangi konstanta qo'shilishi ko'p dasturni qayta kompilyatsiya qilishga olib keladi. Shu sababli konstantalarni mavzusi bo'yicha paketlarga bo'lgan ma'qul. Muallifning yana bir hiylasi: ichki belgi vazifasidagi konstantaga ataylab g'alati qiymat berish (masalan, <code>-90845367</code>), shunda hech kim nom o'rniga raqamning o'zini yozishni xohlamaydi.</p>
 <p>Kitob yana bir foydali hiyla haqida gapiradi: konstantani o'zgartirish mumkin bo'lgan qiymat sifatida emas, <b>funksiya</b> sifatida e'lon qilish — <code>FUNCTION maks_ijara_kun RETURN PLS_INTEGER</code>. Bu SQL'da ham ishlatish imkonini beradi (paket konstantasini SQL'da to'g'ridan-to'g'ri ishlatib bo'lmaydi).</p>
 
-<h4>O'rnatilgan imkoniyatlarning qulayligini oshiring</h4>
+<h4 id="ornatilgan-imkoniyatlarning-qulayligini-oshiring">O'rnatilgan imkoniyatlarning qulayligini oshiring</h4>
 <p>Oracle'ning o'rnatilgan paketlari ba'zan noqulay yoki cheklangan. Ularning ustiga o'z "o'ram" (wrapper) paketingizni yarating. Klassik misol — <code>DBMS_OUTPUT.PUT_LINE</code>: u <code>BOOLEAN</code>ni chiqara olmaydi, eski versiyalarda 255 belgidan uzun qatorni qabul qilmasdi. O'z <code>chiqar.l</code> paketingiz (17-bobdagi ortiqcha yuklash misoli) bu muammolarni bir marta hal qiladi. Xuddi shunday <code>UTL_FILE</code> uchun (fayl xatolarini aniq xabarlarga aylantirish), <code>DBMS_LOB</code> uchun va hokazo.</p>
 
-<h4>Mantiqan bog'liq funksionallikni birga guruhlang</h4>
+<h4 id="mantiqan-bogliq-funksionallikni-birga-guruhlang">Mantiqan bog'liq funksionallikni birga guruhlang</h4>
 <p>Agar bir nechta dastur bir xil biznes-sohaga (masalan, "ijara hisoblash", "jarimalar") tegishli bo'lsa, ularni bitta paketga joylashtiring. Bu kodni qidirish va tushunishni osonlashtiradi, umumiy yopiq yordamchi dasturlar va ma'lumotlarni bo'lishish imkonini beradi. Paket nomi uning vazifasini aniq aytsin.</p>
 
-<h4>Statik sessiya ma'lumotlarini keshlang</h4>
-<p>Sessiya davomida o'zgarmaydigan yoki kam o'zgaradigan ma'lumotni (foydalanuvchi profili, sozlamalar, spravochniklar) har safar bazadan o'qish o'rniga paket ma'lumotlarida saqlang. Paket xotirasidan o'qish SQL'dan ko'p barobar tez. Kitobdagi o'lchovlar paket keshidan o'qish SQL so'rovidan bir necha o'n barobar tezligini ko'rsatadi.</p>
+<h4 id="statik-sessiya-malumotlarini-keshlang">Statik sessiya ma'lumotlarini keshlang</h4>
+<p>Sessiya davomida o'zgarmaydigan yoki kam o'zgaradigan ma'lumotni (foydalanuvchi profili, sozlamalar, spravochniklar) har safar bazadan o'qish o'rniga paket ma'lumotlarida saqlang. Paket xotirasidan o'qish SQL'dan ko'p barobar tez. Kitob keshning uch darajasini ko'rsatadi: bitta qiymat (masalan, <code>USER</code>), bitta qator va butun ro'yxat (to'plam).</p>
 <pre><code><span class="kw">CREATE OR REPLACE PACKAGE BODY</span> kategoriya_kesh <span class="kw">IS</span>
    <span class="kw">TYPE</span> nomlar_t <span class="kw">IS TABLE OF</span> kategoriyalar.nomi%<span class="kw">TYPE INDEX BY PLS_INTEGER</span>;
    g_nomlar nomlar_t;
@@ -303,8 +329,9 @@ l_r kitob_api.xulosa_rt;                      <span class="com">-- paketdagi tur
 <span class="kw">END</span>;
 /</code></pre>
 <p>Ehtiyot choralari: kesh <b>sessiya</b>ga xos — boshqa sessiyada ma'lumot o'zgarsa, sizning keshingiz eskiradi. Shuning uchun faqat haqiqatan statik ma'lumotni keshlang yoki yangilash mexanizmini qo'shing. Har bir sessiya o'z nusxasini saqlaydi — ko'p sessiyalarda katta kesh ko'p xotira oladi. Sessiyalararo umumiy kesh uchun 11g'dan <b>funksiya natijalari keshi</b> (<code>RESULT_CACHE</code>, 21-bob) bor.</p>
+<p>Xotirani ham hisoblang: har bir sessiyada 2 MB kesh 1 000 sessiyada 2 GB bo'ladi.</p>
 
-<h3>Paketlar va obyekt turlari</h3>
+<h3 id="paketlar-va-obyekt-turlari">Paketlar va obyekt turlari</h3>
 <p>Paketlar va obyekt turlari (26-bob) o'xshash: ikkalasida ham spetsifikatsiya va tana bor, ikkalasi ham ma'lumot va dasturlarni birlashtiradi. Asosiy farqlar:</p>
 <table>
 <tr><th></th><th>Paket</th><th>Obyekt turi</th></tr>
@@ -315,8 +342,9 @@ l_r kitob_api.xulosa_rt;                      <span class="com">-- paketdagi tur
 <tr><td>Yopiq elementlar</td><td>bor (tanada)</td><td>atributlar har doim ochiq</td></tr>
 </table>
 <p>Kitob xulosasi: amalda PL/SQL dasturchilari ko'pincha paketlardan foydalanadi; obyekt turlari muayyan vazifalar (murakkab ma'lumot tuzilmalari, meros talab qilinadigan modellar) uchun mos.</p>
+<p>Obyekt turlarini ishlatsangiz ham murakkab mantiqni paketlarga joylashtirib, metodlardan shu paketlarni chaqirish mumkin.</p>
 
-<div class="summary"><h4>Bob xulosasi</h4>
+<div class="summary"><h4 id="bob-xulosasi">Bob xulosasi</h4>
 <ul>
 <li>Paket = spetsifikatsiya (ochiq interfeys) + tana (amalga oshirish va yopiq elementlar). Tanani o'zgartirish bog'liq dasturlarni yaroqsiz qilmaydi.</li>
 <li>Paket sessiyada birinchi murojaatda yuklanadi va initsializatsiya bo'limi bir marta bajariladi; undagi xatolarga ehtiyotkorlik bilan ishlov bering.</li>
@@ -330,6 +358,7 @@ l_r kitob_api.xulosa_rt;                      <span class="com">-- paketdagi tur
 </main>
 </div>
 <button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/sections.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

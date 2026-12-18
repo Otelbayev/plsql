@@ -4,19 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>9-bob. Sonlar</title>
+<meta name="color-scheme" content="light dark">
+<script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ch09">
 <div class="layout">
 <nav class="toc" id="toc"></nav>
-<main>
-<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<main id="main">
 <section class="chapter">
 <div class="chapter-label">III qism · 9-bob</div>
 <h2>Sonlar</h2>
 <p>Sonlar — dasturlashning asosi: pul summalari, miqdorlar, hisoblagichlar, foizlar, ilmiy o'lchovlar. PL/SQL bir nechta sonli turni taklif qiladi va ularning har biri aniqlik, diapazon va tezlik bo'yicha farq qiladi. To'g'ri tur tanlash ham hisob-kitob to'g'riligiga, ham unumdorlikka ta'sir qiladi. Bu bobda sonli turlar, sonlarni satrga va aksincha aylantirish, sonli operatorlar va funksiyalar ko'rib chiqiladi.</p>
 
-<h3>Sonli ma'lumot turlari</h3>
+<h3 id="sonli-malumot-turlari">Sonli ma'lumot turlari</h3>
 <p>Asosiy sonli turlar:</p>
 <table>
 <tr><th>Tur</th><th>Tavsif</th></tr>
@@ -28,12 +29,13 @@
 </table>
 <p>Bundan tashqari ANSI va boshqa tizimlar bilan moslik uchun ko'plab subtiplar bor (pastda).</p>
 
-<h4>NUMBER turi</h4>
+<h4 id="number-turi">NUMBER turi</h4>
 <p><code>NUMBER</code> — eng ko'p ishlatiladigan sonli tur. U sonni <b>o'nlik</b> ko'rinishda saqlaydi, shuning uchun <code>0.1</code> yoki <code>19.99</code> kabi qiymatlar <b>aniq</b> ifodalanadi — pul hisob-kitoblari uchun ayni shu muhim. Xususiyatlari:</p>
 <ul>
 <li>Aniqlik: 38 tagacha o'nlik raqam (ichki tarzda 40 tagacha saqlanishi mumkin).</li>
 <li>Diapazon: musbat qiymatlar taxminan 10<sup>-130</sup> dan 10<sup>126</sup> gacha (aniqrog'i 1.0E-130 .. 9.99...9E125), manfiylar ham shunday; nol ham bor.</li>
 <li>Juda kichik son nolga yaxlitlanadi; juda katta son esa xato beradi (yoki ba'zi kontekstlarda cheksizlik belgisi).</li>
+<li>Amal natijasi chegaradan oshsa, kitob misolida istisno chiqmaydi: qiymat ekranda <code>####</code> bo'lib ko'rinadi. O'zlashtirishda juda katta literal yozilsa, <code>PLS-00569</code> kompilyatsiya xatosi bo'ladi.</li>
 <li>Arifmetika dasturiy ravishda bajariladi — apparat arifmetikasidan sekinroq.</li>
 </ul>
 <p>E'lon qilish shakllari:</p>
@@ -46,6 +48,7 @@ l_d  <span class="kw">NUMBER</span>(*, 2);      <span class="com">-- aniqlik mak
 <li><code>1234.567</code> berilsa — <code>1234.57</code> ga yaxlitlanadi (xato emas);</li>
 <li><code>12345678901.5</code> berilsa — butun qismi 10 raqamdan oshgani uchun <code>ORA-06502</code> (<code>VALUE_ERROR</code>).</li>
 </ul>
+<p>Aniqlik va masshtab faqat son literali bilan beriladi, o'zgaruvchi yoki konstanta bo'lmaydi. Masshtab −84 dan 127 gacha bo'lishi mumkin.</p>
 <p>Masshtab <b>manfiy</b> ham bo'lishi mumkin — u holda yaxlitlash nuqtadan <b>chapda</b> bo'ladi:</p>
 <pre><code>l_mingga <span class="kw">NUMBER</span>(10, -3) := 1234567;    <span class="com">-- 1235000 — mingtagacha yaxlitlandi</span></code></pre>
 <p>Masshtab aniqlikdan <b>katta</b> ham bo'lishi mumkin — juda kichik kasr sonlar uchun:</p>
@@ -59,9 +62,9 @@ l_d  <span class="kw">NUMBER</span>(*, 2);      <span class="com">-- aniqlik mak
 <tr><td><code>NUMBER(6)</code></td><td>1234567</td><td>xato (7 raqam)</td></tr>
 <tr><td><code>NUMBER(4,5)</code></td><td>0.000123456</td><td>0.00012</td></tr>
 </table>
-<p><b>Qachon ishlatish:</b> bazadagi ustunlar bilan ishlaganda (ular odatda <code>NUMBER</code>), pul va aniq o'nlik kasrlar uchun. Muallif tavsiyasi: aniqlik va masshtabni iloji boricha ko'rsating — bu ham hujjat, ham himoya.</p>
+<p><b>Qachon ishlatish:</b> bazadagi ustunlar bilan ishlaganda (ular odatda <code>NUMBER</code>), pul va aniq o'nlik kasrlar uchun. Odatda aniqlik va masshtabni ko'rsatgan ma'qul: bu ham hujjat, ham himoya.</p>
 
-<h4>PLS_INTEGER turi</h4>
+<h4 id="pls-integer-turi">PLS_INTEGER turi</h4>
 <p><code>PLS_INTEGER</code> — imzoli 32 bitli butun son: <b>-2 147 483 648 dan 2 147 483 647 gacha</b>. U <b>apparat</b> arifmetikasidan foydalanadi, shuning uchun <code>NUMBER</code>dan sezilarli tez. Xususiyatlari:</p>
 <ul>
 <li>Kasr qiymat berilsa, eng yaqin butun songa <b>yaxlitlanadi</b> (kesilmaydi): <code>l_i := 2.6;</code> → 3.</li>
@@ -76,7 +79,7 @@ l_d  <span class="kw">NUMBER</span>(*, 2);      <span class="com">-- aniqlik mak
 <span class="kw">END</span>;</code></pre>
 <p><b>Qachon ishlatish:</b> sikl hisoblagichlari, to'plam indekslari, ichki hisob-kitoblar — bazaga yozilmaydigan va katta qiymatga yetmaydigan butun sonlar. Agar qiymat bazadagi <code>NUMBER</code> ustundan kelsa yoki unga yoziladigan bo'lsa, aylantirish xarajati tezlik yutug'ini yo'qqa chiqarishi mumkin — u holda <code>NUMBER</code> qoldiring.</p>
 
-<h4>BINARY_INTEGER turi</h4>
+<h4 id="binary-integer-turi">BINARY_INTEGER turi</h4>
 <p>Oracle 10g'dan boshlab <code>BINARY_INTEGER</code> <code>PLS_INTEGER</code> bilan <b>bir xil</b> (ikkinchisining subtipi). Tarixan u boshqacha — sekinroq — tur edi va assotsiativ massivlarning <code>INDEX BY BINARY_INTEGER</code> e'lonlarida ko'p uchraydi. Yangi kodda <code>PLS_INTEGER</code> yozing. Uning subtiplari:</p>
 <table>
 <tr><th>Subtip</th><th>Cheklov</th></tr>
@@ -87,7 +90,7 @@ l_d  <span class="kw">NUMBER</span>(*, 2);      <span class="com">-- aniqlik mak
 <tr><td><code>SIGNTYPE</code></td><td>faqat -1, 0, 1</td></tr>
 </table>
 
-<h4>SIMPLE_INTEGER turi</h4>
+<h4 id="simple-integer-turi">SIMPLE_INTEGER turi</h4>
 <p>Oracle 11g'da qo'shilgan <code>SIMPLE_INTEGER</code> — <code>PLS_INTEGER</code>ning diapazoni bir xil, lekin:</p>
 <ul>
 <li><b>NOT NULL</b> — e'londa boshlang'ich qiymat majburiy;</li>
@@ -102,7 +105,7 @@ l_d  <span class="kw">NUMBER</span>(*, 2);      <span class="com">-- aniqlik mak
 <span class="kw">END</span>;</code></pre>
 <p><b>Qachon ishlatish:</b> hisob-kitobi og'ir, unumdorlik muhim kodda, faqat qiymatlar diapazondan chiqmasligiga va NULL bo'lmasligiga ishonchingiz komil bo'lsa.</p>
 
-<h4>BINARY_FLOAT va BINARY_DOUBLE turlari</h4>
+<h4 id="binary-float-va-binary-double-turlari">BINARY_FLOAT va BINARY_DOUBLE turlari</h4>
 <p>Oracle 10g'da IEEE 754 standartidagi ikkilik suzuvchi nuqtali turlar qo'shildi:</p>
 <ul>
 <li><code>BINARY_FLOAT</code> — 32 bit, taxminan 6–9 muhim o'nlik raqam;</li>
@@ -111,13 +114,14 @@ l_d  <span class="kw">NUMBER</span>(*, 2);      <span class="com">-- aniqlik mak
 <p>Ular <b>apparat</b> tomonidan hisoblanadi, shuning uchun murakkab matematik hisob-kitoblarda (trigonometriya, ildizlar, darajalar) <code>NUMBER</code>dan ancha tez. Literallari: <code>0.5f</code> (<code>BINARY_FLOAT</code>), <code>0.5d</code> (<code>BINARY_DOUBLE</code>).</p>
 <p><b>Asosiy muammo — aniqlik.</b> Ikkilik tizimda <code>0.1</code>, <code>0.95</code> kabi o'nlik kasrlarni aniq ifodalab bo'lmaydi, faqat taxminan:</p>
 <pre><code><span class="kw">BEGIN</span>
-   <span class="kw">IF</span> 0.95f = 0.95 <span class="kw">THEN</span>
+   <span class="kw">IF</span> 0.95f = 0.95d <span class="kw">THEN</span>
       DBMS_OUTPUT.PUT_LINE(<span class="str">'Teng'</span>);
    <span class="kw">ELSE</span>
       DBMS_OUTPUT.PUT_LINE(<span class="str">'Teng emas!'</span>);    <span class="com">-- shu chiqadi</span>
    <span class="kw">END IF</span>;
    DBMS_OUTPUT.PUT_LINE(<span class="kw">TO_CHAR</span>(0.95f, <span class="str">'0.999999999999'</span>));  <span class="com">-- 0.949999988079</span>
 <span class="kw">END</span>;</code></pre>
+<p>Sababi: <code>BINARY_DOUBLE</code>dagi 0.95 ko'proq raqamga ega, shuning uchun ikki taxminiy qiymat bir-biriga teng chiqmaydi. <code>0.95f = 0.95</code> deb yozilsa esa, <code>NUMBER</code> literali avval <code>BINARY_FLOAT</code>ga aylantiriladi va taqqoslash <code>TRUE</code> beradi. Aralash turlarni taqqoslash natijasi turlarga bog'liq bo'lib qolishi ana shunday xavfli.</p>
 <p>Shuning uchun <b>pul hisob-kitoblari uchun hech qachon ikkilik turlardan foydalanmang</b>. Ular ilmiy va muhandislik hisob-kitoblari uchun.</p>
 <p><b>Maxsus qiymatlar.</b> IEEE 754 cheksizlik va "son emas" (NaN — Not a Number) qiymatlarini ham qo'llab-quvvatlaydi. Ularga murojaat uchun nomlangan konstantalar bor:</p>
 <table>
@@ -136,12 +140,13 @@ l_d  <span class="kw">NUMBER</span>(*, 2);      <span class="com">-- aniqlik mak
 <span class="kw">END</span>;</code></pre>
 <p><code>NANVL(x, y)</code> funksiyasi <code>x</code> NaN bo'lsa <code>y</code> ni qaytaradi (<code>NVL</code>ning NaN uchun varianti).</p>
 <p><b>Unumdorlik.</b> Kitob sinovida murakkab hisob-kitoblarda <code>BINARY_DOUBLE</code> <code>NUMBER</code>dan bir necha barobar tez chiqqan. Ammo literal va aralash ifodalarga e'tibor bering: <code>l_double * 2.5</code> ifodasida <code>2.5</code> <code>NUMBER</code> literali bo'lib, aylantirishga sabab bo'ladi; <code>2.5d</code> yozing.</p>
-<div class="box note"><b class="t">Eslatma</b><code>BINARY_FLOAT</code>/<code>DOUBLE</code> bilan Oracle "-0" (manfiy nol) ham farqlanadi va ba'zi operatsiyalar platformaga qarab oxirgi raqamda farq qilishi mumkin. Natijani solishtirishda kichik "epsilon" farqiga ruxsat bering: <code>ABS(a - b) &lt; 1e-9</code>.</div>
+<p>Yutuq amalga qarab keskin farq qiladi. Kitobda 5 million doira yuzasi uch baravarga yaqin tez hisoblangan, 5 million sinus esa 4 soniyada tugagan (<code>NUMBER</code> bilan 7 daqiqadan ortiq). Shuning uchun o'z hisobingizda o'lchab ko'ring.</p>
+<div class="box note"><b class="t">Eslatma</b>Oracle IEEE 754'ga to'liq mos emas: masalan, "-0" (manfiy nol) oddiy nolga aylantiriladi. Moslik muhim bo'lsa, SQL Reference'dagi turlar bo'limini tekshiring. Natijani solishtirishda kichik "epsilon" farqiga ruxsat bering: <code>ABS(a - b) &lt; 1e-9</code>.</div>
 
-<h4>SIMPLE_FLOAT va SIMPLE_DOUBLE turlari</h4>
-<p>11g'dan <code>SIMPLE_FLOAT</code> va <code>SIMPLE_DOUBLE</code> — <code>BINARY_FLOAT</code>/<code>BINARY_DOUBLE</code>ning <b>NOT NULL</b> variantlari. NULL tekshiruvi yo'qligi sababli native kompilyatsiyada tezroq ishlaydi. <code>SIMPLE_INTEGER</code>dan farqli o'laroq, ular to'lib ketish xatti-harakatini o'zgartirmaydi (suzuvchi turlarda bu cheksizlikka olib keladi).</p>
+<h4 id="simple-float-va-simple-double-turlari">SIMPLE_FLOAT va SIMPLE_DOUBLE turlari</h4>
+<p>11g'dan <code>SIMPLE_FLOAT</code> va <code>SIMPLE_DOUBLE</code> — <code>BINARY_FLOAT</code>/<code>BINARY_DOUBLE</code>ning <b>NOT NULL</b> variantlari. NULL tekshiruvi yo'qligi sababli native kompilyatsiyada tezroq ishlaydi. To'lib ketishda ham xato chiqmaydi. Kitobga ko'ra, bu turlar bilan maxsus literallar (<code>BINARY_FLOAT_NAN</code> va boshqalar) hamda <code>IS NAN</code>, <code>IS INFINITE</code> predikatlari ishlatilmaydi.</p>
 
-<h4>Sonli subtiplar</h4>
+<h4 id="sonli-subtiplar">Sonli subtiplar</h4>
 <p>Oracle boshqa tizimlar va ANSI standarti bilan moslik uchun ko'plab subtiplarni aniqlagan. Ular asosan <code>NUMBER</code>ning boshqa nomlari:</p>
 <table>
 <tr><th>Subtip</th><th>Mos keladi</th></tr>
@@ -154,10 +159,10 @@ l_d  <span class="kw">NUMBER</span>(*, 2);      <span class="com">-- aniqlik mak
 </table>
 <div class="box warn"><b class="t">Diqqat</b><code>FLOAT</code>, <code>REAL</code>, <code>DOUBLE PRECISION</code> nomlari ikkilik suzuvchi turlarga o'xshasa ham, aslida <b>o'nlik</b> <code>NUMBER</code> subtiplari. Haqiqiy IEEE turlari faqat <code>BINARY_FLOAT</code> va <code>BINARY_DOUBLE</code>.</div>
 
-<h3>Sonlarni aylantirish</h3>
+<h3 id="sonlarni-aylantirish">Sonlarni aylantirish</h3>
 <p>Sonlarni satrga (hisobot, ekranga chiqarish) va satrlarni songa (foydalanuvchi kiritgan, fayldan o'qilgan ma'lumot) aylantirish juda ko'p kerak bo'ladi.</p>
 
-<h4>TO_NUMBER funksiyasi</h4>
+<h4 id="to-number-funksiyasi">TO_NUMBER funksiyasi</h4>
 <pre><code><span class="kw">TO_NUMBER</span>(satr [, format [, nls_parametrlar]])</code></pre>
 <p>Eng oddiy holat — formatsiz:</p>
 <pre><code>l_n := <span class="kw">TO_NUMBER</span>(<span class="str">'123.45'</span>);
@@ -167,10 +172,11 @@ l_n := <span class="kw">TO_NUMBER</span>(<span class="str">'1,234'</span>);     
 <p>Satrda valyuta belgisi, guruh ajratuvchilari va hokazolar bo'lsa, <b>format modeli</b> kerak (B-ilovaga qarang):</p>
 <pre><code><span class="kw">TO_NUMBER</span>(<span class="str">'$1,234.56'</span>, <span class="str">'$9,999.99'</span>)           <span class="com">-- 1234.56</span>
 <span class="kw">TO_NUMBER</span>(<span class="str">'1 234 567'</span>, <span class="str">'9G999G999'</span>)          <span class="com">-- G — NLS guruh ajratuvchisi</span>
-<span class="kw">TO_NUMBER</span>(<span class="str">'(150)'</span>, <span class="str">'999PR'</span>)                   <span class="com">-- -150 (qavs — manfiy)</span>
+<span class="kw">TO_NUMBER</span>(<span class="str">'&lt;150&gt;'</span>, <span class="str">'999PR'</span>)                   <span class="com">-- -150 (burchakli qavs — manfiy)</span>
 <span class="kw">TO_NUMBER</span>(<span class="str">'150-'</span>, <span class="str">'999MI'</span>)                    <span class="com">-- -150</span>
 <span class="kw">TO_NUMBER</span>(<span class="str">'FF'</span>, <span class="str">'XX'</span>)                        <span class="com">-- 255 (o'n oltilik)</span></code></pre>
 <p>Format modeli satr uzunligiga mos bo'lishi kerak: <code>TO_NUMBER('12345', '999')</code> xato beradi.</p>
+<p>Format qiymatdagidan ko'proq raqamli bo'lishi mumkin, kam bo'lsa xato chiqadi. Kasr qismida ham shunday: <code>TO_NUMBER('12.345', '99D99')</code> xato beradi, yaxlitlamaydi. <code>RN</code> va <code>EEEE</code> elementlari faqat chiqarish uchun. Ilmiy yozuvdagi satr esa formatsiz ham o'qiladi.</p>
 <p><b>NLS parametrlari</b> — sessiya sozlamalaridan qat'i nazar format belgilarini aniq ko'rsatish:</p>
 <pre><code><span class="com">-- O'nlik vergul, guruh — probel (O'zbekiston va Rossiyadagi odatiy yozuv)</span>
 l_n := <span class="kw">TO_NUMBER</span>(<span class="str">'1 234 567,89'</span>, <span class="str">'9G999G999D99'</span>,
@@ -179,9 +185,10 @@ l_n := <span class="kw">TO_NUMBER</span>(<span class="str">'1 234 567,89'</span>
 <span class="com">-- Valyuta belgisini aniq berish (L — mahalliy valyuta belgisi)</span>
 l_n := <span class="kw">TO_NUMBER</span>(<span class="str">'UZS1500'</span>, <span class="str">'L9999'</span>, <span class="str">'NLS_CURRENCY=UZS'</span>);</code></pre>
 <p>Uchta NLS parametri ishlatilishi mumkin: <code>NLS_NUMERIC_CHARACTERS</code> (o'nlik va guruh belgilari, shu tartibda), <code>NLS_CURRENCY</code> (<code>L</code> uchun mahalliy valyuta belgisi), <code>NLS_ISO_CURRENCY</code> (<code>C</code> uchun ISO kodi, masalan UZS).</p>
+<p><code>NLS_TERRITORY</code>ni bu yerda berib bo'lmaydi. Muallif uchinchi argumentdan umuman qochishni maslahat beradi: <code>L</code>, <code>G</code>, <code>D</code> ma'nosini sessiya sozlamasi belgilagani ma'qul, shunda dasturda qat'iy yozilgan qiymatlar qolmaydi. Fayl formati qat'iy belgilangan bo'lsa, argument o'rinli.</p>
 <p>Agar <code>BINARY_FLOAT</code>/<code>BINARY_DOUBLE</code> kerak bo'lsa: <code>TO_BINARY_FLOAT</code>, <code>TO_BINARY_DOUBLE</code>. Ular <code>'NaN'</code> va <code>'INF'</code> satrlarini ham tushunadi.</p>
 
-<h4>TO_CHAR funksiyasi</h4>
+<h4 id="to-char-funksiyasi">TO_CHAR funksiyasi</h4>
 <pre><code><span class="kw">TO_CHAR</span>(son [, format [, nls_parametrlar]])</code></pre>
 <p>Formatsiz <code>TO_CHAR</code> sonni kerakli minimal ko'rinishda qaytaradi (<code>TO_CHAR(0.5)</code> → <code>'.5'</code> — boshida nol yo'q!). Formatlash uchun model ishlatiladi. Asosiy elementlar:</p>
 <table>
@@ -195,15 +202,16 @@ l_n := <span class="kw">TO_NUMBER</span>(<span class="str">'UZS1500'</span>, <sp
 <tr><td><code>MI</code>, <code>PR</code></td><td>manfiyda oxirida minus / burchakli qavs</td><td><code>TO_CHAR(-5,'99PR')</code> → <code>'&lt;5&gt;'</code></td></tr>
 <tr><td><code>B</code></td><td>nol qiymatni bo'sh qoldirish</td><td></td></tr>
 <tr><td><code>EEEE</code></td><td>ilmiy yozuv</td><td><code>TO_CHAR(1234,'9.9EEEE')</code> → <code>'  1.2E+03'</code></td></tr>
-<tr><td><code>V</code></td><td>10<sup>n</sup> ga ko'paytirish</td><td><code>TO_CHAR(1.23,'999V99')</code> → <code>' 123'</code></td></tr>
-<tr><td><code>RN</code>, <code>rn</code></td><td>Rim raqamlari</td><td><code>TO_CHAR(2014,'RN')</code> → <code>'MMXIV'</code></td></tr>
-<tr><td><code>X</code></td><td>o'n oltilik</td><td><code>TO_CHAR(255,'XX')</code> → <code>'FF'</code></td></tr>
+<tr><td><code>V</code></td><td>10<sup>n</sup> ga ko'paytirish</td><td><code>TO_CHAR(1.23,'FM999V99')</code> → <code>'123'</code></td></tr>
+<tr><td><code>RN</code>, <code>rn</code></td><td>Rim raqamlari</td><td><code>TO_CHAR(2014,'FMRN')</code> → <code>'MMXIV'</code></td></tr>
+<tr><td><code>X</code></td><td>o'n oltilik</td><td><code>TO_CHAR(255,'FMXX')</code> → <code>'FF'</code></td></tr>
 <tr><td><code>FM</code></td><td>"to'ldirish rejimi" — boshidagi va oxiridagi probellarni olib tashlaydi</td><td><code>TO_CHAR(42,'FM9999')</code> → <code>'42'</code></td></tr>
 <tr><td><code>TM</code></td><td>"matn minimum" — eng qisqa ko'rinish</td><td><code>TO_CHAR(0.5,'TM')</code></td></tr>
 </table>
 <p>Muhim nozikliklar:</p>
 <ul>
 <li><b>Ishora uchun joy.</b> <code>9</code> va <code>0</code> modellari natija boshida ishora uchun bitta joy qoldiradi (musbat son uchun probel). Shuning uchun <code>TO_CHAR(42,'0000')</code> natijasi 5 belgi. <code>FM</code> qo'shsangiz, bu probel yo'qoladi.</li>
+<li><b>Probelsiz natija.</b> <code>TO_CHAR(n, 'TM9')</code> eng ixcham ko'rinishni beradi, lekin boshqa format elementlari bilan birikmaydi. Kasr xonalari ham kerak bo'lsa, <code>LTRIM(TO_CHAR(n, '999.99'))</code> yoki <code>FM</code> ishlating.</li>
 <li><b>Yaxlitlash.</b> Formatdagi kasr raqamlari kamroq bo'lsa, son yaxlitlanadi: <code>TO_CHAR(1.239,'9.99')</code> → <code>' 1.24'</code>.</li>
 <li><b>Joy yetmasa</b> — natija <code>#</code> belgilaridan iborat bo'ladi: <code>TO_CHAR(12345,'999')</code> → <code>'####'</code>. Bu xato emas, shuning uchun sezilmay qolishi mumkin!</li>
 </ul>
@@ -212,14 +220,15 @@ DBMS_OUTPUT.PUT_LINE(
    <span class="kw">TO_CHAR</span>(1250000, <span class="str">'FM999G999G999G990D00'</span>,
            <span class="str">'NLS_NUMERIC_CHARACTERS='', '''</span>) || <span class="str">' so''m'</span>);</code></pre>
 
-<h4>CAST funksiyasi</h4>
+<h4 id="cast-funksiyasi">CAST funksiyasi</h4>
 <p><code>CAST(ifoda AS tur)</code> — ANSI standart aylantirish. Sonlar uchun u format modelini qabul qilmaydi, shuning uchun murakkab hollar uchun yaramaydi, lekin oddiy aylantirishlar va turlar orasida (masalan, <code>NUMBER</code> → <code>BINARY_DOUBLE</code>) qulay:</p>
 <pre><code>l_d := <span class="kw">CAST</span>(l_number <span class="kw">AS BINARY_DOUBLE</span>);
-l_s := <span class="kw">CAST</span>(123.45 <span class="kw">AS VARCHAR2</span>(10));
+l_s := <span class="kw">CAST</span>(123.45 <span class="kw">AS VARCHAR2</span>);
 l_n := <span class="kw">CAST</span>(<span class="str">'42'</span> <span class="kw">AS NUMBER</span>);</code></pre>
 <p>PL/SQL ichida <code>CAST</code>ga aniqlik bilan tur berib bo'lmaydigan cheklovlar bor (masalan, <code>CAST(x AS NUMBER(5,2))</code> faqat SQL ichida ishlaydi). Oddiy sonli aylantirishlar uchun <code>TO_NUMBER</code>/<code>TO_CHAR</code> yaxshiroq.</p>
+<p><code>CAST</code>ning ustunligi uning ISO SQL standartida ekanida. PL/SQL'ning o'zi standart bo'lmagani uchun bu faqat SQL buyruqlarida ahamiyatli.</p>
 
-<h4>Yashirin aylantirishlar</h4>
+<h4 id="yashirin-aylantirishlar">Yashirin aylantirishlar</h4>
 <p>PL/SQL kerak bo'lganda sonlarni o'zi aylantiradi: satrni songa (<code>l_n := '42';</code>), sonni satrga (<code>l_s := 42;</code>), turli sonli turlar orasida. 7-bobda aytilganidek, bunga tayanmang:</p>
 <ul>
 <li><b>NLS'ga bog'liqlik:</b> <code>l_n := '1.5';</code> o'nlik belgisi vergul bo'lgan sessiyada <code>VALUE_ERROR</code> beradi.</li>
@@ -232,8 +241,10 @@ l_n := <span class="kw">CAST</span>(<span class="str">'42'</span> <span class="k
 <span class="kw">BEGIN</span>
    l_n := l_bf;               <span class="com">-- 0.949999988 — NUMBER'ga aylantirilganda xatolik ko'rinadi</span>
 <span class="kw">END</span>;</code></pre>
+<p>Yashirin aylantirish natijani taxmin qilishni ham qiyinlashtiradi. <code>l_n := '123.400' || 999;</code> nima beradi? Avval 999 satrga aylanadi, keyin butun satr songa: 123.400999. Aniq yozilsa savol qolmaydi: <code>TO_NUMBER('123.400' || TO_CHAR(999))</code>.</p>
+<p>Muallifning o'zi ham adashgan: <code>FOR bd IN 1..1000000</code> siklida <code>bd</code> tashqaridagi <code>BINARY_DOUBLE</code> o'zgaruvchi emas, sikl yaratgan yangi <code>PLS_INTEGER</code> edi, <code>bd**2</code>dagi <code>2</code> esa <code>NUMBER</code>. Ikki yashirin aylantirish tufayli tez tur sekin ko'ringan.</p>
 
-<h3>Sonli operatorlar</h3>
+<h3 id="sonli-operatorlar">Sonli operatorlar</h3>
 <p>PL/SQL quyidagi arifmetik operatorlarni qo'llab-quvvatlaydi. Ustuvorlik tartibida (yuqoridan pastga):</p>
 <table>
 <tr><th>Operator</th><th>Amal</th></tr>
@@ -249,8 +260,8 @@ l_n := <span class="kw">CAST</span>(<span class="str">'42'</span> <span class="k
 <p>Bir xil ustuvorlikdagi operatorlar chapdan o'ngga bajariladi. Qavslar bilan tartibni aniq ko'rsating — bu kodni tushunarli qiladi: <code>(a + b) * c</code>. Diqqat: <code>**</code> unar minusdan yuqori turadi, shuning uchun <code>-2**2</code> = <code>-(2**2)</code> = <b>-4</b> (4 emas). Shubha bo'lsa, qavs qo'ying: <code>(-2)**2</code> = 4.</p>
 <p>PL/SQL'da qoldiq olish operatori yo'q (C'dagi <code>%</code> kabi), buning uchun <code>MOD</code> funksiyasi bor. Butun bo'lish ham yo'q — <code>TRUNC(a / b)</code> ishlatiladi.</p>
 
-<h3>Sonli funksiyalar</h3>
-<h4>Yaxlitlash va kesish funksiyalari</h4>
+<h3 id="sonli-funksiyalar">Sonli funksiyalar</h3>
+<h4 id="yaxlitlash-va-kesish-funksiyalari">Yaxlitlash va kesish funksiyalari</h4>
 <table>
 <tr><th>Funksiya</th><th>Vazifasi</th><th>2.5</th><th>-2.5</th><th>2.4</th></tr>
 <tr><td><code>ROUND(x)</code></td><td>eng yaqin butunga (0.5 — noldan uzoqqa)</td><td>3</td><td>-3</td><td>2</td></tr>
@@ -265,17 +276,18 @@ l_n := <span class="kw">CAST</span>(<span class="str">'42'</span> <span class="k
 <span class="kw">TRUNC</span>(1234.5678, -3)    <span class="com">-- 1000</span></code></pre>
 <p><code>BINARY_FLOAT</code>/<code>DOUBLE</code> uchun <code>ROUND</code> "bankir yaxlitlashi"ni (eng yaqin juftga: 2.5 → 2) ishlatadi — IEEE standartiga ko'ra. <code>NUMBER</code> uchun esa doim noldan uzoqqa.</p>
 
-<h4>Trigonometrik funksiyalar</h4>
+<h4 id="trigonometrik-funksiyalar">Trigonometrik funksiyalar</h4>
 <p>Oracle to'liq trigonometrik to'plamni beradi: <code>SIN</code>, <code>COS</code>, <code>TAN</code>, <code>ASIN</code>, <code>ACOS</code>, <code>ATAN</code>, <code>ATAN2(y, x)</code>, giperbolik <code>SINH</code>, <code>COSH</code>, <code>TANH</code>. Burchaklar <b>radianlarda</b>. <code>PI</code> konstantasi yo'q, uni hisoblaysiz:</p>
 <pre><code>c_pi <span class="kw">CONSTANT NUMBER</span> := <span class="kw">ACOS</span>(-1);           <span class="com">-- 3.14159...</span>
 l_sin30 := <span class="kw">SIN</span>(30 * c_pi / 180);           <span class="com">-- gradusni radianga: 0.5</span></code></pre>
 
-<h4>Sonli funksiyalar bo'yicha qisqa ma'lumotnoma</h4>
+<h4 id="sonli-funksiyalar-boyicha-qisqa-malumotnoma">Sonli funksiyalar bo'yicha qisqa ma'lumotnoma</h4>
 <table>
 <tr><th>Funksiya</th><th>Vazifasi</th></tr>
 <tr><td><code>ABS(n)</code></td><td>Mutlaq qiymat</td></tr>
 <tr><td><code>ACOS</code>, <code>ASIN</code>, <code>ATAN</code>, <code>ATAN2</code></td><td>Teskari trigonometrik funksiyalar</td></tr>
 <tr><td><code>BITAND(a, b)</code></td><td>Ikki butun sonning bitli "va"si</td></tr>
+<tr><td><code>BIN_TO_NUM(b1, b2, ...)</code></td><td>Bitlardan son: <code>BIN_TO_NUM(1,1,0,0)</code> → 12 (faqat SQL'da, <code>STANDARD</code> paketida yo'q)</td></tr>
 <tr><td><code>CEIL(n)</code>, <code>FLOOR(n)</code></td><td>Yuqoriga / pastga butunlash</td></tr>
 <tr><td><code>COS</code>, <code>COSH</code>, <code>SIN</code>, <code>SINH</code>, <code>TAN</code>, <code>TANH</code></td><td>Trigonometrik va giperbolik funksiyalar</td></tr>
 <tr><td><code>EXP(n)</code></td><td>e<sup>n</sup></td></tr>
@@ -284,7 +296,7 @@ l_sin30 := <span class="kw">SIN</span>(30 * c_pi / 180);           <span class="
 <tr><td><code>MOD(m, n)</code></td><td>Qoldiq; ishorasi <code>m</code>ga teng; <code>n</code> = 0 bo'lsa — <code>m</code></td></tr>
 <tr><td><code>NANVL(x, y)</code></td><td>x NaN bo'lsa y</td></tr>
 <tr><td><code>POWER(m, n)</code></td><td>m<sup>n</sup> (<code>**</code> bilan bir xil)</td></tr>
-<tr><td><code>REMAINDER(m, n)</code></td><td>IEEE qoldig'i: <code>m - n*ROUND(m/n)</code> (<code>MOD</code> esa <code>FLOOR</code> asosida) — natija manfiy bo'lishi mumkin</td></tr>
+<tr><td><code>REMAINDER(m, n)</code></td><td>Qoldiq: <code>m - n*ROUND(m/n)</code>, natija musbat sonlarda ham manfiy bo'lishi mumkin. <code>MOD</code> esa bo'linmani nol tomonga kesadi (<code>m - n*TRUNC(m/n)</code>)</td></tr>
 <tr><td><code>ROUND(n [, d])</code>, <code>TRUNC(n [, d])</code></td><td>Yaxlitlash, kesish</td></tr>
 <tr><td><code>SIGN(n)</code></td><td>-1, 0 yoki 1</td></tr>
 <tr><td><code>SQRT(n)</code></td><td>Kvadrat ildiz</td></tr>
@@ -295,8 +307,9 @@ l_sin30 := <span class="kw">SIN</span>(30 * c_pi / 180);           <span class="
 <span class="kw">REMAINDER</span>(10, 3)    <span class="com">-- 1</span>
 <span class="kw">REMAINDER</span>(11, 3)    <span class="com">-- -1  (11 - 3*ROUND(3.67) = 11 - 12)</span>
 <span class="kw">WIDTH_BUCKET</span>(73, 0, 100, 10)   <span class="com">-- 8 — 70..79 oralig'i</span></code></pre>
+<p>Juft-toqlikni tekshirish: <code>MOD(n, 2) = 0</code> — juft, <code>MOD(n, 2) &lt;&gt; 0</code> — toq. <code>= 1</code> deb yozmang: manfiy toq sonda <code>MOD</code> −1 qaytaradi (kitobdagi <code>is_odd</code> shu holatda adashadi). <code>POWER</code>da asos manfiy bo'lsa, daraja butun bo'lishi kerak. Funksiya qaysi turlar uchun yuklanganini <code>DESCRIBE SYS.STANDARD</code> ko'rsatadi.</p>
 
-<div class="summary"><h4>Bob xulosasi</h4>
+<div class="summary"><h4 id="bob-xulosasi">Bob xulosasi</h4>
 <ul>
 <li><code>NUMBER(p,s)</code> — aniq o'nlik son; pul uchun yagona to'g'ri tanlov. Masshtab manfiy yoki aniqlikdan katta bo'lishi mumkin.</li>
 <li><code>PLS_INTEGER</code> — tez 32 bitli butun; to'lib ketsa ORA-01426. <code>BINARY_INTEGER</code> endi uning sinonimi.</li>
@@ -310,6 +323,7 @@ l_sin30 := <span class="kw">SIN</span>(30 * c_pi / 180);           <span class="
 </main>
 </div>
 <button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/sections.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>
