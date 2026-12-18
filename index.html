@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oracle PL/SQL o'zbekcha qo'llanma</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="index">
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<header class="hero" id="kirish">
+  <h1>Oracle PL/SQL dasturlash — o'zbekcha qo'llanma</h1>
+  <p>Steven Feuerstein va Bill Pribylning <i>Oracle PL/SQL Programming</i> (6-nashr, 2014) kitobi bo'yicha, boblar va bo'limlar tartibi saqlangan holda, o'zbek tilida qayta tushuntirilgan o'quv qo'llanma.</p>
+</header>
+
+<div class="box note"><b class="t">Bu qo'llanma qanday tuzilgan</b>
+Har bir bob kitobdagi bo'limlar ketma-ketligida, birorta mavzu tashlab ketilmasdan yoritiladi. Matn so'zma-so'z tarjima emas: har bir g'oya o'zbek tilida o'z so'zlarimiz bilan tushuntirilgan, kod misollari esa yangidan yozilgan (jadval va o'zgaruvchi nomlari o'zbekcha). Texnik atamalar birinchi marta uchraganda inglizcha asli qavs ichida beriladi — Oracle hujjatlari va xato xabarlarida aynan shu so'zlar ishlatiladi. Kitobning o'zini qo'lingizda ochib, yonma-yon o'qish uchun ham qulay.</div>
+
+<div class="box tip"><b class="t">Misollar uchun jadvallar</b>
+Boblardagi misollarning ko'pi quyidagi ikkita jadvalga tayanadi. Ularni o'z sxemangizda yaratib, kodni o'zingiz ishga tushirib ko'ring.
+<pre><code><span class="kw">CREATE TABLE</span> kitoblar (
+   id          <span class="kw">NUMBER PRIMARY KEY</span>,
+   nomi        <span class="kw">VARCHAR2</span>(200),
+   muallif     <span class="kw">VARCHAR2</span>(200),
+   sahifalar   <span class="kw">NUMBER</span>
+);
+
+<span class="kw">CREATE TABLE</span> hisoblar (
+   id          <span class="kw">NUMBER PRIMARY KEY</span>,
+   egasi       <span class="kw">VARCHAR2</span>(100),
+   balans      <span class="kw">NUMBER</span>(12,2)
+);</code></pre></div>
+
+
+<div id="cards"></div>
+</main>
+</div>
+<button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/site.js"></script>
+</body>
+</html>

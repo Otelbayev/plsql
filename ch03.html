@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3-bob. Til asoslari</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ch03">
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<section class="chapter">
+<div class="chapter-label">I qism · 3-bob</div>
+<h2>Til asoslari</h2>
+<p>Har bir til — xoh u inson tili bo'lsin, xoh dasturlash tili — o'z sintaksisi, lug'ati va belgilar to'plamiga ega. Bu bobda PL/SQL'ning asosiy qurilish bloklari ko'rib chiqiladi: blok tuzilishi, ko'rinish sohasi, belgilar to'plami, identifikatorlar, literallar, nuqtali vergul, izohlar, <code>PRAGMA</code> va belgilar (labels).</p>
+
+<h3>PL/SQL blok tuzilishi</h3>
+<p>PL/SQL'da, ko'pchilik tillardagidek, kodning eng kichik mantiqiy birligi — <b>blok</b>. Blok bir xil tarzda tuzilgan va ko'rinish sohasini (scope) belgilaydi: blok ichida e'lon qilingan o'zgaruvchi faqat shu blok ichida ishlaydi. Blokda to'rtta qism bo'lishi mumkin:</p>
+<table>
+<tr><th>Qism</th><th>Majburiymi?</th><th>Vazifasi</th></tr>
+<tr><td><b>Sarlavha</b> (header)</td><td>Faqat nomli bloklarda</td><td>Blok qanday chaqirilishini belgilaydi: turi (protsedura/funksiya), nomi, parametrlari, qaytariladigan turi.</td></tr>
+<tr><td><b>E'lonlar bo'limi</b> (declaration)</td><td>Yo'q</td><td>O'zgaruvchilar, kursorlar, ichki bloklar e'lon qilinadi. Anonim blokda <code>DECLARE</code> bilan boshlanadi.</td></tr>
+<tr><td><b>Bajariluvchi bo'lim</b> (execution)</td><td><b>Ha</b> (kamida bitta operator)</td><td><code>BEGIN</code> va <code>END</code> orasidagi, PL/SQL dvigateli bajaradigan operatorlar.</td></tr>
+<tr><td><b>Istisnolar bo'limi</b> (exception)</td><td>Yo'q</td><td><code>EXCEPTION</code> kalit so'zidan keyin; bajariluvchi bo'limda yuz bergan xatolarni ushlaydi.</td></tr>
+</table>
+<pre><code><span class="kw">PROCEDURE</span> oylik_hisobot (p_oy <span class="kw">IN DATE</span>)   <span class="com">-- sarlavha</span>
+<span class="kw">IS</span>
+   l_jami <span class="kw">NUMBER</span>;                          <span class="com">-- e'lonlar</span>
+<span class="kw">BEGIN</span>
+   l_jami := 0;                             <span class="com">-- bajariluvchi bo'lim</span>
+   ...
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN OTHERS THEN</span>                         <span class="com">-- istisnolar</span>
+      ...
+<span class="kw">END</span> oylik_hisobot;</code></pre>
+
+<h4>Anonim bloklar</h4>
+<p>Nomi va sarlavhasi bo'lmagan blok <b>anonim blok</b> deyiladi. U bazada saqlanmaydi, shuning uchun uni nom bilan chaqirib bo'lmaydi: yo bir marta skript sifatida bajariladi, yo boshqa dastur ichiga joylashtiriladi (masalan, trigger tanasi yoki Java'dan yuborilgan blok). Umumiy shakl:</p>
+<pre><code>[ <span class="kw">DECLARE</span> ... e'lonlar ... ]
+<span class="kw">BEGIN</span>
+   ... bajariladigan operatorlar ...
+[ <span class="kw">EXCEPTION</span> ... istisno ishlovchilari ... ]
+<span class="kw">END</span>;</code></pre>
+<p>Kvadrat qavslar ixtiyoriylikni bildiradi. Eng kichik blok:</p>
+<pre><code><span class="kw">BEGIN</span>
+   DBMS_OUTPUT.PUT_LINE(SYSDATE);
+<span class="kw">END</span>;</code></pre>
+<p>Anonim bloklar qayerda ishlatiladi: SQL*Plus skriptlarida, Oracle Forms va Reports'dagi triggerlar ichida, ma'lumotlar bazasi triggerlarining tanasida, boshqa tillardan (Java, PHP, Python) PL/SQL chaqirishda va dinamik PL/SQL'da (<code>EXECUTE IMMEDIATE</code>).</p>
+
+<h4>Nomli bloklar</h4>
+<p>Sarlavhasi bor bloklar — <b>nomli bloklar</b>: protseduralar, funksiyalar, paketlar, triggerlar, obyekt turlarining metodlari. Ular bazada saqlanishi va nomi bilan chaqirilishi mumkin. Nomli blokda <code>DECLARE</code> yozilmaydi: sarlavhadan keyin <code>IS</code> yoki <code>AS</code> keladi. (17-bobda batafsil.)</p>
+
+<h4>Ichma-ich bloklar</h4>
+<p>Blok boshqa blok ichiga joylashtirilishi mumkin — <b>ichma-ich</b> (nested) yoki "bola" blok:</p>
+<pre><code><span class="kw">PROCEDURE</span> hisobla
+<span class="kw">IS</span>
+   l_tashqi <span class="kw">NUMBER</span> := 10;
+<span class="kw">BEGIN</span>
+   <span class="kw">DECLARE</span>
+      l_ichki <span class="kw">NUMBER</span> := 5;
+   <span class="kw">BEGIN</span>
+      l_tashqi := l_tashqi + l_ichki;   <span class="com">-- ichki blok tashqi o'zgaruvchini ko'radi</span>
+   <span class="kw">EXCEPTION</span>
+      <span class="kw">WHEN</span> VALUE_ERROR <span class="kw">THEN</span> ...       <span class="com">-- xatoni shu yerning o'zida ushlaydi</span>
+   <span class="kw">END</span>;
+   <span class="com">-- bu yerda l_ichki ko'rinmaydi</span>
+<span class="kw">END</span>;</code></pre>
+<p>Ichma-ich bloklarning foydalari: o'zgaruvchilarni faqat kerakli joyda e'lon qilish (kodni tushunish osonlashadi) va xatoni kichik sohada ushlab, tashqi blokning ishini davom ettirish.</p>
+
+<h4>Ko'rinish sohasi (scope)</h4>
+<p>Har bir PL/SQL elementi (o'zgaruvchi, istisno, modul) o'zining <b>sohasiga</b> ega — kodning o'sha elementga murojaat qilish mumkin bo'lgan qismi. Blokda e'lon qilingan element faqat shu blok va uning ichidagi bloklarda mavjud. Paket spetsifikatsiyasida e'lon qilingan elementlar esa global hisoblanadi: ularni sessiyadagi istalgan dastur ishlatishi mumkin (agar paketga <code>EXECUTE</code> huquqi bo'lsa), qiymatlari esa butun sessiya davomida saqlanadi.</p>
+<pre><code><span class="kw">PACKAGE</span> sozlamalar <span class="kw">IS</span>
+   g_maks_limit <span class="kw">NUMBER</span> := 1000;   <span class="com">-- global: hamma joydan sozlamalar.g_maks_limit</span>
+<span class="kw">END</span>;</code></pre>
+
+<h4>SQL buyruqlarida barcha o'zgaruvchi va ustun murojaatlarini aniqlashtiring</h4>
+<p>PL/SQL ichidagi SQL'da o'zgaruvchi nomi ustun nomi bilan bir xil bo'lsa, <b>ustun ustun keladi</b>. Bu eng xavfli xatolardan biri:</p>
+<pre><code><span class="kw">PROCEDURE</span> hisobni_ochir (id <span class="kw">IN NUMBER</span>)
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">DELETE FROM</span> hisoblar <span class="kw">WHERE</span> id = id;   <span class="com">-- XATO: "id = id" har doim TRUE — HAMMA qator o'chadi!</span>
+<span class="kw">END</span>;</code></pre>
+<p>Ikki himoya usuli bor. Birinchisi — nomlash qoidasi (parametrlar <code>p_</code>, lokal o'zgaruvchilar <code>l_</code>, globallar <code>g_</code> bilan boshlanadi). Ikkinchisi va ishonchlirog'i — <b>nuqtali aniqlashtirish</b> (qualification): ustunni jadval taxallusi bilan, o'zgaruvchini esa uni e'lon qilgan blok yoki dastur nomi bilan yozish:</p>
+<pre><code><span class="kw">PROCEDURE</span> hisobni_ochir (id <span class="kw">IN NUMBER</span>)
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">DELETE FROM</span> hisoblar h <span class="kw">WHERE</span> h.id = hisobni_ochir.id;
+<span class="kw">END</span>;</code></pre>
+<p>Anonim blok yoki ichma-ich blokdagi o'zgaruvchini aniqlashtirish uchun blokka <b>belgi</b> (label) qo'yiladi:</p>
+<pre><code>&lt;&lt;asosiy&gt;&gt;
+<span class="kw">DECLARE</span>
+   egasi <span class="kw">VARCHAR2</span>(100) := <span class="str">'Ali'</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">UPDATE</span> hisoblar h <span class="kw">SET</span> h.balans = 0 <span class="kw">WHERE</span> h.egasi = asosiy.egasi;
+<span class="kw">END</span>;</code></pre>
+<p>Kitob tavsiyasi: SQL ichidagi <b>har bir</b> ustun va PL/SQL o'zgaruvchisini aniqlashtiring. Bu kodni o'qishni osonlashtiradi va jadvalga keyinchalik o'zgaruvchi nomidagi ustun qo'shilsa ham dastur buzilmaydi.</p>
+
+<h4>Ko'rinuvchanlik (visibility)</h4>
+<p>Element sohada bo'lsa ham, uni har doim oddiy nomi bilan "ko'rib" bo'lmaydi. <b>Ko'rinuvchanlik</b> — elementga faqat nomi bilan (aniqlashtirmasdan) murojaat qilish imkoniyati.</p>
+<p><b>Ko'rinadigan identifikatorlar.</b> Blokning o'zida yoki tashqi blokda e'lon qilingan, ustidan "yopilmagan" elementlarni oddiy nom bilan ishlatish mumkin. Bundan tashqari, <code>STANDARD</code> paketidagi elementlar (masalan, <code>UPPER</code>, <code>SYSDATE</code>, <code>NO_DATA_FOUND</code>) hamma joyda oddiy nom bilan ko'rinadi.</p>
+<p><b>Aniqlashtirilgan identifikatorlar.</b> Boshqa paket yoki sxemadagi elementga nuqta bilan murojaat qilinadi: <code>paket.element</code>, <code>sxema.paket.element</code>, <code>dastur.ozgaruvchi</code>. Masalan, <code>DBMS_OUTPUT.PUT_LINE</code> yoki <code>sozlamalar.g_maks_limit</code>.</p>
+<p><b>Ichki dasturlarda aniqlashtirish va "yopish".</b> Agar ichki blokda tashqi blokdagi bilan bir xil nomli element e'lon qilinsa, ichkisi tashqisini <b>yopadi</b> (shadow). Shunda tashqi elementga faqat blok belgisi yoki dastur nomi orqali murojaat qilish mumkin:</p>
+<pre><code><span class="kw">PROCEDURE</span> tashqi
+<span class="kw">IS</span>
+   qiymat <span class="kw">NUMBER</span> := 1;
+   <span class="kw">PROCEDURE</span> ichki
+   <span class="kw">IS</span>
+      qiymat <span class="kw">NUMBER</span> := 2;                     <span class="com">-- tashqi "qiymat"ni yopadi</span>
+   <span class="kw">BEGIN</span>
+      DBMS_OUTPUT.PUT_LINE(qiymat);          <span class="com">-- 2</span>
+      DBMS_OUTPUT.PUT_LINE(tashqi.qiymat);   <span class="com">-- 1</span>
+   <span class="kw">END</span> ichki;
+<span class="kw">BEGIN</span>
+   ichki;
+<span class="kw">END</span> tashqi;</code></pre>
+<p>Bunday nom takrorlanishlaridan iloji boricha qochish yaxshi; ular kodni chalkashtiradi.</p>
+
+<h3>PL/SQL belgilar to'plami</h3>
+<p>PL/SQL dasturi — matn qatorlari ketma-ketligi va u quyidagi belgilardan tuziladi:</p>
+<table>
+<tr><th>Tur</th><th>Belgilar</th></tr>
+<tr><td>Harflar</td><td><code>A–Z</code>, <code>a–z</code></td></tr>
+<tr><td>Raqamlar</td><td><code>0–9</code></td></tr>
+<tr><td>Belgilar</td><td><code>~ ! @ # $ % * ( ) _ - + = | : ; " ' &lt; &gt; , . ? / ^</code> va boshqalar</td></tr>
+<tr><td>Bo'shliqlar</td><td>Probel, tabulyatsiya, yangi qator, karetka qaytishi</td></tr>
+</table>
+<p>PL/SQL <b>katta-kichik harfni farqlamaydi</b>: <code>BEGIN</code>, <code>begin</code> va <code>Begin</code> bir xil. Faqat satr literallari (qo'shtirnoq ichidagi matn) bundan mustasno. Ba'zi belgilar maxsus ma'noga ega:</p>
+<table>
+<tr><th>Belgi</th><th>Ma'nosi</th></tr>
+<tr><td><code>;</code></td><td>Operator yoki e'lonni tugatadi</td></tr>
+<tr><td><code>%</code></td><td>Atribut ko'rsatkichi (<code>%TYPE</code>, <code>%ROWTYPE</code>, <code>%ISOPEN</code>...); <code>LIKE</code>da ko'p belgili shablon</td></tr>
+<tr><td><code>_</code></td><td><code>LIKE</code>da bitta belgi shabloni</td></tr>
+<tr><td><code>@</code></td><td>Masofaviy baza (database link) ko'rsatkichi</td></tr>
+<tr><td><code>:</code></td><td>Xost (bind) o'zgaruvchi ko'rsatkichi, masalan <code>:soni</code></td></tr>
+<tr><td><code>**</code></td><td>Darajaga ko'tarish</td></tr>
+<tr><td><code>&lt;&gt;</code>, <code>!=</code>, <code>~=</code>, <code>^=</code></td><td>"Teng emas" (hammasi bir xil ma'noli)</td></tr>
+<tr><td><code>||</code></td><td>Satrlarni birlashtirish (konkatenatsiya)</td></tr>
+<tr><td><code>&lt;&lt;</code> va <code>&gt;&gt;</code></td><td>Belgi (label) chegaralari</td></tr>
+<tr><td><code>&lt;=</code>, <code>&gt;=</code></td><td>Kichik yoki teng, katta yoki teng</td></tr>
+<tr><td><code>:=</code></td><td>Qiymat berish (o'zlashtirish)</td></tr>
+<tr><td><code>=&gt;</code></td><td>Nomli parametr uzatish</td></tr>
+<tr><td><code>..</code></td><td>Diapazon (<code>FOR i IN 1..10</code>)</td></tr>
+<tr><td><code>--</code></td><td>Bir qatorli izoh</td></tr>
+<tr><td><code>/*</code> va <code>*/</code></td><td>Ko'p qatorli izoh chegaralari</td></tr>
+</table>
+<p>Belgilar birgalikda <b>leksik birliklar</b>ni hosil qiladi — tilning eng kichik qismlari: identifikatorlar, literallar, ajratuvchilar va izohlar.</p>
+
+<h3>Identifikatorlar</h3>
+<p><b>Identifikator</b> — PL/SQL obyekti nomi: o'zgaruvchi, konstanta, istisno, kursor, dastur, paket, belgi, saqlangan so'z va h.k. Qoidalar:</p>
+<ul>
+<li>Uzunligi 30 belgigacha (Oracle 12.2'dan boshlab 128 baytgacha).</li>
+<li>Harf bilan boshlanishi shart.</li>
+<li>Faqat harflar, raqamlar, <code>$</code>, <code>_</code> va <code>#</code> bo'lishi mumkin.</li>
+<li>Probel bo'lmasligi kerak.</li>
+</ul>
+<p>To'g'ri: <code>l_soni</code>, <code>hisob#</code>, <code>jami_$</code>. Noto'g'ri: <code>1chi_oy</code> (raqam bilan boshlangan), <code>umumiy-summa</code> (chiziqcha), <code>yillik summa</code> (probel), <code>hisobni_ochiradigan_juda_uzun_protsedura_nomi_2014</code> (30 dan ortiq, 12.2 gacha).</p>
+<p>Katta-kichik harf farqlanmagani uchun <code>l_Soni</code> va <code>L_SONI</code> bir xil identifikator. Identifikatorni <b>qo'shtirnoq</b> ichiga olsangiz, bu qoidalar chetlab o'tiladi va katta-kichik harf ham farqlanadi:</p>
+<pre><code><span class="kw">DECLARE</span>
+   "Mening o'zgaruvchim" <span class="kw">NUMBER</span>;    <span class="com">-- qonuniy, lekin TAVSIYA ETILMAYDI</span>
+   "end"                   <span class="kw">DATE</span>;     <span class="com">-- zahiralangan so'zni ham nom qilib bo'ladi</span></code></pre>
+<p>Bunday nomlar faqat boshqa tizimlardan kelgan nostandart nomli jadvallar bilan ishlashda kerak bo'ladi.</p>
+
+<h4>Zahiralangan so'zlar</h4>
+<p>Ba'zi identifikatorlar PL/SQL uchun maxsus ma'noga ega va ularni o'z elementlaringizga nom qilib berishdan saqlaning. Ular ikki toifaga bo'linadi:</p>
+<ul>
+<li><b>Zahiralangan so'zlar</b> (reserved words) — <code>BEGIN</code>, <code>END</code>, <code>IF</code>, <code>LOOP</code>, <code>SELECT</code> va h.k. Ularni nom sifatida ishlatsangiz, kompilyatsiya xatosi chiqadi: <code>DECLARE end VARCHAR2(10);</code> ishlamaydi.</li>
+<li><b><code>STANDARD</code> paketidagi identifikatorlar</b> — tilning o'rnatilgan funksiyalari, turlari va istisnolari (<code>UPPER</code>, <code>DATE</code>, <code>NO_DATA_FOUND</code> va h.k.). Ular texnik jihatdan zahiralanmagan, ya'ni xuddi shunday nomli o'zgaruvchi e'lon qilish mumkin, lekin shunda siz o'rnatilgan elementni <b>yopib qo'yasiz</b> va g'alati xatolar paydo bo'ladi.</li>
+</ul>
+<pre><code><span class="kw">DECLARE</span>
+   no_data_found <span class="kw">EXCEPTION</span>;    <span class="com">-- standart istisnoni yopdik!</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">SELECT</span> ... <span class="kw">INTO</span> ...         <span class="com">-- qator topilmasa, STANDARD.NO_DATA_FOUND ko'tariladi,</span>
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> no_data_found <span class="kw">THEN</span> ... <span class="com">-- lekin bu ishlovchi BIZNING istisnomizni kutadi — ushlanmaydi!</span>
+<span class="kw">END</span>;</code></pre>
+<p>Zahiralangan so'zlar ro'yxatini <code>V$RESERVED_WORDS</code> ko'rinishidan olish mumkin. Eng oddiy qoida: o'z elementlaringizni <code>l_</code>, <code>g_</code>, <code>p_</code>, <code>e_</code> kabi prefikslar bilan nomlang — shunda tasodifan zahiralangan so'zga to'g'ri kelmaydi.</p>
+
+<h4>Bo'shliqlar va kalit so'zlar</h4>
+<p>Identifikatorlar va kalit so'zlar kamida bitta bo'shliq (probel, tab, yangi qator) yoki ajratuvchi bilan ajratilishi kerak: <code>IF x = 1 THEN</code> to'g'ri, <code>IFx=1THEN</code> esa yo'q. Ammo ajratuvchilar atrofida bo'shliq shart emas: <code>l_a:=l_b+1;</code> qonuniy. Bir nechta probel, tab va yangi qatorlar bitta bo'shliq kabi qabul qilinadi, shuning uchun kodni chekinishlar va bo'sh qatorlar bilan o'qishga qulay qilib joylashtiring. Faqat bitta istisno: satr literali ichidagi bo'shliq ahamiyatli.</p>
+
+<h3>Literallar</h3>
+<p><b>Literal</b> — identifikator orqali emas, bevosita yozilgan qiymat: <code>415</code>, <code>21.6</code>, <code>'Toshkent'</code>, <code>TRUE</code>, <code>NULL</code>. Literallar to'rt xil:</p>
+<ul>
+<li><b>Sonlar:</b> <code>415</code>, <code>21.6</code>, <code>NULL</code></li>
+<li><b>Satrlar:</b> <code>'Bu kitobim'</code>, <code>'31-DEC-2014'</code>, <code>NULL</code></li>
+<li><b>Vaqt oraliqlari:</b> <code>INTERVAL '25-6' YEAR TO MONTH</code>, <code>INTERVAL '-18' MONTH</code></li>
+<li><b>Mantiqiy:</b> <code>TRUE</code>, <code>FALSE</code>, <code>NULL</code></li>
+</ul>
+<p>Sana uchun alohida literal yo'q deb aytish mumkin — <code>'31-DEC-2014'</code> shunchaki satr bo'lib, kerak bo'lganda u sana turiga yashirin aylantiriladi. Lekin ANSI uslubidagi sana va vaqt belgisi literallari mavjud:</p>
+<pre><code><span class="kw">DATE</span> <span class="str">'2014-12-31'</span>
+<span class="kw">TIMESTAMP</span> <span class="str">'2014-12-31 23:59:59.000'</span>
+<span class="kw">TIMESTAMP WITH TIME ZONE</span> <span class="str">'2014-12-31 23:59:59 +05:00'</span></code></pre>
+<p>Satr literallarida katta-kichik harf <b>farqlanadi</b>: <code>'Toshkent'</code> va <code>'TOSHKENT'</code> turli qiymat.</p>
+
+<h4>NULL qiymatlar</h4>
+<p><b>NULL</b> — "qiymat yo'q" yoki "noma'lum". Muhim qoidalar:</p>
+<ul>
+<li>Oracle'da <b>uzunligi nolga teng satr</b> (<code>''</code>) <code>VARCHAR2</code> uchun <code>NULL</code> bilan bir xil. Ya'ni <code>''</code> bilan taqqoslash ham <code>NULL</code>ga olib keladi. (<code>CHAR</code>da biroz boshqacha: <code>''</code> belgilangan uzunlikkacha probellar bilan to'ldirilishi mumkin.)</li>
+<li>NULL'ni <code>=</code> bilan tekshirib bo'lmaydi: <code>IF x = NULL</code> hech qachon TRUE bo'lmaydi. To'g'ri yo'li: <code>IS NULL</code> va <code>IS NOT NULL</code>.</li>
+<li>NULL ishtirokidagi ko'pchilik ifodalar NULL beradi: <code>5 + NULL</code> → NULL. Istisno — satr birlashtirish: <code>'abc' || NULL</code> → <code>'abc'</code>.</li>
+</ul>
+<pre><code><span class="kw">IF</span> l_telefon <span class="kw">IS NULL</span> <span class="kw">THEN</span>
+   DBMS_OUTPUT.PUT_LINE(<span class="str">'Telefon kiritilmagan'</span>);
+<span class="kw">END IF</span>;</code></pre>
+<p>Mantiqiy ifodalarda NULL bilan "uch qiymatli mantiq" qanday ishlashi 4-bobda batafsil.</p>
+
+<h4>Satr ichida apostrof (bittalik qo'shtirnoq) yozish</h4>
+<p>Satr literali apostroflar bilan chegaralanadi. Matn ichida apostrof kerak bo'lsa (o'zbekcha matnda bu juda tez-tez!), uni <b>ikki marta</b> yozing:</p>
+<pre><code>l_matn := <span class="str">'O''zbekiston'</span>;            <span class="com">-- natija: O'zbekiston</span>
+l_matn := <span class="str">'Ali''ning kitobi'</span>;        <span class="com">-- natija: Ali'ning kitobi</span>
+l_matn := <span class="str">''''</span>;                      <span class="com">-- natija: bitta apostrof '</span></code></pre>
+<p>Oracle 10g'dan boshlab buni osonlashtiruvchi <b>q-tirnoq</b> (alternativ tirnoq) mexanizmi bor: <code>q'</code> dan keyin o'zingiz tanlagan chegaralovchi belgi keladi, ichidagi apostroflar oddiy belgi sifatida qabul qilinadi:</p>
+<pre><code>l_matn := q<span class="str">'[O'zbekiston Respublikasi]'</span>;
+l_matn := q<span class="str">'{G'afur G'ulom}'</span>;
+l_matn := q<span class="str">'!Ali'ning kitobi!'</span>;</code></pre>
+<p>Chegaralovchi sifatida <code>[ ]</code>, <code>{ }</code>, <code>( )</code>, <code>&lt; &gt;</code> juftliklari yoki matnda uchramaydigan istalgan boshqa belgi ishlatiladi.</p>
+<div class="box tip"><b class="t">O'zbek tilida yozuvchilar uchun maslahat</b>O'zbekcha matnlarda <code>o'</code>, <code>g'</code> va tutuq belgisi juda ko'p uchraydi. SQL skriptlarda <code>q'[...]'</code> sintaksisidan foydalanish xatolarni keskin kamaytiradi. Bazada esa (agar imkon bo'lsa) to'g'ri o'zbek belgisi <code>ʻ</code> (U+02BB) ishlatilishi qidiruv va saralashda chalkashlikni yo'qotadi — bu masala 25-bobda (globallashtirish) ko'riladi.</div>
+
+<h4>Sonli literallar</h4>
+<p>Sonli literallar butun (<code>415</code>, <code>-7</code>) yoki haqiqiy (<code>21.6</code>, <code>.005</code>, <code>-3.0</code>) bo'lishi mumkin. Ilmiy yozuv ham qabul qilinadi: <code>1.5E3</code> = 1500, <code>2e-2</code> = 0.02. Bunday literallar standart bo'yicha <code>NUMBER</code> turida bo'ladi. Oracle 10g'dan boshlab IEEE 754 standartidagi <code>BINARY_FLOAT</code> va <code>BINARY_DOUBLE</code> turlari uchun maxsus qo'shimchalar bor: <code>0.095f</code> (BINARY_FLOAT) va <code>0.095d</code> (BINARY_DOUBLE). Ularda yaqinlashtirilgan hisob-kitob tezroq bajariladi (9-bobga qarang).</p>
+<p>Shuningdek, maxsus nomlangan qiymatlar bor: <code>BINARY_FLOAT_NAN</code> (son emas), <code>BINARY_FLOAT_INFINITY</code> (cheksizlik), <code>BINARY_DOUBLE_MAX_NORMAL</code> va boshqalar.</p>
+
+<h4>Mantiqiy (Boolean) literallar</h4>
+<p>PL/SQL'da <code>BOOLEAN</code> turi uchun ikkita literal bor: <code>TRUE</code> va <code>FALSE</code> (va albatta <code>NULL</code>). Ular <b>satr emas</b>, ularni qo'shtirnoqqa olmang. Mantiqiy o'zgaruvchini shartda to'g'ridan-to'g'ri ishlatish mumkin:</p>
+<pre><code><span class="kw">DECLARE</span>
+   l_faol <span class="kw">BOOLEAN</span> := <span class="kw">TRUE</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">IF</span> l_faol <span class="kw">THEN</span>                 <span class="com">-- "IF l_faol = TRUE" deb yozish ortiqcha</span>
+      ...
+   <span class="kw">END IF</span>;
+<span class="kw">END</span>;</code></pre>
+<div class="box note"><b class="t">Eslatma</b>2014-yildagi Oracle'da <code>BOOLEAN</code> faqat PL/SQL'da bor edi — jadval ustuni yoki SQL so'rovida ishlatib bo'lmasdi. Oracle 23ai'dan boshlab SQL'da ham <code>BOOLEAN</code> turi paydo bo'ldi.</div>
+
+<h3>Nuqtali vergul ajratuvchisi</h3>
+<p>PL/SQL dasturi e'lonlar va operatorlardan iborat va ularning har biri <b>nuqtali vergul</b> (<code>;</code>) bilan tugaydi. Yangi qator operatorni tugatmaydi, shuning uchun bitta operatorni bir necha qatorga yozish ham, bir qatorda bir nechta operator yozish ham mumkin:</p>
+<pre><code><span class="kw">IF</span> l_soni &gt; 100
+<span class="kw">THEN</span>
+   l_holat := <span class="str">'KO''P'</span>;
+<span class="kw">END IF</span>;        <span class="com">-- butun IF operatori shu yerda tugaydi</span>
+
+l_a := 1; l_b := 2;   <span class="com">-- bir qatorda ikki operator (lekin o'qish qiyinlashadi)</span></code></pre>
+<p>E'tibor bering: <code>END IF</code>, <code>END LOOP</code>, <code>END</code> dan keyin ham nuqtali vergul qo'yiladi — ular murakkab operatorning tugashi.</p>
+
+<h3>Izohlar</h3>
+<p>Kodni tushuntiruvchi izohlar (comments) kompilyator tomonidan e'tiborsiz qoldiriladi. Ular ikki xil.</p>
+<h4>Bir qatorli izoh</h4>
+<p>Ikkita chiziqcha (<code>--</code>) dan qator oxirigacha bo'lgan hamma narsa izoh. U qator boshida yoki kod ortida bo'lishi mumkin:</p>
+<pre><code><span class="com">-- Oylik hisobotni tayyorlash</span>
+<span class="kw">IF</span> l_oy = 12 <span class="kw">THEN</span>   <span class="com">-- dekabr uchun yillik jamlanma ham qo'shiladi</span>
+   ...</code></pre>
+<p>Bu usul kod qatorini vaqtincha "o'chirib qo'yish" uchun ham qulay — boshiga <code>--</code> qo'yasiz.</p>
+<h4>Ko'p qatorli izoh</h4>
+<p><code>/*</code> va <code>*/</code> orasidagi hamma narsa izoh, bir necha qatorni egallashi mumkin:</p>
+<pre><code><span class="com">/*
+  Muallif: Ali Valiyev
+  Sana   : 2014-12-31
+  Vazifa : hisoblar bo'yicha oylik hisobot
+*/</span></code></pre>
+<p>Ko'p qatorli izohlar ichma-ich joylashmaydi: <code>/* tashqi /* ichki */ ... */</code> — birinchi <code>*/</code> izohni tugatadi va qolgan qismi xato beradi. Shuning uchun kod bloklarini o'chirib qo'yishda ehtiyot bo'ling. Muallif tavsiyasi: qisqa izohlar uchun <code>--</code>, dastur sarlavhasidagi katta tushuntirishlar uchun <code>/* */</code> ishlating va SQL*Plus'da <code>/*</code> dan keyin probel qoldiring (aks holda u <code>/</code> bilan chalkashishi mumkin).</p>
+
+<h3>PRAGMA kalit so'zi</h3>
+<p><b>Pragma</b> — dasturni bajarishga emas, <b>kompilyatorga</b> qaratilgan ko'rsatma. Sintaksisi:</p>
+<pre><code><span class="kw">PRAGMA</span> ko'rsatma_nomi;</code></pre>
+<p>Pragmalar e'lonlar bo'limida yoziladi. PL/SQL'dagi asosiy pragmalar:</p>
+<table>
+<tr><th>Pragma</th><th>Vazifasi</th><th>Bob</th></tr>
+<tr><td><code>AUTONOMOUS_TRANSACTION</code></td><td>Blokni asosiy tranzaksiyadan mustaqil, o'zining tranzaksiyasida bajaradi (masalan, xatolar jurnalini asosiy tranzaksiya bekor qilinsa ham saqlab qolish).</td><td>14</td></tr>
+<tr><td><code>EXCEPTION_INIT</code></td><td>O'zingiz e'lon qilgan istisno nomini Oracle xato raqami bilan bog'laydi.</td><td>6</td></tr>
+<tr><td><code>SERIALLY_REUSABLE</code></td><td>Paket holatini sessiya davomida emas, faqat bitta chaqiruv davomida saqlaydi — xotirani tejaydi.</td><td>18</td></tr>
+<tr><td><code>RESTRICT_REFERENCES</code></td><td>Paket dasturining "tozalik darajasi"ni e'lon qiladi (eski versiyalar uchun; 8i'dan keyin deyarli kerak emas).</td><td>17</td></tr>
+<tr><td><code>INLINE</code></td><td>(11g) Kompilyatorga muayyan dastur chaqiruvini "ichiga yoyish" (inline) kerakligini aytadi.</td><td>21</td></tr>
+<tr><td><code>UDF</code></td><td>(12c) Funksiya asosan SQL'dan chaqirilishini bildiradi va uni tezlashtiradi.</td><td>17</td></tr>
+</table>
+<pre><code><span class="kw">DECLARE</span>
+   e_bola_yozuv_bor <span class="kw">EXCEPTION</span>;
+   <span class="kw">PRAGMA EXCEPTION_INIT</span> (e_bola_yozuv_bor, -2292);
+<span class="kw">BEGIN</span>
+   <span class="kw">DELETE FROM</span> hisoblar <span class="kw">WHERE</span> id = 10;
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> e_bola_yozuv_bor <span class="kw">THEN</span>
+      DBMS_OUTPUT.PUT_LINE(<span class="str">'Bu hisobga bog''liq yozuvlar bor, o''chirib bo''lmaydi'</span>);
+<span class="kw">END</span>;</code></pre>
+
+<h3>Belgilar (labels)</h3>
+<p><b>Belgi</b> — PL/SQL kodining muayyan qismini nomlash usuli. U qo'sh burchak qavslar ichida yoziladi: <code>&lt;&lt;nom&gt;&gt;</code>. Belgi bajariladigan operator yoki blok oldidan qo'yiladi (va undan keyin kamida bitta bajariladigan operator bo'lishi shart — kerak bo'lsa <code>NULL;</code>).</p>
+<p>Belgilar uchta maqsadda ishlatiladi:</p>
+<ol>
+<li><b>Anonim blokni nomlash</b> — shunda uning o'zgaruvchilariga aniqlashtirib murojaat qilish mumkin (yuqorida ko'rdik): <code>asosiy.egasi</code>.</li>
+<li><b>Sikllarni nomlash</b> — ichma-ich sikllarda qaysi sikldan chiqishni ko'rsatish va kodni o'qishni osonlashtirish uchun:
+<pre><code>&lt;&lt;yillar&gt;&gt;
+<span class="kw">FOR</span> y <span class="kw">IN</span> 2010 .. 2014 <span class="kw">LOOP</span>
+   &lt;&lt;oylar&gt;&gt;
+   <span class="kw">FOR</span> m <span class="kw">IN</span> 1 .. 12 <span class="kw">LOOP</span>
+      <span class="kw">EXIT</span> yillar <span class="kw">WHEN</span> hisobot_toldi(y, m);   <span class="com">-- ikkala sikldan birdan chiqadi</span>
+   <span class="kw">END LOOP</span> oylar;
+<span class="kw">END LOOP</span> yillar;</code></pre></li>
+<li><b><code>GOTO</code> uchun nishon</b> — <code>GOTO tugash;</code> boshqaruvni <code>&lt;&lt;tugash&gt;&gt;</code> belgisiga o'tkazadi (4-bobda ko'riladi, lekin kamdan-kam ishlatilishi kerak).</li>
+</ol>
+<p>Blok yoki sikl oxirida belgi nomini takrorlash (<code>END LOOP oylar;</code>, <code>END asosiy;</code>) ixtiyoriy, lekin uzun kodni o'qishda juda yordam beradi.</p>
+
+<div class="summary"><h4>Bob xulosasi</h4>
+<ul>
+<li>PL/SQL kodi bloklardan tuziladi: sarlavha, <code>DECLARE</code>/<code>IS</code>, <code>BEGIN</code>…<code>END</code> va <code>EXCEPTION</code>. Faqat bajariluvchi bo'lim majburiy.</li>
+<li>Bloklar anonim, nomli va ichma-ich bo'lishi mumkin; element faqat o'z bloki va ichki bloklarda "yashaydi".</li>
+<li>SQL ichida ustun va o'zgaruvchi nomlari to'qnashsa, ustun g'olib — shuning uchun har doim aniqlashtiring (<code>jadval.ustun</code>, <code>dastur.ozgaruvchi</code>).</li>
+<li>Til katta-kichik harfni farqlamaydi (satr literallaridan tashqari); identifikator harf bilan boshlanadi va 30 belgigacha (12.2+ da 128).</li>
+<li>NULL'ni <code>IS NULL</code> bilan tekshiring; <code>''</code> = NULL. Apostrofni ikki marta yozing yoki <code>q'[...]'</code> ishlating.</li>
+<li>Har bir operator <code>;</code> bilan tugaydi; izohlar <code>--</code> va <code>/* */</code>; <code>PRAGMA</code> kompilyatorga ko'rsatma; belgilar <code>&lt;&lt;nom&gt;&gt;</code> blok va sikllarni nomlaydi.</li>
+</ul></div>
+</section>
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/site.js"></script>
+</body>
+</html>

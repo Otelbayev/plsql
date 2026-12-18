@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10-bob. Sana va vaqt belgilari</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ch10">
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<section class="chapter">
+<div class="chapter-label">III qism · 10-bob</div>
+<h2>Sana va vaqt belgilari</h2>
+<p>Deyarli har bir ilova vaqt bilan ishlaydi: buyurtma qachon berilgan, shartnoma qachon tugaydi, xodim necha yil ishlagan, ikki hodisa orasida qancha vaqt o'tgan. Sana va vaqt hisob-kitoblari murakkab: oylarning kunlari har xil, kabisa yillari, vaqt mintaqalari, yozgi vaqtga o'tish. Oracle bu murakkabliklarni o'z zimmasiga oladigan turlar va funksiyalarni beradi. Bu bobda sana-vaqt (<i>datetime</i>) va interval turlari, joriy vaqtni olish, satr va sanalar orasida aylantirish, literallar, <code>CAST</code>/<code>EXTRACT</code> va sana arifmetikasi ko'rib chiqiladi.</p>
+
+<h3>Sana-vaqt turlari</h3>
+<p>Oracle 9i'gacha faqat <code>DATE</code> bor edi. 9i'da yanada aniq va vaqt mintaqalarini qo'llab-quvvatlaydigan <code>TIMESTAMP</code> turlari qo'shildi. Jami to'rtta tur:</p>
+<table>
+<tr><th>Tur</th><th>Saqlaydi</th><th>Aniqlik</th><th>Vaqt mintaqasi</th></tr>
+<tr><td><code>DATE</code></td><td>asr, yil, oy, kun, soat, daqiqa, soniya</td><td>1 soniya</td><td>yo'q</td></tr>
+<tr><td><code>TIMESTAMP[(p)]</code></td><td><code>DATE</code> + soniyaning kasr qismi</td><td>0–9 xona (standart 6)</td><td>yo'q</td></tr>
+<tr><td><code>TIMESTAMP[(p)] WITH TIME ZONE</code></td><td><code>TIMESTAMP</code> + mintaqa siljishi yoki nomi</td><td>0–9 xona</td><td>saqlanadi</td></tr>
+<tr><td><code>TIMESTAMP[(p)] WITH LOCAL TIME ZONE</code></td><td>bazaning mintaqasiga normallashtirilgan vaqt</td><td>0–9 xona</td><td>saqlanmaydi; o'qishda sessiya mintaqasiga aylantiriladi</td></tr>
+</table>
+<p>Har ikki <code>WITH ... TIME ZONE</code> turi vaqtni global miqyosda to'g'ri taqqoslash imkonini beradi, lekin turlicha:</p>
+<ul>
+<li><b><code>WITH TIME ZONE</code></b> asl mintaqani ham saqlaydi: "Toshkentda soat 14:00 da (+05:00)". Ma'lumot qayerdan kelganini bilish kerak bo'lsa (masalan, mijozning mahalliy vaqti).</li>
+<li><b><code>WITH LOCAL TIME ZONE</code></b> vaqtni baza mintaqasida saqlaydi va har bir foydalanuvchiga uning sessiya mintaqasida ko'rsatadi. Toshkentdagi foydalanuvchi 14:00 ni, Moskvadagi esa o'sha vaqtni 12:00 deb ko'radi. Asl mintaqa yo'qoladi.</li>
+</ul>
+
+<h4>Sana-vaqt o'zgaruvchilarini e'lon qilish</h4>
+<pre><code><span class="kw">DECLARE</span>
+   l_tugilgan      <span class="kw">DATE</span>;
+   l_kirish        <span class="kw">TIMESTAMP</span>;                       <span class="com">-- standart: 6 xona (mikrosoniya)</span>
+   l_aniq          <span class="kw">TIMESTAMP</span>(9);                    <span class="com">-- nanosoniya</span>
+   l_tolov_vaqti   <span class="kw">TIMESTAMP</span>(3) <span class="kw">WITH TIME ZONE</span>;      <span class="com">-- millisoniya + mintaqa</span>
+   l_korish        <span class="kw">TIMESTAMP WITH LOCAL TIME ZONE</span>;</code></pre>
+<p>Aniqlik (<code>p</code>) faqat 0–9 bo'lishi mumkin va literal son bo'lishi kerak (o'zgaruvchi emas). Aniqlik ko'rsatilgan qiymatdan ko'p kasr raqamli qiymat yaxlitlanadi.</p>
+
+<h4>Sana-vaqt turini tanlash</h4>
+<p>Qaysi turni tanlash kerak? Kitob tavsiyalari:</p>
+<ul>
+<li>Soniyadan kichik aniqlik kerak bo'lsa — <code>TIMESTAMP</code> turlaridan biri.</li>
+<li>Vaqt mintaqasini saqlash kerak bo'lsa — <code>TIMESTAMP WITH TIME ZONE</code>.</li>
+<li>Foydalanuvchilar turli mintaqalarda bo'lsa va har biri vaqtni o'z mahalliy ko'rinishida ko'rishi kerak bo'lsa — <code>TIMESTAMP WITH LOCAL TIME ZONE</code>.</li>
+<li>Bular kerak bo'lmasa — <code>DATE</code> yetarli. U boshqa tizimlar va eski kod bilan eng yaxshi mos keladi. Lekin <code>TIMESTAMP</code> ANSI standartiga mos va boshqa bazalarga ko'chishni osonlashtiradi.</li>
+</ul>
+<p>Bitta muhim farq: <code>DATE</code> bilan arifmetika natijasi <b>kunlar soni</b> (son), <code>TIMESTAMP</code> bilan esa <b>interval</b> bo'ladi. Pastda batafsil.</p>
+<div class="box note"><b class="t">Eslatma</b><code>DATE</code> nomi chalg'itadi: u sanagina emas, <b>vaqtni ham</b> (soniyagacha) saqlaydi. <code>SYSDATE</code> = "bugun soat 14:37:12". "Faqat sana" kerak bo'lsa, <code>TRUNC(SYSDATE)</code> ishlating — u vaqtni 00:00:00 ga tushiradi.</div>
+
+<h3>Joriy sana va vaqtni olish</h3>
+<p>Oracle joriy vaqtni olish uchun bir nechta funksiya beradi. Ular ikki o'lchov bo'yicha farqlanadi: <b>qaysi mintaqa</b> (server operatsion tizimi yoki sessiya) va <b>qaysi tur</b> qaytariladi.</p>
+<table>
+<tr><th>Funksiya</th><th>Mintaqa</th><th>Qaytaradi</th></tr>
+<tr><td><code>SYSDATE</code></td><td>server (OT)</td><td><code>DATE</code></td></tr>
+<tr><td><code>SYSTIMESTAMP</code></td><td>server (OT)</td><td><code>TIMESTAMP WITH TIME ZONE</code></td></tr>
+<tr><td><code>CURRENT_DATE</code></td><td>sessiya</td><td><code>DATE</code></td></tr>
+<tr><td><code>CURRENT_TIMESTAMP</code></td><td>sessiya</td><td><code>TIMESTAMP WITH TIME ZONE</code></td></tr>
+<tr><td><code>LOCALTIMESTAMP</code></td><td>sessiya</td><td><code>TIMESTAMP</code> (mintaqasiz)</td></tr>
+</table>
+<p>Mintaqaning o'zini bilish uchun: <code>SESSIONTIMEZONE</code> (sessiya mintaqasi) va <code>DBTIMEZONE</code> (baza mintaqasi, <code>WITH LOCAL TIME ZONE</code> uchun ishlatiladi).</p>
+<pre><code><span class="kw">BEGIN</span>
+   DBMS_OUTPUT.PUT_LINE(<span class="str">'Sessiya: '</span> || SESSIONTIMEZONE);
+   DBMS_OUTPUT.PUT_LINE(<span class="str">'Baza:    '</span> || DBTIMEZONE);
+   DBMS_OUTPUT.PUT_LINE(<span class="kw">TO_CHAR</span>(<span class="kw">SYSDATE</span>, <span class="str">'DD.MM.YYYY HH24:MI:SS'</span>));
+   DBMS_OUTPUT.PUT_LINE(<span class="kw">SYSTIMESTAMP</span>);
+   DBMS_OUTPUT.PUT_LINE(<span class="kw">CURRENT_TIMESTAMP</span>);
+<span class="kw">END</span>;</code></pre>
+<p>Agar server Londonda, foydalanuvchi Toshkentda bo'lsa, <code>SYSDATE</code> London vaqtini, <code>CURRENT_DATE</code> esa Toshkent vaqtini (agar sessiya mintaqasi shunday sozlangan bo'lsa) qaytaradi. Qaysi birini ishlatish ilova talablariga bog'liq; asosiysi — butun ilovada izchil bo'lsin.</p>
+<p>Unumdorlik haqida: <code>SYSDATE</code> va <code>SYSTIMESTAMP</code> PL/SQL'da tez ishlaydi (OT soatini o'qiydi). Agar sikl ichida ko'p marta kerak bo'lsa, bir marta o'zgaruvchiga olib qo'yish yaxshi — bunda butun amal bitta vaqtga ega bo'ladi.</p>
+<div class="box tip"><b class="t">Vaqtni o'lchash uchun</b>Kod qancha vaqt ishlaganini o'lchash uchun <code>DBMS_UTILITY.GET_TIME</code> (soniyaning yuzdan bir qismida) yoki <code>DBMS_UTILITY.GET_CPU_TIME</code> ishlating — ular sana funksiyalaridan aniqroq va arzonroq (21-bob).</div>
+
+<h3>Interval turlari</h3>
+<p><b>Interval</b> — vaqt oralig'i ("3 yil 2 oy", "5 kun 4 soat 30 daqiqa"), vaqt nuqtasi emas. Oracle ikki interval turiga ega, chunki oy va kunlarni aralashtirib bo'lmaydi (oy 28 dan 31 kungacha):</p>
+<ul>
+<li><b><code>INTERVAL YEAR TO MONTH</code></b> — yillar va oylarda;</li>
+<li><b><code>INTERVAL DAY TO SECOND</code></b> — kunlar, soatlar, daqiqalar va soniyalarda (kasr bilan).</li>
+</ul>
+<p>Intervallar uchta asosiy vazifa uchun kerak: ikki sana orasidagi farqni ifodalash, sanaga oraliq qo'shish yoki ayirish, va oraliqni ma'lumot sifatida saqlash (masalan, "kafolat muddati: 2 yil").</p>
+
+<h4>INTERVAL o'zgaruvchilarini e'lon qilish</h4>
+<pre><code>nom <span class="kw">INTERVAL YEAR</span>[(yil_aniqligi)] <span class="kw">TO MONTH</span>;
+nom <span class="kw">INTERVAL DAY</span>[(kun_aniqligi)] <span class="kw">TO SECOND</span>[(soniya_kasr_aniqligi)];</code></pre>
+<ul>
+<li><code>yil_aniqligi</code> — yillar uchun raqamlar soni (0–4, standart 2: ya'ni 99 yilgacha);</li>
+<li><code>kun_aniqligi</code> — kunlar uchun raqamlar soni (0–9, standart 2: 99 kungacha);</li>
+<li><code>soniya_kasr_aniqligi</code> — soniyaning kasr xonalari (0–9, standart 6).</li>
+</ul>
+<pre><code><span class="kw">DECLARE</span>
+   l_kafolat    <span class="kw">INTERVAL YEAR TO MONTH</span>;
+   l_ish_staji  <span class="kw">INTERVAL YEAR</span>(3) <span class="kw">TO MONTH</span>;        <span class="com">-- 999 yilgacha</span>
+   l_davomiylik <span class="kw">INTERVAL DAY</span>(3) <span class="kw">TO SECOND</span>(3);    <span class="com">-- 999 kungacha, millisoniya</span></code></pre>
+<p>Aniqlik yetmasa (masalan, 150 kun standart <code>DAY(2)</code>ga) — <code>ORA-01873: the leading precision of the interval is too small</code>.</p>
+
+<h4>Intervallardan qachon foydalanish kerak</h4>
+<p><b>Vaqt farqini topish.</b> Ikki <code>TIMESTAMP</code> ayirmasi avtomatik ravishda <code>INTERVAL DAY TO SECOND</code> bo'ladi:</p>
+<pre><code><span class="kw">DECLARE</span>
+   l_bosh   <span class="kw">TIMESTAMP</span> := <span class="kw">TIMESTAMP</span> <span class="str">'2014-03-01 09:00:00'</span>;
+   l_oxir   <span class="kw">TIMESTAMP</span> := <span class="kw">TIMESTAMP</span> <span class="str">'2014-03-03 17:45:30'</span>;
+   l_farq   <span class="kw">INTERVAL DAY TO SECOND</span>;
+<span class="kw">BEGIN</span>
+   l_farq := l_oxir - l_bosh;
+   DBMS_OUTPUT.PUT_LINE(l_farq);   <span class="com">-- +02 08:45:30.000000</span>
+<span class="kw">END</span>;</code></pre>
+<p>Yil va oylardagi farq uchun <code>(oxir - bosh) YEAR TO MONTH</code> ifodasi ishlatiladi:</p>
+<pre><code><span class="kw">DECLARE</span>
+   l_ishga_kirgan <span class="kw">DATE</span> := <span class="kw">DATE</span> <span class="str">'2009-09-15'</span>;
+   l_staj         <span class="kw">INTERVAL YEAR</span>(3) <span class="kw">TO MONTH</span>;
+<span class="kw">BEGIN</span>
+   l_staj := (<span class="kw">SYSDATE</span> - l_ishga_kirgan) <span class="kw">YEAR TO MONTH</span>;
+   DBMS_OUTPUT.PUT_LINE(<span class="str">'Staj: '</span> || <span class="kw">EXTRACT</span>(<span class="kw">YEAR FROM</span> l_staj) || <span class="str">' yil '</span>
+                        || <span class="kw">EXTRACT</span>(<span class="kw">MONTH FROM</span> l_staj) || <span class="str">' oy'</span>);
+<span class="kw">END</span>;</code></pre>
+<p><b>Oraliqni ma'lumot sifatida saqlash.</b> Masalan, mahsulotning kafolat muddati jadvalda interval ustuni bo'lsa, tugash sanasini hisoblash oson: <code>sotilgan_sana + kafolat</code>.</p>
+
+<h3>Sana-vaqt aylantirishlari</h3>
+<p>Sanalar ko'pincha tashqi dunyoga satr shaklida chiqadi va satr shaklida kiradi (fayllar, foydalanuvchi formalari, API). Ularni to'g'ri aylantirish — ishonchli kodning asosi.</p>
+
+<h4>Satrdan sana-vaqtga</h4>
+<p>Funksiyalar:</p>
+<pre><code><span class="kw">TO_DATE</span>(satr [, format [, nls_til]])
+<span class="kw">TO_TIMESTAMP</span>(satr [, format [, nls_til]])
+<span class="kw">TO_TIMESTAMP_TZ</span>(satr [, format [, nls_til]])</code></pre>
+<pre><code>l_d  := <span class="kw">TO_DATE</span>(<span class="str">'15.03.2014'</span>, <span class="str">'DD.MM.YYYY'</span>);
+l_d  := <span class="kw">TO_DATE</span>(<span class="str">'15.03.2014 14:30'</span>, <span class="str">'DD.MM.YYYY HH24:MI'</span>);
+l_d  := <span class="kw">TO_DATE</span>(<span class="str">'15-MAR-2014'</span>, <span class="str">'DD-MON-YYYY'</span>, <span class="str">'NLS_DATE_LANGUAGE=AMERICAN'</span>);
+l_ts := <span class="kw">TO_TIMESTAMP</span>(<span class="str">'2014-03-15 14:30:15.123'</span>, <span class="str">'YYYY-MM-DD HH24:MI:SS.FF'</span>);
+l_tz := <span class="kw">TO_TIMESTAMP_TZ</span>(<span class="str">'2014-03-15 14:30 +05:00'</span>, <span class="str">'YYYY-MM-DD HH24:MI TZH:TZM'</span>);</code></pre>
+<p>Format berilmasa, sessiyaning <code>NLS_DATE_FORMAT</code> (yoki <code>NLS_TIMESTAMP_FORMAT</code>, <code>NLS_TIMESTAMP_TZ_FORMAT</code>) ishlatiladi. Bu boshqa sozlamali muhitda kod buzilishiga olib keladi — <b>formatni doim aniq ko'rsating</b>. Oy nomlari (<code>MON</code>, <code>MONTH</code>) va kun nomlari <code>NLS_DATE_LANGUAGE</code>ga bog'liq, shuning uchun ular bilan ishlaganda tilni ham ko'rsating.</p>
+<p>Eng ko'p ishlatiladigan format elementlari (to'liq ro'yxat C-ilovada):</p>
+<table>
+<tr><th>Element</th><th>Ma'nosi</th></tr>
+<tr><td><code>YYYY</code>, <code>YY</code>, <code>RR</code>, <code>RRRR</code></td><td>yil (4 xonali, 2 xonali, 2 xonali "sirpanuvchi oyna" bilan)</td></tr>
+<tr><td><code>MM</code>, <code>MON</code>, <code>MONTH</code></td><td>oy raqami, qisqa nomi, to'liq nomi</td></tr>
+<tr><td><code>DD</code>, <code>DDD</code>, <code>D</code></td><td>oyning kuni, yilning kuni, haftaning kuni</td></tr>
+<tr><td><code>DY</code>, <code>DAY</code></td><td>hafta kunining qisqa / to'liq nomi</td></tr>
+<tr><td><code>HH</code>, <code>HH12</code>, <code>HH24</code></td><td>soat (12 yoki 24 soatlik)</td></tr>
+<tr><td><code>MI</code>, <code>SS</code>, <code>SSSSS</code></td><td>daqiqa, soniya, yarim tundan beri o'tgan soniyalar</td></tr>
+<tr><td><code>FF[1-9]</code></td><td>soniyaning kasr qismi</td></tr>
+<tr><td><code>AM</code>/<code>PM</code></td><td>tushgacha / tushdan keyin</td></tr>
+<tr><td><code>Q</code>, <code>WW</code>, <code>IW</code>, <code>IYYY</code></td><td>chorak, yil haftasi, ISO hafta va ISO yili</td></tr>
+<tr><td><code>TZH</code>, <code>TZM</code>, <code>TZR</code>, <code>TZD</code></td><td>mintaqa soat va daqiqa siljishi, mintaqa nomi, qisqartmasi (yozgi vaqt bilan)</td></tr>
+<tr><td><code>"matn"</code></td><td>qo'shtirnoq ichidagi matn aynan chiqariladi</td></tr>
+</table>
+
+<h4>Sana-vaqtdan satrga</h4>
+<p><code>TO_CHAR(sana [, format [, nls_til]])</code> sanani satrga aylantiradi:</p>
+<pre><code><span class="kw">TO_CHAR</span>(<span class="kw">SYSDATE</span>, <span class="str">'DD.MM.YYYY'</span>)                    <span class="com">-- '15.03.2014'</span>
+<span class="kw">TO_CHAR</span>(<span class="kw">SYSDATE</span>, <span class="str">'HH24:MI:SS'</span>)                    <span class="com">-- '14:30:15'</span>
+<span class="kw">TO_CHAR</span>(<span class="kw">SYSDATE</span>, <span class="str">'Day, DD Month YYYY'</span>)           <span class="com">-- 'Saturday , 15 March     2014'</span>
+<span class="kw">TO_CHAR</span>(<span class="kw">SYSDATE</span>, <span class="str">'YYYY "-yil" DD-MM'</span>)            <span class="com">-- '2014-yil 15-03'</span>
+<span class="kw">TO_CHAR</span>(<span class="kw">SYSDATE</span>, <span class="str">'Q'</span>)                             <span class="com">-- '1' — chorak</span>
+<span class="kw">TO_CHAR</span>(<span class="kw">SYSDATE</span>, <span class="str">'DAY'</span>, <span class="str">'NLS_DATE_LANGUAGE=RUSSIAN'</span>) <span class="com">-- 'СУББОТА    '</span>
+<span class="kw">TO_CHAR</span>(<span class="kw">SYSTIMESTAMP</span>, <span class="str">'HH24:MI:SS.FF3 TZH:TZM'</span>)  <span class="com">-- '14:30:15.123 +05:00'</span></code></pre>
+<p>Format elementlarining harf registri natijaga ta'sir qiladi: <code>MONTH</code> → <code>MARCH</code>, <code>Month</code> → <code>March</code>, <code>month</code> → <code>march</code>. Nomlar eng uzun nom uzunligigacha probel bilan to'ldiriladi — buni <code>FM</code> bilan olib tashlang (pastga qarang).</p>
+<div class="box note"><b class="t">O'zbek tili haqida</b>Oracle'ning <code>NLS_DATE_LANGUAGE</code> ro'yxatida <code>UZBEK</code> tili bor (oylar lotin yozuvida). Agar sizning versiyangizda u bo'lmasa yoki boshqacha nomlar kerak bo'lsa, oy nomlarini o'zingizning massivingizdan oling: <code>l_oylar(EXTRACT(MONTH FROM l_sana))</code>.</div>
+
+<h4>Vaqt mintaqalari bilan ishlash</h4>
+<p>Vaqt mintaqasini ikki usulda ko'rsatish mumkin:</p>
+<ul>
+<li><b>Siljish</b> (offset) — UTC'ga nisbatan soat va daqiqa: <code>+05:00</code>, <code>-08:00</code>. Format elementlari <code>TZH:TZM</code>.</li>
+<li><b>Mintaqa nomi</b> (region) — <code>Asia/Tashkent</code>, <code>Europe/Moscow</code>, <code>America/New_York</code>. Format elementi <code>TZR</code>; ixtiyoriy <code>TZD</code> — yozgi/qishki vaqt qisqartmasi (<code>EST</code>, <code>EDT</code>).</li>
+</ul>
+<pre><code>l_tz := <span class="kw">TO_TIMESTAMP_TZ</span>(<span class="str">'2014-07-01 10:00 Asia/Tashkent'</span>, <span class="str">'YYYY-MM-DD HH24:MI TZR'</span>);
+l_tz := <span class="kw">TO_TIMESTAMP_TZ</span>(<span class="str">'2014-07-01 10:00 America/New_York EDT'</span>,
+                        <span class="str">'YYYY-MM-DD HH24:MI TZR TZD'</span>);</code></pre>
+<p>Nom bilan berish yaxshiroq: siljish yozgi vaqtga o'tishni bilmaydi, nom esa biladi — Oracle mintaqa ma'lumotlari faylidan foydalanib to'g'ri siljishni o'zi hisoblaydi. Mavjud nomlar ro'yxati — <code>V$TIMEZONE_NAMES</code> ko'rinishida.</p>
+<p>Vaqtni boshqa mintaqaga o'tkazish uchun <code>AT TIME ZONE</code> ifodasi:</p>
+<pre><code>l_moskva := l_toshkent <span class="kw">AT TIME ZONE</span> <span class="str">'Europe/Moscow'</span>;
+l_utc    := l_toshkent <span class="kw">AT TIME ZONE</span> <span class="str">'UTC'</span>;
+l_mahalliy := l_utc <span class="kw">AT LOCAL</span>;   <span class="com">-- sessiya mintaqasiga</span></code></pre>
+<p>Sessiya mintaqasini o'zgartirish: <code>ALTER SESSION SET TIME_ZONE = 'Asia/Tashkent';</code> (yoki <code>'+05:00'</code>, <code>LOCAL</code>, <code>DBTIMEZONE</code>).</p>
+<p>Agar <code>TO_TIMESTAMP_TZ</code>ga berilgan satrda mintaqa bo'lmasa, sessiya mintaqasi olinadi.</p>
+
+<h4>Format niqobiga aniq moslikni talab qilish</h4>
+<p>Odatda Oracle satrni format bilan solishtirishda "muloyim": ortiqcha probellar, boshqa ajratuvchilar, oldingi nollar yo'qligi kechiriladi. <code>TO_DATE('1/3/2014', 'DD.MM.YYYY')</code> ishlaydi. Agar ma'lumot formatga <b>aynan</b> mos kelishini talab qilmoqchi bo'lsangiz, formatning boshiga <b><code>FX</code></b> (format exact) qo'shing:</p>
+<pre><code><span class="kw">TO_DATE</span>(<span class="str">'1/3/2014'</span>, <span class="str">'FXDD.MM.YYYY'</span>)    <span class="com">-- XATO: ajratuvchilar va nollar mos emas</span>
+<span class="kw">TO_DATE</span>(<span class="str">'01.03.2014'</span>, <span class="str">'FXDD.MM.YYYY'</span>)  <span class="com">-- ishlaydi</span></code></pre>
+<p><code>FX</code> bilan: ajratuvchilar va literallar aynan mos bo'lishi, raqamli elementlar to'liq uzunlikda (oldingi nollar bilan) bo'lishi, ortiqcha probel bo'lmasligi kerak. Bu kiruvchi ma'lumotni qat'iy tekshirish uchun foydali.</p>
+
+<h4>Aniq moslikni yumshatish</h4>
+<p><code>FX</code> butun formatga ta'sir qiladi. Uni formatning o'rtasida yana bir marta yozsangiz, aniq moslik o'chadi (<code>FX</code> almashtirgich — toggle). Shuningdek, Oracle <code>FX</code>siz ham ba'zi almashtirishlarni bajaradi: masalan, <code>MON</code> o'rniga <code>MONTH</code> nomi, <code>YY</code> o'rniga 4 xonali yil qabul qilinadi; <code>RR</code> esa 4 xonali yilni ham, 2 xonalini ham qabul qiladi.</p>
+
+<h4>Ikki xonali yillarni "sirpanuvchi oyna"da talqin qilish</h4>
+<p>2000-yil muammosi (Y2K) eslatmasi: <code>'15.03.14'</code> — bu 1914 mi yoki 2014 mi? Format elementiga bog'liq:</p>
+<ul>
+<li><code>YY</code> — har doim <b>joriy asr</b>: 2014-yilda <code>'99'</code> → 2099.</li>
+<li><code>RR</code> — <b>sirpanuvchi oyna</b>: joriy yilning oxirgi ikki xonasi va berilgan ikki xonaga qarab asr tanlanadi.</li>
+</ul>
+<table>
+<tr><th></th><th>Berilgan yil 00–49</th><th>Berilgan yil 50–99</th></tr>
+<tr><td><b>Joriy yil 00–49 da tugaydi</b> (masalan, 2014)</td><td>joriy asr: <code>14</code> → 2014</td><td>oldingi asr: <code>99</code> → 1999</td></tr>
+<tr><td><b>Joriy yil 50–99 da tugaydi</b> (masalan, 2060)</td><td>keyingi asr: <code>14</code> → 2114</td><td>joriy asr: <code>99</code> → 2099</td></tr>
+</table>
+<p>Ya'ni 2014-yilda <code>RR</code> bilan 00–49 → 2000–2049, 50–99 → 1950–1999. Tug'ilgan sanalar uchun bu ko'pincha to'g'ri ishlaydi. Lekin eng yaxshisi — <b>doim 4 xonali yil</b> ishlatish.</p>
+
+<h4>Vaqt mintaqalarini satrga aylantirish</h4>
+<p><code>TO_CHAR</code> mintaqa elementlari bilan:</p>
+<pre><code><span class="kw">TO_CHAR</span>(l_tz, <span class="str">'YYYY-MM-DD HH24:MI TZH:TZM'</span>)    <span class="com">-- 2014-07-01 10:00 +05:00</span>
+<span class="kw">TO_CHAR</span>(l_tz, <span class="str">'YYYY-MM-DD HH24:MI TZR'</span>)        <span class="com">-- 2014-07-01 10:00 ASIA/TASHKENT</span>
+<span class="kw">TO_CHAR</span>(l_tz, <span class="str">'HH24:MI TZD'</span>)                   <span class="com">-- qisqartma (masalan, EDT), agar ma'lum bo'lsa</span></code></pre>
+<p>Agar qiymat mintaqa nomisiz, faqat siljish bilan saqlangan bo'lsa, <code>TZR</code> siljishni qaytaradi va <code>TZD</code> bo'sh bo'ladi.</p>
+
+<h4>Natijani FM (fill mode) bilan to'ldirish</h4>
+<p>Oy va kun nomlari standart bo'yicha eng uzun nom uzunligigacha probellar bilan to'ldiriladi, raqamli elementlar esa oldingi nollarga ega. <code>FM</code> modifikatori bularni olib tashlaydi:</p>
+<pre><code><span class="kw">TO_CHAR</span>(<span class="kw">DATE</span> <span class="str">'2014-05-05'</span>, <span class="str">'Month DD, YYYY'</span>)      <span class="com">-- 'May       05, 2014'</span>
+<span class="kw">TO_CHAR</span>(<span class="kw">DATE</span> <span class="str">'2014-05-05'</span>, <span class="str">'FMMonth DD, YYYY'</span>)    <span class="com">-- 'May 5, 2014'</span>
+<span class="kw">TO_CHAR</span>(<span class="kw">DATE</span> <span class="str">'2014-05-05'</span>, <span class="str">'FMMonth FMDD, YYYY'</span>)  <span class="com">-- 'May 05, 2014' — ikkinchi FM o'chiradi</span></code></pre>
+<p><code>FM</code> ham <code>FX</code> kabi almashtirgich: qayta yozilsa, o'chadi.</p>
+
+<h3>Sana va vaqt belgisi literallari</h3>
+<p>ANSI standartidagi literallar formatga va NLS sozlamalariga bog'liq emas — kodda qat'iy sanalar uchun eng yaxshi usul:</p>
+<pre><code><span class="kw">DATE</span> <span class="str">'2014-03-15'</span>                                 <span class="com">-- doim YYYY-MM-DD; vaqti 00:00:00</span>
+<span class="kw">TIMESTAMP</span> <span class="str">'2014-03-15 14:30:00'</span>
+<span class="kw">TIMESTAMP</span> <span class="str">'2014-03-15 14:30:00.123456'</span>
+<span class="kw">TIMESTAMP</span> <span class="str">'2014-03-15 14:30:00 +05:00'</span>             <span class="com">-- WITH TIME ZONE</span>
+<span class="kw">TIMESTAMP</span> <span class="str">'2014-03-15 14:30:00 Asia/Tashkent'</span></code></pre>
+<p><code>DATE</code> literalida vaqt qismi bo'lmaydi. Vaqt kerak bo'lsa — <code>TIMESTAMP</code> literali yoki <code>TO_DATE</code>. Mintaqali literal <code>TIMESTAMP WITH TIME ZONE</code> turiga ega bo'ladi.</p>
+
+<h3>Interval aylantirishlari</h3>
+<h4>Sonlardan intervalga</h4>
+<pre><code><span class="kw">NUMTOYMINTERVAL</span>(son, <span class="str">'YEAR'</span> | <span class="str">'MONTH'</span>)
+<span class="kw">NUMTODSINTERVAL</span>(son, <span class="str">'DAY'</span> | <span class="str">'HOUR'</span> | <span class="str">'MINUTE'</span> | <span class="str">'SECOND'</span>)</code></pre>
+<pre><code><span class="kw">NUMTOYMINTERVAL</span>(2.5, <span class="str">'YEAR'</span>)       <span class="com">-- +02-06 (2 yil 6 oy)</span>
+<span class="kw">NUMTODSINTERVAL</span>(90, <span class="str">'MINUTE'</span>)      <span class="com">-- +00 01:30:00 — avtomatik normallashtirildi</span>
+<span class="kw">NUMTODSINTERVAL</span>(1.75, <span class="str">'DAY'</span>)       <span class="com">-- +01 18:00:00</span></code></pre>
+<p>Bu funksiyalar kasr qiymatlarni ham qabul qiladi va natijani to'g'ri birliklarga taqsimlaydi. O'zgaruvchi birlik bilan ishlashda qulay: <code>l_sana + NUMTODSINTERVAL(l_qiymat, l_birlik)</code>.</p>
+
+<h4>Satrlardan intervalga</h4>
+<pre><code><span class="kw">TO_YMINTERVAL</span>(<span class="str">'02-06'</span>)                    <span class="com">-- 2 yil 6 oy  (format: 'Y-M')</span>
+<span class="kw">TO_DSINTERVAL</span>(<span class="str">'3 04:30:00'</span>)               <span class="com">-- 3 kun 4 soat 30 daqiqa ('D HH:MI:SS')</span>
+<span class="kw">TO_DSINTERVAL</span>(<span class="str">'P3DT4H30M'</span>)                <span class="com">-- ISO 8601 shakli (10g R2'dan)</span>
+<span class="kw">TO_YMINTERVAL</span>(<span class="str">'P2Y6M'</span>)</code></pre>
+<p>Bu funksiyalar format modelini qabul qilmaydi — satr qat'iy shaklda bo'lishi kerak.</p>
+
+<h4>Intervallarni ko'rsatish uchun formatlash</h4>
+<p>Afsuski, <code>TO_CHAR</code> intervallar uchun format modelini qo'llab-quvvatlamaydi: <code>TO_CHAR(l_interval)</code> faqat standart ko'rinish (<code>+02 08:45:30.000000</code>) beradi. Chiroyli matn kerak bo'lsa, qismlarni <code>EXTRACT</code> bilan olib, o'zingiz yig'asiz:</p>
+<pre><code>l_matn := <span class="kw">EXTRACT</span>(<span class="kw">DAY FROM</span> l_farq) || <span class="str">' kun '</span>
+       || <span class="kw">EXTRACT</span>(<span class="kw">HOUR FROM</span> l_farq) || <span class="str">' soat '</span>
+       || <span class="kw">EXTRACT</span>(<span class="kw">MINUTE FROM</span> l_farq) || <span class="str">' daqiqa'</span>;</code></pre>
+
+<h3>Interval literallari</h3>
+<pre><code><span class="kw">INTERVAL</span> <span class="str">'2-6'</span> <span class="kw">YEAR TO MONTH</span>               <span class="com">-- 2 yil 6 oy</span>
+<span class="kw">INTERVAL</span> <span class="str">'18'</span> <span class="kw">MONTH</span>                        <span class="com">-- 18 oy (= 1 yil 6 oy)</span>
+<span class="kw">INTERVAL</span> <span class="str">'3'</span> <span class="kw">YEAR</span>
+<span class="kw">INTERVAL</span> <span class="str">'3 04:30:00'</span> <span class="kw">DAY TO SECOND</span>
+<span class="kw">INTERVAL</span> <span class="str">'90'</span> <span class="kw">MINUTE</span>                       <span class="com">-- 90 daqiqa</span>
+<span class="kw">INTERVAL</span> <span class="str">'4:30'</span> <span class="kw">HOUR TO MINUTE</span>
+<span class="kw">INTERVAL</span> <span class="str">'150'</span> <span class="kw">DAY</span>(3)                      <span class="com">-- aniqlik kerak: 150 &gt; 99</span>
+<span class="kw">INTERVAL</span> <span class="str">'-5'</span> <span class="kw">DAY</span>                          <span class="com">-- manfiy interval</span></code></pre>
+<p>Literal shakli: <code>INTERVAL 'qiymat' boshlovchi_birlik [(aniqlik)] [TO yakunlovchi_birlik]</code>. Boshlovchi birlik uchun aniqlik standart 2 xona.</p>
+
+<h3>CAST va EXTRACT</h3>
+<h4>CAST funksiyasi</h4>
+<p><code>CAST</code> sana-vaqt turlari orasida va satrlar bilan aylantirish uchun ishlatiladi:</p>
+<pre><code><span class="kw">CAST</span>(<span class="kw">SYSDATE</span> <span class="kw">AS TIMESTAMP</span>)                      <span class="com">-- DATE → TIMESTAMP (kasr = 0)</span>
+<span class="kw">CAST</span>(<span class="kw">SYSTIMESTAMP</span> <span class="kw">AS DATE</span>)                      <span class="com">-- kasr va mintaqa yo'qoladi</span>
+<span class="kw">CAST</span>(<span class="str">'15-MAR-2014'</span> <span class="kw">AS DATE</span>)                     <span class="com">-- NLS_DATE_FORMAT ishlatiladi!</span>
+<span class="kw">CAST</span>(l_ts <span class="kw">AS TIMESTAMP WITH TIME ZONE</span>)           <span class="com">-- sessiya mintaqasi qo'shiladi</span></code></pre>
+<p>Satrdan aylantirishda <code>CAST</code> format qabul qilmaydi va NLS sozlamalariga tayanadi, shuning uchun satrlar uchun <code>TO_DATE</code>/<code>TO_TIMESTAMP</code> afzal. <code>CAST</code>ning qulay tomoni — u standart SQL va turlar orasidagi aylantirishda aniq.</p>
+
+<h4>EXTRACT funksiyasi</h4>
+<p><code>EXTRACT</code> sana, vaqt belgisi yoki intervaldan alohida qismni <b>son</b> sifatida (mintaqa nomlari uchun satr) oladi:</p>
+<pre><code><span class="kw">EXTRACT</span>(<span class="kw">YEAR FROM</span> <span class="kw">SYSDATE</span>)                    <span class="com">-- 2014</span>
+<span class="kw">EXTRACT</span>(<span class="kw">MONTH FROM</span> <span class="kw">SYSDATE</span>)                   <span class="com">-- 3</span>
+<span class="kw">EXTRACT</span>(<span class="kw">DAY FROM</span> <span class="kw">SYSDATE</span>)                     <span class="com">-- 15</span>
+<span class="kw">EXTRACT</span>(<span class="kw">HOUR FROM</span> <span class="kw">SYSTIMESTAMP</span>)               <span class="com">-- 14  (DATE'dan soat olib bo'lmaydi!)</span>
+<span class="kw">EXTRACT</span>(<span class="kw">SECOND FROM</span> <span class="kw">SYSTIMESTAMP</span>)             <span class="com">-- 15.123456 (kasr bilan)</span>
+<span class="kw">EXTRACT</span>(<span class="kw">TIMEZONE_HOUR FROM</span> <span class="kw">SYSTIMESTAMP</span>)      <span class="com">-- 5</span>
+<span class="kw">EXTRACT</span>(<span class="kw">TIMEZONE_REGION FROM</span> l_tz)            <span class="com">-- 'Asia/Tashkent'</span>
+<span class="kw">EXTRACT</span>(<span class="kw">DAY FROM</span> <span class="kw">INTERVAL</span> <span class="str">'3 04:30:00'</span> <span class="kw">DAY TO SECOND</span>)   <span class="com">-- 3</span></code></pre>
+<p>Muhim nozik jihat: PL/SQL'da <code>DATE</code> qiymatidan <code>HOUR</code>, <code>MINUTE</code>, <code>SECOND</code> ni <code>EXTRACT</code> bilan olib bo'lmaydi (ANSI qoidasi — <code>DATE</code>da vaqt "yo'q" deb hisoblanadi). Buning uchun <code>CAST(l_sana AS TIMESTAMP)</code> yoki <code>TO_CHAR(l_sana, 'HH24')</code> ishlating.</p>
+<p><code>EXTRACT</code> <code>TO_CHAR</code>dan afzal, chunki u son qaytaradi va NLS'ga bog'liq emas: <code>IF EXTRACT(MONTH FROM l_sana) = 12</code> — <code>IF TO_CHAR(l_sana, 'MM') = '12'</code>dan aniqroq.</p>
+
+<h3>Sana-vaqt arifmetikasi</h3>
+<h4>Intervallar va sana-vaqtlar bilan arifmetika</h4>
+<p>Sana-vaqtga interval qo'shish yoki ayirish natijasi — yana sana-vaqt:</p>
+<pre><code>l_ertaga  := <span class="kw">SYSTIMESTAMP</span> + <span class="kw">INTERVAL</span> <span class="str">'1'</span> <span class="kw">DAY</span>;
+l_kechagi := <span class="kw">SYSTIMESTAMP</span> - <span class="kw">INTERVAL</span> <span class="str">'1 12:00:00'</span> <span class="kw">DAY TO SECOND</span>;
+l_kelasi  := <span class="kw">SYSDATE</span> + <span class="kw">INTERVAL</span> <span class="str">'3'</span> <span class="kw">MONTH</span>;</code></pre>
+<p><b>Oy qo'shishdagi tuzoq.</b> <code>INTERVAL ... MONTH</code> kun raqamini saqlaydi. Agar natijaviy oyda bunday kun bo'lmasa — xato:</p>
+<pre><code><span class="kw">DATE</span> <span class="str">'2014-01-31'</span> + <span class="kw">INTERVAL</span> <span class="str">'1'</span> <span class="kw">MONTH</span>    <span class="com">-- ORA-01839: date not valid for month specified</span>
+<span class="kw">ADD_MONTHS</span>(<span class="kw">DATE</span> <span class="str">'2014-01-31'</span>, 1)         <span class="com">-- 2014-02-28 — oyning oxirgi kuni</span></code></pre>
+<p><code>ADD_MONTHS</code> boshqacha ishlaydi: agar boshlang'ich sana oyning <b>oxirgi kuni</b> bo'lsa, natija ham oyning oxirgi kuni bo'ladi (<code>ADD_MONTHS(DATE '2014-02-28', 1)</code> = 31-mart!). Shuning uchun ehtiyot bo'ling: ikki usul turli natija beradi va qaysi biri to'g'ri ekani biznes qoidasiga bog'liq.</p>
+
+<h4>DATE turi bilan arifmetika</h4>
+<p><code>DATE</code> uchun an'anaviy arifmetika — <b>kunlar</b> bilan:</p>
+<pre><code><span class="kw">SYSDATE</span> + 1                 <span class="com">-- ertaga shu vaqtda</span>
+<span class="kw">SYSDATE</span> - 7                 <span class="com">-- bir hafta oldin</span>
+<span class="kw">SYSDATE</span> + 1/24              <span class="com">-- bir soatdan keyin</span>
+<span class="kw">SYSDATE</span> + 30/(24*60)        <span class="com">-- 30 daqiqadan keyin</span>
+<span class="kw">TRUNC</span>(<span class="kw">SYSDATE</span>) + 1          <span class="com">-- ertaga 00:00:00</span></code></pre>
+<p>Kasr kunlar o'qishni qiyinlashtiradi; intervallar bilan yozish tushunarliroq: <code>SYSDATE + INTERVAL '30' MINUTE</code>.</p>
+
+<h4>Ikki sana-vaqt orasidagi intervalni hisoblash</h4>
+<p>Natija turi operandlarga bog'liq:</p>
+<ul>
+<li><code>DATE - DATE</code> → <b>son</b> (kunlar, kasr bilan): <code>DATE '2014-03-15' - DATE '2014-03-01'</code> = 14.</li>
+<li><code>TIMESTAMP - TIMESTAMP</code> → <code>INTERVAL DAY TO SECOND</code>.</li>
+</ul>
+<pre><code><span class="kw">DECLARE</span>
+   l_kunlar <span class="kw">NUMBER</span>;
+<span class="kw">BEGIN</span>
+   l_kunlar := <span class="kw">SYSDATE</span> - <span class="kw">DATE</span> <span class="str">'2014-01-01'</span>;
+   DBMS_OUTPUT.PUT_LINE(<span class="str">'Yil boshidan: '</span> || <span class="kw">TRUNC</span>(l_kunlar) || <span class="str">' kun'</span>);
+   DBMS_OUTPUT.PUT_LINE(<span class="str">'Soatlarda: '</span> || <span class="kw">ROUND</span>(l_kunlar * 24));
+<span class="kw">END</span>;</code></pre>
+<p><b>Oylar farqi</b> uchun <code>MONTHS_BETWEEN(sana1, sana2)</code> — kasr bilan oylar soni (31 kunlik oy asosida). Ikkala sana oyning bir xil kunida yoki ikkalasi ham oyning oxirgi kunida bo'lsa, natija butun son:</p>
+<pre><code><span class="kw">MONTHS_BETWEEN</span>(<span class="kw">DATE</span> <span class="str">'2014-03-31'</span>, <span class="kw">DATE</span> <span class="str">'2014-02-28'</span>)   <span class="com">-- 1 (ikkalasi oy oxiri)</span>
+<span class="kw">MONTHS_BETWEEN</span>(<span class="kw">DATE</span> <span class="str">'2014-03-15'</span>, <span class="kw">DATE</span> <span class="str">'2014-01-01'</span>)   <span class="com">-- 2.4516...</span>
+
+<span class="com">-- Yoshni hisoblash:</span>
+l_yosh := <span class="kw">TRUNC</span>(<span class="kw">MONTHS_BETWEEN</span>(<span class="kw">SYSDATE</span>, l_tugilgan) / 12);</code></pre>
+
+<h4>DATE va TIMESTAMP'ni aralashtirish</h4>
+<p>Ifodada <code>DATE</code> va <code>TIMESTAMP</code> birga kelsa, <code>DATE</code> <code>TIMESTAMP</code>ga aylantiriladi va natija interval bo'ladi:</p>
+<pre><code>l_farq := <span class="kw">SYSTIMESTAMP</span> - <span class="kw">DATE</span> <span class="str">'2014-01-01'</span>;     <span class="com">-- INTERVAL DAY TO SECOND</span></code></pre>
+<p>Ammo <code>DATE - DATE</code> natijasini intervalga berib bo'lmaydi (u son). Agar interval kerak bo'lsa: <code>NUMTODSINTERVAL(d2 - d1, 'DAY')</code> yoki <code>CAST(d2 AS TIMESTAMP) - CAST(d1 AS TIMESTAMP)</code>. Mintaqasiz va mintaqali vaqtlarni aralashtirganda mintaqasizi sessiya mintaqasida deb olinadi.</p>
+
+<h4>Intervallarni qo'shish va ayirish</h4>
+<p>Bir xil turdagi intervallarni qo'shish va ayirish mumkin:</p>
+<pre><code>l_jami := <span class="kw">INTERVAL</span> <span class="str">'1-6'</span> <span class="kw">YEAR TO MONTH</span> + <span class="kw">INTERVAL</span> <span class="str">'0-8'</span> <span class="kw">YEAR TO MONTH</span>;   <span class="com">-- +02-02</span>
+l_vaqt := <span class="kw">INTERVAL</span> <span class="str">'2'</span> <span class="kw">HOUR</span> - <span class="kw">INTERVAL</span> <span class="str">'45'</span> <span class="kw">MINUTE</span>;                     <span class="com">-- +00 01:15:00</span></code></pre>
+<p><code>YEAR TO MONTH</code> va <code>DAY TO SECOND</code> intervallarini aralashtirib bo'lmaydi — xato.</p>
+
+<h4>Intervallarni ko'paytirish va bo'lish</h4>
+<p>Intervalni songa ko'paytirish yoki bo'lish mumkin (lekin intervalni intervalga emas):</p>
+<pre><code>l_dars   := <span class="kw">INTERVAL</span> <span class="str">'45'</span> <span class="kw">MINUTE</span>;
+l_kunlik := l_dars * 6;                  <span class="com">-- +00 04:30:00 — 6 ta dars</span>
+l_yarim  := <span class="kw">INTERVAL</span> <span class="str">'1-0'</span> <span class="kw">YEAR TO MONTH</span> / 2;    <span class="com">-- +00-06</span></code></pre>
+
+<h4>Cheklanmagan INTERVAL turlaridan foydalanish</h4>
+<p>Interval parametrli protsedura yozsangiz, parametr turi aniqlik bilan e'lon qilinmaydi (<code>INTERVAL DAY TO SECOND</code>), va u <b>standart aniqlik</b>ga (kun uchun 2, soniya uchun 6) ega bo'ladi — katta qiymatlar xatoga olib keladi. Buning uchun Oracle maxsus cheklanmagan subtiplarni beradi:</p>
+<ul>
+<li><code>YMINTERVAL_UNCONSTRAINED</code> — maksimal aniqlikdagi <code>INTERVAL YEAR TO MONTH</code>;</li>
+<li><code>DSINTERVAL_UNCONSTRAINED</code> — maksimal aniqlikdagi <code>INTERVAL DAY TO SECOND</code>.</li>
+</ul>
+<pre><code><span class="kw">FUNCTION</span> intervalni_formatla (p_i <span class="kw">IN</span> DSINTERVAL_UNCONSTRAINED) <span class="kw">RETURN VARCHAR2</span> ...</code></pre>
+<p>Xuddi shunday, vaqt belgilari uchun <code>TIMESTAMP_UNCONSTRAINED</code>, <code>TIMESTAMP_TZ_UNCONSTRAINED</code>, <code>TIMESTAMP_LTZ_UNCONSTRAINED</code> bor (kasr aniqligi 9).</p>
+
+<h3>Sana-vaqt funksiyalari bo'yicha qisqa ma'lumotnoma</h3>
+<table>
+<tr><th>Funksiya</th><th>Vazifasi</th></tr>
+<tr><td><code>ADD_MONTHS(d, n)</code></td><td>Oylar qo'shish (oy oxiri qoidasi bilan)</td></tr>
+<tr><td><code>CAST(x AS tur)</code></td><td>Turlar orasida aylantirish</td></tr>
+<tr><td><code>CURRENT_DATE</code>, <code>CURRENT_TIMESTAMP</code>, <code>LOCALTIMESTAMP</code></td><td>Sessiya mintaqasidagi joriy vaqt</td></tr>
+<tr><td><code>DBTIMEZONE</code>, <code>SESSIONTIMEZONE</code></td><td>Baza / sessiya mintaqasi</td></tr>
+<tr><td><code>EXTRACT(qism FROM x)</code></td><td>Qismni ajratib olish</td></tr>
+<tr><td><code>FROM_TZ(ts, mintaqa)</code></td><td>Mintaqasiz <code>TIMESTAMP</code>ga mintaqa qo'shib <code>WITH TIME ZONE</code> qilish</td></tr>
+<tr><td><code>LAST_DAY(d)</code></td><td>Oyning oxirgi kuni</td></tr>
+<tr><td><code>MONTHS_BETWEEN(d1, d2)</code></td><td>Oylar farqi</td></tr>
+<tr><td><code>NEW_TIME(d, z1, z2)</code></td><td>Eski: <code>DATE</code>ni bir mintaqadan boshqasiga (faqat AQSh mintaqalari); o'rniga <code>AT TIME ZONE</code></td></tr>
+<tr><td><code>NEXT_DAY(d, kun_nomi)</code></td><td>Sanadan keyingi berilgan hafta kuni (masalan, keyingi dushanba); kun nomi NLS tiliga bog'liq</td></tr>
+<tr><td><code>NUMTODSINTERVAL</code>, <code>NUMTOYMINTERVAL</code></td><td>Sondan intervalga</td></tr>
+<tr><td><code>ROUND(d [, fmt])</code></td><td>Sanani yaxlitlash (kun, oy, yil, chorak, hafta...)</td></tr>
+<tr><td><code>SCN_TO_TIMESTAMP(scn)</code>, <code>TIMESTAMP_TO_SCN(ts)</code></td><td>Tizim o'zgarish raqami (SCN) ↔ vaqt (flashback so'rovlari uchun)</td></tr>
+<tr><td><code>SYS_EXTRACT_UTC(ts_tz)</code></td><td>UTC vaqtini olish</td></tr>
+<tr><td><code>SYSDATE</code>, <code>SYSTIMESTAMP</code></td><td>Server OT vaqti</td></tr>
+<tr><td><code>TO_CHAR</code>, <code>TO_DATE</code>, <code>TO_TIMESTAMP</code>, <code>TO_TIMESTAMP_TZ</code></td><td>Satr ↔ sana-vaqt</td></tr>
+<tr><td><code>TO_DSINTERVAL</code>, <code>TO_YMINTERVAL</code></td><td>Satrdan intervalga</td></tr>
+<tr><td><code>TRUNC(d [, fmt])</code></td><td>Sanani kesish: <code>'MM'</code> — oy boshi, <code>'YYYY'</code> — yil boshi, <code>'IW'</code> — ISO hafta boshi (dushanba), <code>'Q'</code> — chorak boshi</td></tr>
+<tr><td><code>TZ_OFFSET(mintaqa)</code></td><td>Mintaqaning joriy siljishi (<code>'+05:00'</code>)</td></tr>
+</table>
+<pre><code><span class="kw">TRUNC</span>(<span class="kw">SYSDATE</span>, <span class="str">'MM'</span>)        <span class="com">-- joriy oyning 1-kuni</span>
+<span class="kw">LAST_DAY</span>(<span class="kw">SYSDATE</span>)            <span class="com">-- joriy oyning oxirgi kuni</span>
+<span class="kw">TRUNC</span>(<span class="kw">SYSDATE</span>, <span class="str">'IW'</span>)        <span class="com">-- shu haftaning dushanbasi</span>
+<span class="kw">ROUND</span>(<span class="kw">SYSDATE</span>, <span class="str">'YYYY'</span>)      <span class="com">-- 1-iyuldan keyin — keyingi yil boshi</span></code></pre>
+
+<div class="summary"><h4>Bob xulosasi</h4>
+<ul>
+<li>To'rt sana-vaqt turi: <code>DATE</code> (soniyagacha, vaqt ham bor), <code>TIMESTAMP(p)</code>, <code>WITH TIME ZONE</code> (mintaqa saqlanadi), <code>WITH LOCAL TIME ZONE</code> (sessiya mintaqasida ko'rsatiladi).</li>
+<li>Joriy vaqt: <code>SYSDATE</code>/<code>SYSTIMESTAMP</code> (server), <code>CURRENT_DATE</code>/<code>CURRENT_TIMESTAMP</code>/<code>LOCALTIMESTAMP</code> (sessiya).</li>
+<li>Ikki interval turi: <code>YEAR TO MONTH</code> va <code>DAY TO SECOND</code>; aniqlik standart 2 xona.</li>
+<li><code>TO_DATE</code>/<code>TO_CHAR</code>da formatni doim aniq bering; <code>FX</code> — aniq moslik, <code>FM</code> — probel/nollarsiz, <code>RR</code> — sirpanuvchi oyna. Mintaqani nom bilan (<code>Asia/Tashkent</code>) bering.</li>
+<li>Literallar: <code>DATE '2014-03-15'</code>, <code>TIMESTAMP '...'</code>, <code>INTERVAL '...' ...</code>. <code>EXTRACT</code> son qaytaradi (<code>DATE</code>dan soat olib bo'lmaydi).</li>
+<li><code>DATE - DATE</code> = kunlar soni; <code>TIMESTAMP - TIMESTAMP</code> = interval. <code>ADD_MONTHS</code> va <code>INTERVAL MONTH</code> oy oxirida turlicha ishlaydi.</li>
+</ul></div>
+</section>
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/site.js"></script>
+</body>
+</html>

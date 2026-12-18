@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7-bob. Dastur ma'lumotlari bilan ishlash</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ch07">
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<section class="chapter">
+<div class="chapter-label">III qism · 7-bob</div>
+<h2>Dastur ma'lumotlari bilan ishlash</h2>
+<p>Deyarli har bir PL/SQL bloki ma'lumot bilan ishlaydi: uni bazadan oladi, hisoblaydi, saqlaydi va qaytaradi. Dastur ichidagi bu ma'lumotlar — <b>dastur ma'lumotlari</b> (program data) — o'zgaruvchilar va konstantalarda saqlanadi. Ular bazadagi jadvallardan farqli o'laroq doimiy emas: faqat dastur (yoki sessiya) ishlab turgan paytda mavjud. Har bir o'zgaruvchi yoki konstanta qat'iy bir <b>ma'lumot turiga</b> (datatype) ega bo'ladi va bu tur qanday qiymat saqlash mumkinligini hamda u bilan qanday amallar bajarish mumkinligini belgilaydi.</p>
+<p>Bu bobda ma'lumotlarga nom berish, PL/SQL ma'lumot turlarining umumiy sharhi, o'zgaruvchi va konstantalarni e'lon qilish, "langarlangan" e'lonlar (<code>%TYPE</code>, <code>%ROWTYPE</code>), dasturchi aniqlagan subtiplar va turlar orasidagi aylantirishlar ko'rib chiqiladi. Keyingi oltita bob (8–13) har bir tur guruhini batafsil yoritadi.</p>
+
+<h3>Dastur ma'lumotlariga nom berish</h3>
+<p>O'zgaruvchi yoki konstanta e'lon qilganingizda unga nom berasiz. Nom 3-bobdagi identifikator qoidalariga bo'ysunishi kerak (harf bilan boshlanadi, 30 belgigacha — 12.2'dan boshlab 128 — harf, raqam, <code>_</code>, <code>$</code>, <code>#</code>). Ammo qonuniy nom hali yaxshi nom degani emas. Muallif ikki asosiy tavsiya beradi:</p>
+<ul>
+<li><b>Har bir nom nima saqlanishini aniq ifodalasin.</b> Nom ma'lumotning ma'nosini aytishi kerak, uning turini emas. <code>l_x</code>, <code>l_temp</code>, <code>l_num</code> o'rniga <code>l_oylik_jami</code>, <code>l_mijoz_soni</code>, <code>l_tugash_sanasi</code>. Kodni keyinchalik o'qigan odam (jumladan, olti oydan keyingi o'zingiz) bir qarashda tushunishi kerak.</li>
+<li><b>Nomlash qoidalarini belgilang va ularga amal qiling.</b> Jamoa ichida yagona standart bo'lsin. Keng tarqalgan prefikslar:</li>
+</ul>
+<table>
+<tr><th>Prefiks / suffiks</th><th>Ma'nosi</th><th>Misol</th></tr>
+<tr><td><code>l_</code></td><td>lokal o'zgaruvchi</td><td><code>l_jami</code></td></tr>
+<tr><td><code>g_</code></td><td>global (paket darajasidagi) o'zgaruvchi</td><td><code>g_joriy_foydalanuvchi</code></td></tr>
+<tr><td><code>c_</code></td><td>konstanta</td><td><code>c_maks_urinish</code></td></tr>
+<tr><td><code>p_</code> yoki <code>_in</code>/<code>_out</code></td><td>parametr</td><td><code>p_hisob_id</code>, <code>hisob_id_in</code></td></tr>
+<tr><td><code>e_</code></td><td>istisno</td><td><code>e_balans_kam</code></td></tr>
+<tr><td><code>cur_</code> / <code>c_</code></td><td>kursor</td><td><code>cur_kitoblar</code></td></tr>
+<tr><td><code>_t</code> / <code>_rt</code> / <code>_tt</code></td><td>tur / yozuv turi / jadval (to'plam) turi</td><td><code>kitob_rt</code>, <code>idlar_tt</code></td></tr>
+<tr><td><code>r_</code></td><td>yozuv o'zgaruvchisi</td><td><code>r_kitob</code></td></tr>
+</table>
+<p>Qaysi qoidani tanlashdan ko'ra, unga <b>izchil amal qilish</b> muhimroq. Prefikslar 3-bobda ko'rilgan "ustun va o'zgaruvchi nomi to'qnashuvi" muammosidan ham himoya qiladi.</p>
+
+<h3>PL/SQL ma'lumot turlari sharhi</h3>
+<p>PL/SQL juda boy turlar to'plamiga ega. Ularning ko'pi SQL turlariga mos keladi (bu baza bilan ishlashni osonlashtiradi), ba'zilari esa faqat PL/SQL'da mavjud. Ko'pchilik turlar <code>STANDARD</code> paketida e'lon qilingan. Quyida asosiy guruhlar.</p>
+
+<h4>Belgili ma'lumotlar</h4>
+<p>Matnni saqlash uchun (8-bob):</p>
+<ul>
+<li><code>VARCHAR2(n)</code> — o'zgaruvchan uzunlikdagi satr; eng ko'p ishlatiladigan tur. PL/SQL'da 32 767 baytgacha (SQL ustunida 4000, 12c'dan <code>MAX_STRING_SIZE=EXTENDED</code> bilan 32 767).</li>
+<li><code>CHAR(n)</code> — qat'iy uzunlikdagi satr, qisqa qiymat probellar bilan to'ldiriladi.</li>
+<li><code>NVARCHAR2</code>, <code>NCHAR</code> — milliy (Unicode) belgilar to'plamidagi satrlar.</li>
+<li><code>CLOB</code>, <code>NCLOB</code> — juda katta matnlar (terabaytlargacha, 13-bob).</li>
+<li><code>LONG</code> — eskirgan tur (32 760 bayt), faqat orqaga moslik uchun; o'rniga <code>CLOB</code> ishlating.</li>
+</ul>
+<pre><code>l_ism       <span class="kw">VARCHAR2</span>(100);
+l_kod       <span class="kw">CHAR</span>(3);
+l_maqola    <span class="kw">CLOB</span>;</code></pre>
+<p>Uzunlik bayt yoki belgida ko'rsatilishi mumkin: <code>VARCHAR2(100 CHAR)</code> — 100 belgi, <code>VARCHAR2(100 BYTE)</code> — 100 bayt. Ko'p baytli kodlashlarda (UTF-8) bu farq muhim: o'zbekcha <code>ʻ</code> belgisi bir necha bayt egallaydi.</p>
+
+<h4>Sonlar</h4>
+<p>(9-bob):</p>
+<ul>
+<li><code>NUMBER(p, s)</code> — o'nlik kasrli, aniq son: <code>p</code> — umumiy raqamlar soni (1–38), <code>s</code> — kasr qismidagi raqamlar. Pul summalari uchun ideal.</li>
+<li><code>PLS_INTEGER</code> / <code>BINARY_INTEGER</code> — 32 bitli butun son (-2 147 483 648 .. 2 147 483 647), apparat arifmetikasi bilan tez ishlaydi. Hisoblagichlar va indekslar uchun.</li>
+<li><code>SIMPLE_INTEGER</code> (11g) — <code>PLS_INTEGER</code>ning NULL'siz va to'lib ketishni tekshirmaydigan, yanada tez varianti.</li>
+<li><code>BINARY_FLOAT</code>, <code>BINARY_DOUBLE</code> — IEEE 754 ikkilik suzuvchi nuqtali sonlar; ilmiy hisob-kitoblar uchun tez, lekin o'nlik kasrlarni aniq ifodalamaydi.</li>
+</ul>
+<pre><code>l_narx    <span class="kw">NUMBER</span>(12,2);       <span class="com">-- 9 999 999 999.99 gacha</span>
+l_hisob   <span class="kw">PLS_INTEGER</span>;
+l_ehtimol <span class="kw">BINARY_DOUBLE</span>;</code></pre>
+
+<h4>Sana, vaqt belgilari va intervallar</h4>
+<p>(10-bob):</p>
+<ul>
+<li><code>DATE</code> — sana va soniyagacha aniqlikdagi vaqt.</li>
+<li><code>TIMESTAMP</code> — soniyaning kasr qismigacha (9 xonagacha) aniqlikdagi vaqt.</li>
+<li><code>TIMESTAMP WITH TIME ZONE</code> — vaqt mintaqasi bilan.</li>
+<li><code>TIMESTAMP WITH LOCAL TIME ZONE</code> — bazada normallashtirilgan, sessiya mintaqasida ko'rsatiladigan vaqt.</li>
+<li><code>INTERVAL YEAR TO MONTH</code> va <code>INTERVAL DAY TO SECOND</code> — vaqt oraliqlari.</li>
+</ul>
+
+<h4>Mantiqiy turlar</h4>
+<p><code>BOOLEAN</code> — <code>TRUE</code>, <code>FALSE</code> yoki <code>NULL</code>. 2014-yilda faqat PL/SQL turi edi: uni jadval ustunida saqlab yoki SQL'da ishlatib bo'lmasdi (Oracle 23ai'da SQL'ga ham qo'shildi).</p>
+<pre><code>l_faol   <span class="kw">BOOLEAN</span> := <span class="kw">TRUE</span>;</code></pre>
+
+<h4>Ikkilik ma'lumotlar</h4>
+<ul>
+<li><code>RAW(n)</code> — o'zgaruvchan uzunlikdagi ikkilik ma'lumot (PL/SQL'da 32 767 baytgacha). Oracle uni belgilar to'plami bo'yicha aylantirmaydi.</li>
+<li><code>BLOB</code> — katta ikkilik obyekt (rasm, PDF, video) bazada.</li>
+<li><code>BFILE</code> — bazadan tashqaridagi, operatsion tizimdagi faylga ko'rsatkich (faqat o'qish uchun).</li>
+<li><code>LONG RAW</code> — eskirgan; o'rniga <code>BLOB</code>.</li>
+</ul>
+
+<h4>ROWID'lar</h4>
+<p><code>ROWID</code> — jadvaldagi qatorning bazadagi fizik manzili (obyekt, fayl, blok, qator raqami). Qatorga eng tez murojaat usuli. <code>UROWID</code> — "universal" ROWID: indeks bilan tashkil etilgan jadvallar (IOT) va tashqi bazalar qatorlari uchun ham ishlaydi. Batafsil 13-bobda.</p>
+
+<h4>REF CURSOR'lar</h4>
+<p><code>REF CURSOR</code> — kursorga ko'rsatkich (kursor o'zgaruvchisi). U so'rov natijasini bir dasturdan boshqasiga (masalan, PL/SQL'dan Java'ga) uzatishga imkon beradi. <code>SYS_REFCURSOR</code> — oldindan aniqlangan "kuchsiz" (har qanday so'rovga mos) REF CURSOR turi. 15-bobda batafsil.</p>
+<pre><code><span class="kw">FUNCTION</span> kitoblar_royxati (p_muallif <span class="kw">IN VARCHAR2</span>) <span class="kw">RETURN SYS_REFCURSOR</span>
+<span class="kw">IS</span>
+   l_cur <span class="kw">SYS_REFCURSOR</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">OPEN</span> l_cur <span class="kw">FOR</span> <span class="kw">SELECT</span> * <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> muallif = p_muallif;
+   <span class="kw">RETURN</span> l_cur;
+<span class="kw">END</span>;</code></pre>
+
+<h4>Internet turlari</h4>
+<p>Oracle internet bilan bog'liq ma'lumotlar uchun maxsus turlarni beradi:</p>
+<ul>
+<li><code>XMLType</code> — XML hujjatlarni saqlash va ular ustida XPath/XQuery so'rovlari bajarish.</li>
+<li><code>URIType</code> va uning avlodlari (<code>HttpUriType</code>, <code>DBUriType</code>, <code>XDBUriType</code>) — URL va URI manzillarni saqlash va ular ko'rsatgan ma'lumotni olish.</li>
+</ul>
+<p>Ular 13-bobda ko'riladi.</p>
+
+<h4>"Any" turlari</h4>
+<p>Ba'zan qanday turdagi ma'lumot kelishini oldindan bilmaysiz. Buning uchun <code>ANYDATA</code> (istalgan bitta qiymat), <code>ANYDATASET</code> (istalgan turdagi qiymatlar to'plami) va <code>ANYTYPE</code> (tur tavsifi) mavjud. Ular umumiy (generic) kod yozishda ishlatiladi. 13-bobda batafsil.</p>
+
+<h4>Foydalanuvchi aniqlagan turlar</h4>
+<p>Tayyor turlardan tashqari, o'zingizning turlaringizni yaratishingiz mumkin:</p>
+<ul>
+<li><b>Yozuvlar</b> (<code>RECORD</code>) — bir nechta maydondan iborat tuzilma (11-bob);</li>
+<li><b>To'plamlar</b> — assotsiativ massivlar, ichma-ich jadvallar, VARRAY'lar (12-bob);</li>
+<li><b>Obyekt turlari</b> — atribut va metodli turlar (26-bob);</li>
+<li><b>Subtiplar</b> — mavjud turning cheklangan yoki qayta nomlangan varianti (shu bobda pastroqda).</li>
+</ul>
+
+<h3>Dastur ma'lumotlarini e'lon qilish</h3>
+<p>O'zgaruvchi yoki konstantani ishlatishdan oldin uni blokning e'lonlar bo'limida <b>e'lon qilish</b> kerak. E'lon qilganda PL/SQL xotira ajratadi va nomni shu joyga bog'laydi.</p>
+
+<h4>O'zgaruvchini e'lon qilish</h4>
+<pre><code>nom tur [<span class="kw">NOT NULL</span>] [ { := | <span class="kw">DEFAULT</span> } boshlang'ich_qiymat ];</code></pre>
+<ul>
+<li><code>nom</code> — o'zgaruvchi nomi;</li>
+<li><code>tur</code> — tayyor yoki foydalanuvchi turi;</li>
+<li><code>NOT NULL</code> — o'zgaruvchi hech qachon NULL bo'lmasligi kerak (shunda boshlang'ich qiymat majburiy);</li>
+<li><code>:=</code> yoki <code>DEFAULT</code> — boshlang'ich qiymat (ikkisi ham bir xil ishlaydi).</li>
+</ul>
+<pre><code><span class="kw">DECLARE</span>
+   l_sana          <span class="kw">DATE</span>;                          <span class="com">-- boshlang'ich qiymati NULL</span>
+   l_jami          <span class="kw">NUMBER</span>(10,2) := 0;
+   l_kurs_soni     <span class="kw">PLS_INTEGER DEFAULT</span> 1;
+   l_tashkilot     <span class="kw">VARCHAR2</span>(100) := <span class="str">'Toshkent Universiteti'</span>;
+   l_bugun         <span class="kw">DATE</span> := <span class="kw">TRUNC</span>(<span class="kw">SYSDATE</span>);           <span class="com">-- ifoda ham bo'ladi</span>
+   l_tugash        <span class="kw">DATE</span> := l_bugun + 30;               <span class="com">-- oldin e'lon qilinganiga murojaat</span>
+   l_tekshirilgan  <span class="kw">BOOLEAN</span> := <span class="kw">FALSE</span>;</code></pre>
+<p>Boshlang'ich qiymat berilmasa, o'zgaruvchi <b>NULL</b> bilan boshlanadi (sonli o'zgaruvchi 0 emas!). Har bir qatorda faqat bitta o'zgaruvchi e'lon qilinadi: <code>l_a, l_b NUMBER;</code> — xato. Muallif <code>DEFAULT</code>ni "standart qiymat" (o'zgartirilishi mumkin), <code>:=</code>ni esa oddiy boshlang'ich qiymat ma'nosida ishlatishni tavsiya qiladi — bu niyatni yaxshiroq ko'rsatadi.</p>
+<div class="box warn"><b class="t">Diqqat</b>Boshlang'ich qiymat ifodasidagi xato (masalan, juda uzun satr) e'lonlar bo'limida ko'tariladi va shu blokning istisnolar bo'limida ushlanmaydi (6-bob).</div>
+
+<h4>Konstantalarni e'lon qilish</h4>
+<p>Konstanta — qiymati e'londa beriladigan va keyin <b>o'zgartirib bo'lmaydigan</b> element. <code>CONSTANT</code> kalit so'zi qo'shiladi va boshlang'ich qiymat majburiy:</p>
+<pre><code>c_maks_urinish  <span class="kw">CONSTANT PLS_INTEGER</span> := 3;
+c_qqs_stavka    <span class="kw">CONSTANT NUMBER</span> := 0.12;
+c_ilova_nomi    <span class="kw">CONSTANT VARCHAR2</span>(30) := <span class="str">'Kutubxona'</span>;
+c_boshlanish    <span class="kw">CONSTANT DATE</span> := <span class="kw">DATE</span> <span class="str">'2014-01-01'</span>;</code></pre>
+<p>Konstantaga qiymat berishga urinish kompilyatsiya xatosi beradi. Konstantalar "sehrli raqamlar"dan (kod ichida izohsiz yozilgan <code>0.12</code>, <code>3</code>) qutulishning eng yaxshi yo'li: qiymat bir joyda belgilanadi va nomi uning ma'nosini aytadi. Ilova bo'ylab ishlatiladigan konstantalarni paket spetsifikatsiyasiga joylang.</p>
+
+<h4>NOT NULL bandi</h4>
+<p>O'zgaruvchi hech qachon NULL bo'lmasligini kafolatlaydi. Shuning uchun e'londa boshlang'ich qiymat berish shart:</p>
+<pre><code>l_hisoblagich  <span class="kw">PLS_INTEGER NOT NULL</span> := 0;
+l_xato         <span class="kw">PLS_INTEGER NOT NULL</span>;        <span class="com">-- XATO: boshlang'ich qiymat yo'q</span></code></pre>
+<p>Keyinchalik unga NULL berishga urinsangiz, <code>VALUE_ERROR</code> istisnosi ko'tariladi.</p>
+
+<h4>Langarlangan e'lonlar (anchored declarations)</h4>
+<p>O'zgaruvchi turini to'g'ridan-to'g'ri yozish o'rniga, uni boshqa elementning turiga <b>"langarlash"</b> (bog'lash) mumkin. Buning ikki atributi bor:</p>
+<ul>
+<li><b><code>%TYPE</code></b> — skalyar o'zgaruvchi uchun: jadval ustunining yoki boshqa o'zgaruvchining turini oladi.</li>
+<li><b><code>%ROWTYPE</code></b> — yozuv uchun: jadval yoki kursor qatorining butun tuzilishini oladi.</li>
+</ul>
+<pre><code>l_muallif   kitoblar.muallif%<span class="kw">TYPE</span>;      <span class="com">-- ustun turi: VARCHAR2(200)</span>
+l_nusxa     l_muallif%<span class="kw">TYPE</span>;              <span class="com">-- boshqa o'zgaruvchining turi</span>
+r_kitob     kitoblar%<span class="kw">ROWTYPE</span>;            <span class="com">-- jadvalning butun qatori</span></code></pre>
+<p>Langarlangan e'lon kompilyatsiya vaqtida hal qilinadi: kompilyator ma'lumotlar lug'atidan ustun turini o'qib, o'zgaruvchiga shu turni beradi.</p>
+<p>Bog'lanishning ikki turi farqlanadi:</p>
+<ul>
+<li><b>Skalyar langar</b> (<code>%TYPE</code>) — bitta ustun yoki o'zgaruvchiga.</li>
+<li><b>Yozuv langari</b> (<code>%ROWTYPE</code>) — jadval, ko'rinish yoki kursorga.</li>
+</ul>
+<p><code>%TYPE</code> boshqa o'zgaruvchiga langarlanganda faqat <b>tur</b> olinadi, boshlang'ich qiymat emas. Lekin manba o'zgaruvchi <code>NOT NULL</code> bo'lsa, cheklov ham o'tadi (pastga qarang).</p>
+
+<h4>Kursorlar va jadvallarga langarlash</h4>
+<p><code>%ROWTYPE</code> kursorga ham langarlanadi — shunda yozuv aynan kursor <code>SELECT</code> ro'yxatidagi ustunlardan iborat bo'ladi (hisoblangan ustunlarga taxallus berish kerak):</p>
+<pre><code><span class="kw">DECLARE</span>
+   <span class="kw">CURSOR</span> c_mualliflar <span class="kw">IS</span>
+      <span class="kw">SELECT</span> muallif, <span class="kw">COUNT</span>(*) soni, <span class="kw">SUM</span>(sahifalar) jami_sahifa
+        <span class="kw">FROM</span> kitoblar
+       <span class="kw">GROUP BY</span> muallif;
+
+   r_muallif c_mualliflar%<span class="kw">ROWTYPE</span>;   <span class="com">-- maydonlar: muallif, soni, jami_sahifa</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">OPEN</span> c_mualliflar;
+   <span class="kw">FETCH</span> c_mualliflar <span class="kw">INTO</span> r_muallif;
+   DBMS_OUTPUT.PUT_LINE(r_muallif.muallif || <span class="str">': '</span> || r_muallif.soni);
+   <span class="kw">CLOSE</span> c_mualliflar;
+<span class="kw">END</span>;</code></pre>
+
+<h4>Langarlangan e'lonlarning afzalliklari</h4>
+<p>Langarlash ko'pchilik dasturchilar o'ylaganidan ham muhimroq. Ikki asosiy foyda:</p>
+<p><b>1. Baza tuzilmasi bilan avtomatik sinxronlash.</b> PL/SQL dasturlari bazadagi jadvallar bilan uzviy bog'langan. Agar <code>kitoblar.muallif</code> ustuni <code>VARCHAR2(200)</code> dan <code>VARCHAR2(500)</code> ga kengaytirilsa:</p>
+<ul>
+<li><code>l_muallif VARCHAR2(200);</code> deb yozilgan dasturlar endi uzun ismlarda <code>VALUE_ERROR</code> beradi va ularni qo'lda topib tuzatish kerak;</li>
+<li><code>l_muallif kitoblar.muallif%TYPE;</code> deb yozilganlari esa avtomatik qayta kompilyatsiya qilinadi (jadval o'zgarganda bog'liq dasturlar INVALID bo'lib, keyingi chaqiruvda qayta kompilyatsiya bo'ladi) va yangi uzunlikni oladi.</li>
+</ul>
+<p><b>2. Lokal o'zgaruvchilarni normallashtirish.</b> Ma'lumotlar bazasida takrorlanishni yo'qotish uchun normallashtirish qilinadi. Kodda ham xuddi shunday: bir xil ma'noli bir nechta o'zgaruvchi bo'lsa, ularning turini bir joyda belgilang. Masalan, "pul summasi" turini bitta joyda aniqlab, boshqa barcha o'zgaruvchilarni unga langarlang. Tur o'zgarsa — bir joyda o'zgartirasiz.</p>
+<pre><code><span class="kw">DECLARE</span>
+   l_umumiy_summa    <span class="kw">NUMBER</span>(14,2);
+   l_chegirma        l_umumiy_summa%<span class="kw">TYPE</span>;
+   l_qqs             l_umumiy_summa%<span class="kw">TYPE</span>;
+   l_tolanadigan     l_umumiy_summa%<span class="kw">TYPE</span>;</code></pre>
+<div class="box tip"><b class="t">Maslahat</b>Bazadagi ustun bilan bog'liq har qanday o'zgaruvchini (ustundan o'qiladigan yoki ustunga yoziladigan) <code>%TYPE</code> bilan e'lon qiling. Bu PL/SQL'dagi eng oddiy va eng foydali yaxshi amaliyotlardan biri.</div>
+
+<h4>NOT NULL turlarga langarlash</h4>
+<p>Agar <code>%TYPE</code> bilan <b>NOT NULL cheklovli PL/SQL o'zgaruvchisiga</b> langarlansangiz, yangi o'zgaruvchi ham NOT NULL bo'ladi va unga boshlang'ich qiymat berish shart:</p>
+<pre><code>l_soni      <span class="kw">PLS_INTEGER NOT NULL</span> := 0;
+l_boshqasi  l_soni%<span class="kw">TYPE</span> := 0;      <span class="com">-- NOT NULL meros qilib olinadi, qiymat shart</span></code></pre>
+<p>Ammo <b>jadval ustuniga</b> langarlanganda ustunning <code>NOT NULL</code> cheklovi o'tmaydi: <code>l_id kitoblar.id%TYPE;</code> NULL bo'lishi mumkin, garchi <code>id</code> birlamchi kalit bo'lsa ham.</p>
+
+<h3>Dasturchi aniqlagan subtiplar</h3>
+<p><b>Subtip</b> — mavjud "asosiy" turning boshqa nomi, ixtiyoriy ravishda cheklov bilan. Yangi tur yaratilmaydi, faqat ruxsat etilgan qiymatlar to'plami toraytiriladi yoki tur o'z ma'nosiga mos nom oladi. PL/SQL'ning o'zida ham ko'plab subtiplar bor (masalan, <code>POSITIVE</code> — <code>BINARY_INTEGER</code>ning musbat subtipi, <code>INTEGER</code> — <code>NUMBER(38,0)</code>).</p>
+<pre><code><span class="kw">SUBTYPE</span> yangi_nom <span class="kw">IS</span> asosiy_tur [ (cheklov) ] [ <span class="kw">NOT NULL</span> ];</code></pre>
+<p>Ikki xil subtip bor:</p>
+<ul>
+<li><b>Cheklangan subtip</b> (constrained) — asosiy turga cheklov qo'yadi:
+<pre><code><span class="kw">SUBTYPE</span> pul_t        <span class="kw">IS NUMBER</span>(14,2);
+<span class="kw">SUBTYPE</span> ism_t        <span class="kw">IS VARCHAR2</span>(100);
+<span class="kw">SUBTYPE</span> foiz_t       <span class="kw">IS PLS_INTEGER RANGE</span> 0 .. 100;   <span class="com">-- 11g'dan, faqat PLS_INTEGER uchun</span>
+<span class="kw">SUBTYPE</span> majburiy_t   <span class="kw">IS VARCHAR2</span>(50) <span class="kw">NOT NULL</span>;</code></pre></li>
+<li><b>Cheklanmagan subtip</b> (unconstrained) — faqat boshqa nom beradi:
+<pre><code><span class="kw">SUBTYPE</span> sana_t <span class="kw">IS DATE</span>;
+<span class="kw">SUBTYPE</span> kitob_ustuni_t <span class="kw">IS</span> kitoblar.nomi%<span class="kw">TYPE</span>;   <span class="com">-- langarlangan subtip ham bo'ladi</span></code></pre></li>
+</ul>
+<p>Subtiplarni paket spetsifikatsiyasida e'lon qilib, butun ilova bo'ylab ishlatish eng foydali usul:</p>
+<pre><code><span class="kw">CREATE OR REPLACE PACKAGE</span> turlar
+<span class="kw">IS</span>
+   <span class="kw">SUBTYPE</span> pul_t           <span class="kw">IS NUMBER</span>(14,2);
+   <span class="kw">SUBTYPE</span> uzun_matn_t     <span class="kw">IS VARCHAR2</span>(32767);
+   <span class="kw">SUBTYPE</span> maksimal_sql_t  <span class="kw">IS VARCHAR2</span>(4000);
+<span class="kw">END</span> turlar;
+/
+<span class="com">-- Ishlatish:</span>
+l_maosh turlar.pul_t;
+l_xabar turlar.uzun_matn_t;</code></pre>
+<p>Bunda <code>VARCHAR2(32767)</code> kabi "sehrli raqamlar" kodda takrorlanmaydi va turning ma'nosi nomidan ko'rinadi.</p>
+
+<h3>Turlar orasida aylantirish</h3>
+<p>Ko'p hollarda bir turdagi qiymatni boshqasiga aylantirish kerak bo'ladi: satrni sanaga, sonni matnga va hokazo. PL/SQL buni ikki usulda qiladi.</p>
+
+<h4>Yashirin (avtomatik) aylantirish</h4>
+<p>Agar PL/SQL bir turdagi qiymat kerak bo'lgan joyda boshqasini ko'rsa, uni o'zi aylantirishga urinadi:</p>
+<pre><code><span class="kw">DECLARE</span>
+   l_son   <span class="kw">NUMBER</span>;
+   l_matn  <span class="kw">VARCHAR2</span>(20);
+   l_sana  <span class="kw">DATE</span>;
+<span class="kw">BEGIN</span>
+   l_son  := <span class="str">'125.5'</span>;          <span class="com">-- satr → son</span>
+   l_matn := 3 * 4;             <span class="com">-- son → satr ('12')</span>
+   l_sana := <span class="str">'15-JAN-2014'</span>;    <span class="com">-- satr → sana (NLS_DATE_FORMAT ga bog'liq!)</span>
+<span class="kw">END</span>;</code></pre>
+<p>Oracle qanday turlarni yashirin aylantira olishini jadval bilan belgilaydi: <code>CHAR</code>/<code>VARCHAR2</code> deyarli hamma narsaga (son, sana, ROWID, RAW, CLOB) va aksincha aylanadi; <code>BOOLEAN</code> esa hech narsaga yashirin aylanmaydi.</p>
+<p><b>Yashirin aylantirishning kamchiliklari:</b></p>
+<ul>
+<li><b>Kod tushunarsizlashadi:</b> o'quvchi aylantirish sodir bo'layotganini sezmasligi mumkin.</li>
+<li><b>Natija sessiya sozlamalariga bog'liq:</b> <code>'15-JAN-2014'</code> sanaga aylanishi <code>NLS_DATE_FORMAT</code> va <code>NLS_DATE_LANGUAGE</code>ga bog'liq. Boshqa mijozda, boshqa tilda bu kod xato beradi. Xuddi shunday, <code>'125.5'</code> o'nlik ajratuvchisi vergul bo'lgan muhitda (<code>NLS_NUMERIC_CHARACTERS</code>) xato bo'ladi.</li>
+<li><b>Unumdorlik:</b> SQL'da ustunga yashirin aylantirish qo'llanilsa (masalan, <code>VARCHAR2</code> ustunini songa solishtirish), indeks ishlatilmay qolishi mumkin.</li>
+<li><b>Oracle qoidalari o'zgarishi mumkin</b> — keyingi versiyada boshqacha ishlash ehtimoli bor.</li>
+</ul>
+<p>Muallif xulosasi: yashirin aylantirishga tayanmang, <b>har doim aniq aylantiring</b>.</p>
+
+<h4>Aniq (explicit) aylantirish</h4>
+<p>Oracle aniq aylantirish uchun ko'plab o'rnatilgan funksiyalar beradi. Eng muhimlari:</p>
+<table>
+<tr><th>Funksiya</th><th>Vazifasi</th></tr>
+<tr><td><code>TO_CHAR</code></td><td>Son yoki sanani formatlangan satrga</td></tr>
+<tr><td><code>TO_NUMBER</code></td><td>Satrni songa</td></tr>
+<tr><td><code>TO_DATE</code></td><td>Satrni <code>DATE</code>ga</td></tr>
+<tr><td><code>TO_TIMESTAMP</code>, <code>TO_TIMESTAMP_TZ</code></td><td>Satrni vaqt belgisiga</td></tr>
+<tr><td><code>TO_DSINTERVAL</code>, <code>TO_YMINTERVAL</code>, <code>NUMTODSINTERVAL</code>, <code>NUMTOYMINTERVAL</code></td><td>Satr yoki sonni intervalga</td></tr>
+<tr><td><code>CAST</code></td><td>Bir turdan boshqasiga (ANSI standart) — to'plamlarga ham</td></tr>
+<tr><td><code>CHARTOROWID</code>, <code>ROWIDTOCHAR</code></td><td>Satr ↔ ROWID</td></tr>
+<tr><td><code>HEXTORAW</code>, <code>RAWTOHEX</code></td><td>O'n oltilik satr ↔ RAW</td></tr>
+<tr><td><code>TO_CLOB</code>, <code>TO_BLOB</code>, <code>TO_LOB</code></td><td>LOB turlariga</td></tr>
+<tr><td><code>CONVERT</code></td><td>Satrni bir belgilar to'plamidan boshqasiga</td></tr>
+<tr><td><code>TO_MULTI_BYTE</code>, <code>TO_SINGLE_BYTE</code>, <code>TO_NCHAR</code></td><td>Belgilar kodlash shakllari orasida</td></tr>
+<tr><td><code>TRANSLATE ... USING</code></td><td>Ma'lumot bazasi va milliy belgilar to'plamlari orasida</td></tr>
+<tr><td><code>UNISTR</code></td><td>Unicode kodlarini (<code>\02BB</code>) satrga</td></tr>
+</table>
+<pre><code>l_sana  := <span class="kw">TO_DATE</span>(<span class="str">'15.01.2014'</span>, <span class="str">'DD.MM.YYYY'</span>);
+l_matn  := <span class="kw">TO_CHAR</span>(l_sana, <span class="str">'DD "-" Month YYYY'</span>, <span class="str">'NLS_DATE_LANGUAGE=RUSSIAN'</span>);
+l_son   := <span class="kw">TO_NUMBER</span>(<span class="str">'1 250,75'</span>, <span class="str">'9G999D99'</span>, <span class="str">'NLS_NUMERIC_CHARACTERS='', '''</span>);
+l_narx  := <span class="kw">TO_CHAR</span>(1250000, <span class="str">'FM999G999G999'</span>);       <span class="com">-- '1,250,000'</span></code></pre>
+<p><b><code>CAST</code></b> funksiyasi universal: <code>CAST(ifoda AS tur)</code>. U ko'pincha SQL'da, ayniqsa to'plamlarni jadvalga aylantirishda (<code>TABLE(CAST(... AS ...))</code>) ishlatiladi:</p>
+<pre><code>l_son  := <span class="kw">CAST</span>(<span class="str">'125'</span> <span class="kw">AS NUMBER</span>);
+l_ts   := <span class="kw">CAST</span>(<span class="kw">SYSDATE</span> <span class="kw">AS TIMESTAMP</span>);</code></pre>
+<p>Aylantirish funksiyalarining formatlash modellari 9-bob (sonlar), 10-bob (sanalar) va B, C ilovalarda batafsil.</p>
+<div class="box tip"><b class="t">Bugungi kun uchun qo'shimcha</b>Oracle 12.2'dan boshlab aylantirish funksiyalarida <code>DEFAULT ... ON CONVERSION ERROR</code> bandi bor: <code>TO_NUMBER(l_matn DEFAULT 0 ON CONVERSION ERROR)</code> xato o'rniga 0 qaytaradi. Shuningdek, <code>VALIDATE_CONVERSION(l_matn AS NUMBER)</code> aylantirish mumkinmi-yo'qmi (1/0) tekshiradi.</div>
+
+<div class="summary"><h4>Bob xulosasi</h4>
+<ul>
+<li>Nomlar ma'lumotning ma'nosini ifodalasin; jamoa bo'ylab yagona prefiks qoidasi (<code>l_</code>, <code>g_</code>, <code>c_</code>, <code>p_</code>) bo'lsin.</li>
+<li>PL/SQL turlari: belgili, sonli, sana/interval, BOOLEAN, ikkilik, ROWID, REF CURSOR, internet, "Any" va foydalanuvchi turlari.</li>
+<li>E'lon: <code>nom tur [NOT NULL] [:= qiymat]</code>; boshlang'ich qiymatsiz — NULL. Konstanta: <code>CONSTANT</code> va majburiy qiymat.</li>
+<li><code>%TYPE</code> va <code>%ROWTYPE</code> bilan langarlang — jadval tuzilmasi o'zgarsa kod o'zi moslashadi.</li>
+<li><code>SUBTYPE</code> bilan mazmunli tur nomlari va cheklovlar yarating, ularni paketda markazlashtiring.</li>
+<li>Yashirin aylantirishga tayanmang: <code>TO_CHAR</code>, <code>TO_NUMBER</code>, <code>TO_DATE</code>, <code>CAST</code>ni aniq format bilan ishlating.</li>
+</ul></div>
+</section>
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/site.js"></script>
+</body>
+</html>

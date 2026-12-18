@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6-bob. Istisnolarni qayta ishlash</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ch06">
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<section class="chapter">
+<div class="chapter-label">II qism · 6-bob</div>
+<h2>Istisnolarni qayta ishlash</h2>
+<p>Dastur qanchalik puxta yozilmasin, unda xatolar bo'lishi muqarrar: noto'g'ri ma'lumot, topilmagan qator, buzilgan cheklov, tarmoq uzilishi, kodning o'zidagi kamchilik. Ilova sifati xatolarni qanday aniqlashi, qayta ishlashi va foydalanuvchiga qanday xabar berishiga bog'liq. PL/SQL'da buning uchun <b>istisnolar</b> (exceptions) mexanizmi mavjud. Bu bobda istisnolarni e'lon qilish, ko'tarish, ushlash, ularning tarqalishi va jamoa uchun yaxlit xatolarni boshqarish arxitekturasini qurish ko'rib chiqiladi.</p>
+
+<h3>Istisnolar bilan ishlash tushunchalari va atamalari</h3>
+<p>PL/SQL'da har qanday xato yoki ogohlantirish holati <b>istisno</b> deb ataladi. Istisno quyidagi manbalardan kelishi mumkin:</p>
+<ul>
+<li>SQL buyrug'ining xatosi (masalan, takroriy kalit qiymati, ORA-00001);</li>
+<li>PL/SQL kodining xatosi (masalan, son kerak bo'lgan joyda matn, nolga bo'lish);</li>
+<li>ilova mantiqi bo'yicha xato (masalan, hisobda mablag' yetarli emas) — buni dasturchi o'zi ko'taradi.</li>
+</ul>
+<p>Xato yuz berganda joriy blokning bajariluvchi bo'limi <b>darhol to'xtaydi</b> va boshqaruv shu blokning istisnolar bo'limiga o'tadi (agar bor bo'lsa). Asosiy atamalar:</p>
+<table>
+<tr><th>Atama</th><th>Ma'nosi</th></tr>
+<tr><td><b>Istisnolar bo'limi</b> (exception section)</td><td>Blokdagi <code>EXCEPTION</code> kalit so'zidan <code>END</code>gacha bo'lgan qism; ishlovchilar shu yerda.</td></tr>
+<tr><td><b>Ko'tarish</b> (raise)</td><td>Istisno holatini yuzaga keltirish: avtomatik (Oracle tomonidan) yoki <code>RAISE</code> / <code>RAISE_APPLICATION_ERROR</code> bilan.</td></tr>
+<tr><td><b>Ishlash, ushlash</b> (handle, trap)</td><td>Ko'tarilgan istisnoni istisnolar bo'limidagi <code>WHEN</code> ishlovchisi orqali "tutib olish" va unga javob berish.</td></tr>
+<tr><td><b>Ishlovchi</b> (handler)</td><td><code>WHEN istisno THEN ...</code> — muayyan istisno uchun kod.</td></tr>
+<tr><td><b>Sohasi</b> (scope)</td><td>Istisno ko'tarilishi va ushlanishi mumkin bo'lgan kod qismi.</td></tr>
+<tr><td><b>Tarqalish</b> (propagation)</td><td>Joriy blokda ushlanmagan istisnoning tashqi blokka uzatilishi.</td></tr>
+<tr><td><b>Ishlanmagan istisno</b> (unhandled)</td><td>Hech bir blokda ushlanmay, dasturdan tashqariga — xost muhitga chiqib ketgan istisno.</td></tr>
+<tr><td><b>Anonim istisno</b></td><td>Nomi yo'q, faqat xato kodi va xabari bor istisno.</td></tr>
+<tr><td><b>Nomli istisno</b></td><td>Nom berilgan istisno: <code>STANDARD</code> paketida oldindan aniqlangan (masalan, <code>NO_DATA_FOUND</code>) yoki dasturchi e'lon qilgan.</td></tr>
+</table>
+<p>Istisnolar ikki toifaga bo'linadi:</p>
+<ul>
+<li><b>Tizim istisnolari</b> — Oracle aniqlagan, xato kodi (ORA-xxxxx) va xabari bor. Ularning ba'zilari nomli (<code>NO_DATA_FOUND</code>, <code>ZERO_DIVIDE</code>), ko'pchiligi faqat raqamli.</li>
+<li><b>Dasturchi aniqlagan istisnolar</b> — ilovaga xos holatlar uchun o'zingiz e'lon qilasiz. Ularga ham Oracle xato kodini bog'lash mumkin.</li>
+</ul>
+<p>Istisnolarning umumiy tuzilishi:</p>
+<pre><code><span class="kw">DECLARE</span>
+   ... e'lonlar ...
+<span class="kw">BEGIN</span>
+   ... bajariladigan kod ...
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> istisno1 <span class="kw">THEN</span>
+      ... ishlov ...
+   <span class="kw">WHEN</span> istisno2 <span class="kw">OR</span> istisno3 <span class="kw">THEN</span>
+      ... ishlov ...
+   <span class="kw">WHEN OTHERS THEN</span>
+      ... qolgan barcha istisnolar uchun ...
+<span class="kw">END</span>;</code></pre>
+
+<h3>Istisnolarni aniqlash</h3>
+<p>Istisnoni ko'tarish yoki ushlash uchun avval u aniqlangan bo'lishi kerak. Oracle minglab xatolarni aniqlagan, lekin ulardan faqat bir nechtasiga nom bergan. Siz esa o'zingizning istisnolaringizni e'lon qilishingiz mumkin.</p>
+
+<h4>Nomli istisnolarni e'lon qilish</h4>
+<p>Istisno e'lonlar bo'limida o'zgaruvchi kabi, lekin <code>EXCEPTION</code> turi bilan e'lon qilinadi:</p>
+<pre><code><span class="kw">PROCEDURE</span> pul_ol (p_hisob_id <span class="kw">IN NUMBER</span>, p_summa <span class="kw">IN NUMBER</span>)
+<span class="kw">IS</span>
+   e_mablag_yetarli_emas <span class="kw">EXCEPTION</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">IF</span> hisob_balansi(p_hisob_id) &lt; p_summa <span class="kw">THEN</span>
+      <span class="kw">RAISE</span> e_mablag_yetarli_emas;
+   <span class="kw">END IF</span>;
+   ...
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> e_mablag_yetarli_emas <span class="kw">THEN</span>
+      ...
+<span class="kw">END</span>;</code></pre>
+<p>Istisno nomi faqat ikki joyda ishlatiladi: <code>RAISE</code> operatorida va <code>WHEN</code> ishlovchisida. U o'zgaruvchi emas — unga qiymat berib bo'lmaydi, uni parametr sifatida uzatib bo'lmaydi, uni ifodada ishlatib bo'lmaydi.</p>
+<p>O'zingiz e'lon qilgan istisno ushlanmay qolsa, Oracle uni <code>ORA-06510: PL/SQL: unhandled user-defined exception</code> deb ko'rsatadi, <code>SQLCODE</code> esa <b>1</b> qaytaradi — bu juda kam ma'lumot beradi. Shuning uchun quyidagi usul muhim.</p>
+
+<h4>Istisno nomini xato kodi bilan bog'lash</h4>
+<p>Oracle'ning ko'p xatolari faqat raqam bilan aniqlanadi. Masalan, bog'liq qatorlari bor qatorni o'chirmoqchi bo'lsangiz, <code>ORA-02292</code> chiqadi, lekin unga oldindan nom berilmagan. Ushlash uchun <code>WHEN OTHERS</code> va <code>SQLCODE</code> tekshiruvi yozish mumkin, lekin bu xunuk:</p>
+<pre><code><span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN OTHERS THEN</span>
+      <span class="kw">IF</span> <span class="kw">SQLCODE</span> = -2292 <span class="kw">THEN</span> ... <span class="kw">ELSE</span> <span class="kw">RAISE</span>; <span class="kw">END IF</span>;</code></pre>
+<p>Yaxshiroq yo'li — <b><code>PRAGMA EXCEPTION_INIT</code></b> bilan o'z istisno nomini xato kodiga bog'lash:</p>
+<pre><code><span class="kw">PROCEDURE</span> hisobni_ochir (p_id <span class="kw">IN NUMBER</span>)
+<span class="kw">IS</span>
+   e_bola_yozuvlar_bor <span class="kw">EXCEPTION</span>;
+   <span class="kw">PRAGMA EXCEPTION_INIT</span> (e_bola_yozuvlar_bor, -2292);
+<span class="kw">BEGIN</span>
+   <span class="kw">DELETE FROM</span> hisoblar <span class="kw">WHERE</span> id = p_id;
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> e_bola_yozuvlar_bor <span class="kw">THEN</span>
+      <span class="kw">RAISE_APPLICATION_ERROR</span>(-20010,
+         <span class="str">'Avval hisobga bog''liq tranzaksiyalarni o''chiring'</span>);
+<span class="kw">END</span>;</code></pre>
+<p><code>EXCEPTION_INIT</code> qoidalari:</p>
+<ul>
+<li>Pragma istisno e'lon qilingandan keyin, o'sha e'lonlar bo'limida yoziladi.</li>
+<li>Xato kodi literal butun son bo'lishi kerak (o'zgaruvchi emas).</li>
+<li>Kod manfiy Oracle xato raqami bo'ladi (<code>-2292</code>). Yagona musbat istisno — <code>100</code> (<code>NO_DATA_FOUND</code>ning ANSI kodi). <code>-1403</code> (<code>NO_DATA_FOUND</code>ning Oracle kodi), <code>0</code> va boshqa musbat sonlarni ishlatib bo'lmaydi.</li>
+<li><code>-20000 .. -20999</code> oralig'idagi kodlarni ham bog'lash mumkin (pastda <code>RAISE_APPLICATION_ERROR</code>ga qarang).</li>
+<li>Bitta xato kodini bir nechta nomga bog'lash mumkin, lekin bir nomni bir nechta kodga bog'lab bo'lmaydi.</li>
+</ul>
+<p><b>Tavsiya: bunday istisnolarni paketda markazlashtiring.</b> <code>EXCEPTION_INIT</code>larni kod bo'ylab sochib chiqish o'rniga, ularni bitta paket spetsifikatsiyasida e'lon qiling — butun ilova bir xil nomlardan foydalanadi:</p>
+<pre><code><span class="kw">CREATE OR REPLACE PACKAGE</span> xatolar
+<span class="kw">IS</span>
+   e_bola_yozuvlar_bor   <span class="kw">EXCEPTION</span>;
+   <span class="kw">PRAGMA EXCEPTION_INIT</span> (e_bola_yozuvlar_bor, -2292);
+
+   e_ota_yozuv_yoq       <span class="kw">EXCEPTION</span>;
+   <span class="kw">PRAGMA EXCEPTION_INIT</span> (e_ota_yozuv_yoq, -2291);
+
+   e_null_qiymat         <span class="kw">EXCEPTION</span>;
+   <span class="kw">PRAGMA EXCEPTION_INIT</span> (e_null_qiymat, -1400);
+<span class="kw">END</span> xatolar;
+/
+<span class="com">-- Ishlatish:</span>
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> xatolar.e_bola_yozuvlar_bor <span class="kw">THEN</span> ...</code></pre>
+
+<h4>Nomli tizim istisnolari haqida</h4>
+<p>Oracle eng ko'p uchraydigan xatolarga <code>STANDARD</code> paketida nom bergan (boshqa ba'zi paketlar, masalan <code>UTL_FILE</code>, o'z istisnolarini e'lon qilgan). Ular <code>EXCEPTION_INIT</code> bilan xuddi yuqoridagidek aniqlangan, shuning uchun ularga to'g'ridan-to'g'ri murojaat qilasiz. Eng muhimlari:</p>
+<table>
+<tr><th>Nomi</th><th>Kodi</th><th>Qachon ko'tariladi</th></tr>
+<tr><td><code>CURSOR_ALREADY_OPEN</code></td><td>ORA-06511</td><td>Allaqachon ochiq kursorni qayta ochishga urinish.</td></tr>
+<tr><td><code>DUP_VAL_ON_INDEX</code></td><td>ORA-00001</td><td>Noyob (unique) indeks yoki birlamchi kalit buzildi.</td></tr>
+<tr><td><code>INVALID_CURSOR</code></td><td>ORA-01001</td><td>Ochilmagan yoki yopilgan kursorda amal (masalan, <code>FETCH</code>, <code>CLOSE</code>).</td></tr>
+<tr><td><code>INVALID_NUMBER</code></td><td>ORA-01722</td><td><b>SQL ichida</b> matnni songa aylantirib bo'lmadi.</td></tr>
+<tr><td><code>LOGIN_DENIED</code></td><td>ORA-01017</td><td>Noto'g'ri login yoki parol.</td></tr>
+<tr><td><code>NO_DATA_FOUND</code></td><td>ORA-01403</td><td><code>SELECT INTO</code> hech qator qaytarmadi; mavjud bo'lmagan assotsiativ massiv elementiga murojaat; <code>UTL_FILE.GET_LINE</code> fayl oxiriga yetdi.</td></tr>
+<tr><td><code>NOT_LOGGED_ON</code></td><td>ORA-01012</td><td>Bazaga ulanmasdan murojaat.</td></tr>
+<tr><td><code>PROGRAM_ERROR</code></td><td>ORA-06501</td><td>PL/SQL ichki xatosi.</td></tr>
+<tr><td><code>STORAGE_ERROR</code></td><td>ORA-06500</td><td>Xotira yetishmadi yoki buzildi.</td></tr>
+<tr><td><code>TIMEOUT_ON_RESOURCE</code></td><td>ORA-00051</td><td>Resursni kutish vaqti tugadi.</td></tr>
+<tr><td><code>TOO_MANY_ROWS</code></td><td>ORA-01422</td><td><code>SELECT INTO</code> bir nechta qator qaytardi.</td></tr>
+<tr><td><code>TRANSACTION_BACKED_OUT</code></td><td>ORA-00061</td><td>Tranzaksiyaning masofaviy qismi bekor qilindi.</td></tr>
+<tr><td><code>VALUE_ERROR</code></td><td>ORA-06502</td><td><b>PL/SQL'da</b> tur aylantirish, qisqartirish yoki cheklov xatosi (masalan, 10 belgilik o'zgaruvchiga 20 belgi yozish).</td></tr>
+<tr><td><code>ZERO_DIVIDE</code></td><td>ORA-01476</td><td>Nolga bo'lish.</td></tr>
+<tr><td><code>CASE_NOT_FOUND</code></td><td>ORA-06592</td><td><code>CASE</code> operatorida hech bir <code>WHEN</code> mos kelmadi va <code>ELSE</code> yo'q.</td></tr>
+<tr><td><code>COLLECTION_IS_NULL</code></td><td>ORA-06531</td><td>Initsializatsiya qilinmagan ichma-ich jadval yoki VARRAY'da amal.</td></tr>
+<tr><td><code>SUBSCRIPT_BEYOND_COUNT</code></td><td>ORA-06533</td><td>To'plam elementlari sonidan katta indeks.</td></tr>
+<tr><td><code>SUBSCRIPT_OUTSIDE_LIMIT</code></td><td>ORA-06532</td><td>Ruxsat etilgan diapazondan tashqari indeks (masalan, VARRAY'da manfiy).</td></tr>
+<tr><td><code>ROWTYPE_MISMATCH</code></td><td>ORA-06504</td><td>Kursor o'zgaruvchisi va <code>INTO</code> yozuvi turlari mos emas.</td></tr>
+<tr><td><code>SELF_IS_NULL</code></td><td>ORA-30625</td><td>NULL obyekt nusxasida metod chaqirildi.</td></tr>
+<tr><td><code>SYS_INVALID_ROWID</code></td><td>ORA-01410</td><td>Satrni <code>ROWID</code>ga aylantirib bo'lmadi.</td></tr>
+<tr><td><code>ACCESS_INTO_NULL</code></td><td>ORA-06530</td><td>NULL obyektning atributiga qiymat berishga urinish.</td></tr>
+</table>
+<p><code>INVALID_NUMBER</code> va <code>VALUE_ERROR</code> farqiga e'tibor bering: bir xil xato (masalan, <code>'abc'</code>ni songa aylantirish) SQL buyrug'i ichida bo'lsa <code>INVALID_NUMBER</code>, PL/SQL kodida bo'lsa <code>VALUE_ERROR</code> beradi.</p>
+<pre><code><span class="kw">DECLARE</span>
+   l_qisqa <span class="kw">VARCHAR2</span>(5);
+<span class="kw">BEGIN</span>
+   l_qisqa := <span class="str">'Toshkent'</span>;          <span class="com">-- 8 belgi 5 ga sig'maydi</span>
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> VALUE_ERROR <span class="kw">THEN</span>
+      DBMS_OUTPUT.PUT_LINE(<span class="str">'Qiymat o''zgaruvchiga sig''madi'</span>);
+<span class="kw">END</span>;</code></pre>
+<div class="box warn"><b class="t">Diqqat</b>Tizim istisnolari nomlarini o'z o'zgaruvchi yoki istisnolaringizga bermang (3-bobdagi "yopish" muammosi). Masalan, lokal <code>no_data_found EXCEPTION;</code> e'lon qilsangiz, haqiqiy <code>NO_DATA_FOUND</code> endi ushlanmaydi.</div>
+
+<h4>Istisnoning sohasi</h4>
+<p>Istisno sohasi — u ko'tarilishi va ushlanishi mumkin bo'lgan kod qismi:</p>
+<table>
+<tr><th>Istisno turi</th><th>Sohasi</th></tr>
+<tr><td>Nomli tizim istisnolari</td><td>Global: <code>STANDARD</code> paketida e'lon qilingan, istalgan blokda ko'tarish va ushlash mumkin.</td></tr>
+<tr><td>Blokda e'lon qilingan istisno</td><td>Faqat shu blok va uning ichki bloklari. Tashqarida uni nomi bilan ushlab bo'lmaydi.</td></tr>
+<tr><td>Paket spetsifikatsiyasida e'lon qilingan istisno</td><td>Global: paketga <code>EXECUTE</code> huquqi bor har qanday dastur <code>paket.istisno</code> deb ishlatadi.</td></tr>
+<tr><td>Paket tanasida e'lon qilingan istisno</td><td>Faqat shu paket tanasi ichida.</td></tr>
+</table>
+<p>Muhim oqibat: agar lokal istisno o'z blokidan tashqariga chiqib ketsa, tashqi blok uni <b>nomi bilan ushlay olmaydi</b> — faqat <code>WHEN OTHERS</code> bilan. Shuning uchun dasturdan tashqariga chiqishi mumkin bo'lgan istisnolarni paket spetsifikatsiyasida e'lon qiling.</p>
+<pre><code><span class="kw">BEGIN</span>
+   <span class="kw">DECLARE</span>
+      e_ichki <span class="kw">EXCEPTION</span>;
+   <span class="kw">BEGIN</span>
+      <span class="kw">RAISE</span> e_ichki;
+   <span class="kw">END</span>;                         <span class="com">-- ichki blokda ushlanmadi</span>
+<span class="kw">EXCEPTION</span>
+   <span class="com">-- WHEN e_ichki THEN ...    -- XATO: bu yerda e_ichki ko'rinmaydi</span>
+   <span class="kw">WHEN OTHERS THEN</span>
+      DBMS_OUTPUT.PUT_LINE(<span class="str">'Noma''lum istisno, SQLCODE = '</span> || <span class="kw">SQLCODE</span>);   <span class="com">-- 1</span>
+<span class="kw">END</span>;</code></pre>
+
+<h3>Istisnolarni ko'tarish</h3>
+<p>Istisno uch yo'l bilan ko'tariladi:</p>
+<ul>
+<li>baza xatoni aniqlaganda avtomatik;</li>
+<li>dasturchi <code>RAISE</code> operatori bilan;</li>
+<li>dasturchi <code>RAISE_APPLICATION_ERROR</code> protsedurasi bilan.</li>
+</ul>
+
+<h4>RAISE operatori</h4>
+<p><code>RAISE</code> uch shaklda ishlatiladi:</p>
+<pre><code><span class="kw">RAISE</span> istisno_nomi;            <span class="com">-- joriy blokda ko'rinadigan istisno</span>
+<span class="kw">RAISE</span> paket.istisno_nomi;      <span class="com">-- paketda e'lon qilingan istisno</span>
+<span class="kw">RAISE</span>;                         <span class="com">-- joriy istisnoni qayta ko'tarish (faqat ishlovchi ichida)</span></code></pre>
+<p>Birinchi shakl — o'z istisnolaringiz uchun, lekin tizim istisnosini ham ko'tarish mumkin:</p>
+<pre><code><span class="kw">IF</span> p_summa &lt;= 0 <span class="kw">THEN</span>
+   <span class="kw">RAISE</span> VALUE_ERROR;
+<span class="kw">END IF</span>;</code></pre>
+<p>Uchinchi shakl — argumentsiz <code>RAISE</code> — faqat istisnolar bo'limi ichida ishlaydi va ushlangan istisnoni <b>o'zgarishsiz</b> qayta ko'taradi. U xatoni jurnalga yozib, so'ng tashqi blokka uzatish uchun ishlatiladi:</p>
+<pre><code><span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN OTHERS THEN</span>
+      xato_jurnali.yoz;
+      <span class="kw">RAISE</span>;   <span class="com">-- asl istisno (kodi, xabari) tashqariga ketadi</span>
+<span class="kw">END</span>;</code></pre>
+<p><code>WHEN OTHERS</code>da bu ayniqsa muhim: qaysi istisno ekanini bilmasangiz ham, uni yo'qotmasdan uzatasiz.</p>
+
+<h4>RAISE_APPLICATION_ERROR dan foydalanish</h4>
+<p><code>RAISE</code> o'z istisnongizga mazmunli xabar bermaydi (u <code>SQLCODE = 1</code> va "User-Defined Exception" bo'lib qoladi). Ilovaga xos xato kodi va <b>o'z xabaringiz</b> bilan istisno ko'tarish uchun Oracle <code>DBMS_STANDARD</code> paketida <code>RAISE_APPLICATION_ERROR</code> protsedurasini beradi:</p>
+<pre><code><span class="kw">PROCEDURE</span> RAISE_APPLICATION_ERROR (
+   num   <span class="kw">BINARY_INTEGER</span>,
+   msg   <span class="kw">VARCHAR2</span>,
+   keeperrorstack <span class="kw">BOOLEAN DEFAULT FALSE</span>);</code></pre>
+<ul>
+<li><code>num</code> — xato kodi, <b>-20 999 dan -20 000 gacha</b> bo'lishi shart (Oracle bu oraliqni ilovalar uchun ajratgan). Bu oraliqdan tashqari qiymat berilsa, Oracle o'zi xato beradi.</li>
+<li><code>msg</code> — xabar, 2048 baytgacha (ortig'i qirqiladi).</li>
+<li><code>keeperrorstack</code> — <code>TRUE</code> bo'lsa, yangi xato mavjud xatolar stekiga <b>qo'shiladi</b>; <code>FALSE</code> (standart) bo'lsa, stekni almashtiradi.</li>
+</ul>
+<pre><code><span class="kw">PROCEDURE</span> tugilgan_sanani_tekshir (p_sana <span class="kw">IN DATE</span>)
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">IF</span> <span class="kw">MONTHS_BETWEEN</span>(<span class="kw">SYSDATE</span>, p_sana) &lt; 18 * 12 <span class="kw">THEN</span>
+      <span class="kw">RAISE_APPLICATION_ERROR</span>(-20070,
+         <span class="str">'Xodim 18 yoshdan kichik bo''lishi mumkin emas'</span>);
+   <span class="kw">END IF</span>;
+<span class="kw">END</span>;</code></pre>
+<p>Bu protsedura chaqirilganda joriy blok to'xtaydi va istisno xuddi tizim istisnosi kabi tarqaladi. Mijoz dastur (Java, Python, Forms) xato kodi <code>-20070</code> va siz yozgan xabarni oladi. Ushlash uchun <code>EXCEPTION_INIT</code> bilan nom bog'lash mumkin:</p>
+<pre><code>e_juda_yosh <span class="kw">EXCEPTION</span>;
+<span class="kw">PRAGMA EXCEPTION_INIT</span> (e_juda_yosh, -20070);</code></pre>
+<p><code>RAISE_APPLICATION_ERROR</code>ning yana bir foydali jihati — xabar matnini dinamik tuzish: <code>'Hisob ' || p_id || ' topilmadi'</code>. Bu qo'llab-quvvatlash jamoasiga xatoni topishda katta yordam beradi.</p>
+
+<h3>Istisnolarni ushlash</h3>
+<p>Istisno ko'tarilgach, joriy blokning bajariluvchi bo'limi to'xtaydi va boshqaruv istisnolar bo'limiga o'tadi. U yerda <code>WHEN</code> ishlovchilari yuqoridan pastga tekshiriladi va birinchi mos kelgani bajariladi:</p>
+<pre><code><span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> NO_DATA_FOUND <span class="kw">THEN</span>
+      ...
+   <span class="kw">WHEN</span> xatolar.e_bola_yozuvlar_bor <span class="kw">THEN</span>
+      ...
+   <span class="kw">WHEN OTHERS THEN</span>
+      ...
+<span class="kw">END</span>;</code></pre>
+<p>Qoidalar:</p>
+<ul>
+<li>Bitta istisno nomi faqat bitta <code>WHEN</code>da bo'lishi mumkin.</li>
+<li><code>WHEN OTHERS</code> ixtiyoriy, lekin bo'lsa — <b>oxirgi</b> ishlovchi bo'lishi shart. U nomi bilan ushlanmagan barcha istisnolarni ushlaydi.</li>
+<li>Ishlovchi bajarilgach, boshqaruv <b>blokdan chiqadi</b> — istisno ko'tarilgan joyga qaytmaydi. Agar blok boshqa blok ichida bo'lsa, tashqi blokning keyingi operatori bajariladi.</li>
+<li>Ishlovchi ichida yangi istisno ko'tarilsa, u <b>darhol tashqi blokka</b> tarqaladi (shu bo'limdagi boshqa ishlovchilar uni ushlamaydi).</li>
+</ul>
+
+<h4>O'rnatilgan xato funksiyalari</h4>
+<p>Istisno ushlanganda u haqida ma'lumot olish uchun bir nechta funksiyalar bor.</p>
+<p><b><code>SQLCODE</code></b> — oxirgi xatoning raqamli kodi. Istisnolar bo'limidan tashqarida 0 qaytaradi. Odatda manfiy son; ikki istisno — <code>NO_DATA_FOUND</code> uchun <b>100</b> va lokal istisnolar uchun <b>1</b>. <code>SQLCODE</code>ni SQL buyrug'ida to'g'ridan-to'g'ri ishlatib bo'lmaydi — avval o'zgaruvchiga yozing.</p>
+<p><b><code>SQLERRM</code></b> — xato xabari (masalan, <code>ORA-01403: no data found</code>). Argument sifatida xato kodi berilsa, o'sha kodning xabarini qaytaradi: <code>SQLERRM(-1422)</code>. Muhim cheklov: <b>maksimal 512 belgi</b> qaytaradi, uzunroq xabarlar qirqiladi. Shu sababli Oracle <code>SQLERRM</code> o'rniga quyidagini tavsiya qiladi.</p>
+<p><b><code>DBMS_UTILITY.FORMAT_ERROR_STACK</code></b> — <code>SQLERRM</code> kabi, lekin 2000 belgigacha qaytaradi va butun xatolar stekini (bir nechta bog'liq xatolarni) ko'rsatadi.</p>
+<p><b><code>DBMS_UTILITY.FORMAT_ERROR_BACKTRACE</code></b> (10g'dan) — <b>xato qayerda ko'tarilganini</b> — dastur nomi va qator raqamini, butun chaqiruvlar zanjiri bo'ylab — qaytaradi. Bu nosozliklarni tuzatishda eng qimmatli ma'lumot.</p>
+<pre><code><span class="kw">CREATE OR REPLACE PROCEDURE</span> uchinchi <span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">RAISE</span> VALUE_ERROR;
+<span class="kw">END</span>;
+/
+<span class="kw">CREATE OR REPLACE PROCEDURE</span> ikkinchi <span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   uchinchi;
+<span class="kw">END</span>;
+/
+<span class="kw">CREATE OR REPLACE PROCEDURE</span> birinchi <span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   ikkinchi;
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN OTHERS THEN</span>
+      DBMS_OUTPUT.PUT_LINE(DBMS_UTILITY.FORMAT_ERROR_STACK);
+      DBMS_OUTPUT.PUT_LINE(DBMS_UTILITY.FORMAT_ERROR_BACKTRACE);
+      <span class="kw">RAISE</span>;
+<span class="kw">END</span>;
+/
+<span class="com">-- Natija taxminan:
+-- ORA-06502: PL/SQL: numeric or value error
+-- ORA-06512: at "ALI.UCHINCHI", line 3
+-- ORA-06512: at "ALI.IKKINCHI", line 3
+-- ORA-06512: at "ALI.BIRINCHI", line 3</span></code></pre>
+<p>Backtrace bilan ishlashda muhim nozik jihatlar:</p>
+<ul>
+<li>Uni <b>xato ushlangan joyda</b>, iloji boricha tezroq chaqiring va saqlang. Agar oraliq blokda istisno ushlanib, keyin <code>RAISE</code> bilan qayta ko'tarilsa, backtrace <b>o'sha qayta ko'tarilgan joydan</b> boshlanadi va asl qator raqami yo'qoladi.</li>
+<li>Natijadagi oxirgi <code>ORA-06512</code> qatori — xato <b>birinchi marta</b> ko'tarilgan joy. Muallif bu qatordan dastur nomi va qator raqamini ajratib oladigan yordamchi paket yozishni tavsiya qiladi.</li>
+</ul>
+<p><b><code>DBMS_UTILITY.FORMAT_CALL_STACK</code></b> — joriy chaqiruvlar steki (qaysi dastur qaysini chaqirgan), xato bo'lmasa ham ishlaydi; kuzatuv (tracing) uchun foydali.</p>
+<p><b><code>UTL_CALL_STACK</code></b> (12c) — yuqoridagi uchta funksiyaning ma'lumotini formatlangan satr o'rniga alohida qismlar sifatida beradi: <code>DYNAMIC_DEPTH</code>, <code>SUBPROGRAM</code> (paket ichidagi aniq dastur nomi!), <code>UNIT_LINE</code>, <code>BACKTRACE_UNIT</code>, <code>BACKTRACE_LINE</code>, <code>ERROR_NUMBER</code>, <code>ERROR_MSG</code> va boshqalar.</p>
+<pre><code><span class="kw">FOR</span> d <span class="kw">IN</span> 1 .. UTL_CALL_STACK.DYNAMIC_DEPTH <span class="kw">LOOP</span>
+   DBMS_OUTPUT.PUT_LINE(
+      UTL_CALL_STACK.CONCATENATE_SUBPROGRAM(UTL_CALL_STACK.SUBPROGRAM(d))
+      || <span class="str">' : '</span> || UTL_CALL_STACK.UNIT_LINE(d));
+<span class="kw">END LOOP</span>;</code></pre>
+
+<h4>Bir nechta istisnoni bitta ishlovchida birlashtirish</h4>
+<p>Agar bir nechta istisno uchun bir xil ish qilinsa, ularni <code>OR</code> bilan birlashtiring:</p>
+<pre><code><span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> INVALID_NUMBER <span class="kw">OR</span> VALUE_ERROR <span class="kw">THEN</span>
+      DBMS_OUTPUT.PUT_LINE(<span class="str">'Noto''g''ri son formati'</span>);
+<span class="kw">END</span>;</code></pre>
+<p>Bunda <code>OR</code> mantiqiy amal emas, shunchaki ro'yxat. <code>AND</code> ishlatib bo'lmaydi — bir vaqtda faqat bitta istisno ko'tarilishi mumkin. Agar birlashtirilgan ishlovchi ichida qaysi istisno ekanini bilish kerak bo'lsa, <code>SQLCODE</code>ni tekshiring.</p>
+
+<h4>Ishlanmagan istisnolar</h4>
+<p>Agar istisno hech bir blokda ushlanmasa, u eng tashqi blokdan chiqib, dasturni chaqirgan xost muhitga yetib boradi. Natija muhitga bog'liq: SQL*Plus xato xabarini chiqaradi; Java <code>SQLException</code> oladi; Forms xato oynasini ko'rsatadi. Tranzaksiya nuqtai nazaridan: istisno xost muhitdan chaqirilgan eng tashqi PL/SQL blokidan ushlanmay chiqsa, Oracle <b>shu chaqiruv bajargan</b> DML o'zgarishlarini bekor qiladi (bir buyruq darajasidagi atomarlik), undan oldin qilingan, hali commit qilinmagan o'zgarishlar esa saqlanib qoladi va tranzaksiyani yakunlash chaqiruvchiga bog'liq. Ichki blokdan chiqqan istisno tashqi blokda ushlansa, ichki blok qilgan o'zgarishlar <b>bekor qilinmaydi</b>. Paket o'zgaruvchilaridagi qiymatlar ham saqlanib qoladi. Shuning uchun eng tashqi darajada xatoni albatta jurnalga yozib, tranzaksiyani boshqarish strategiyangiz bo'lishi kerak.</p>
+
+<h4>Ishlanmagan istisnolarning tarqalishi</h4>
+<p>Istisno ko'tarilganda PL/SQL quyidagicha ishlov qidiradi:</p>
+<ol>
+<li>Joriy blokning istisnolar bo'limiga qaraydi. Mos ishlovchi bo'lsa — bajaradi va blok tugaydi.</li>
+<li>Bo'lmasa, istisno <b>tashqi (o'rab turgan) blokka</b> uzatiladi va u yerda xuddi shu jarayon takrorlanadi.</li>
+<li>Agar blok — boshqa dastur chaqirgan protsedura/funksiya bo'lsa, istisno <b>chaqiruvchi blokka</b> uzatiladi.</li>
+<li>Eng tashqi blokdan ham chiqsa — xost muhitga.</li>
+</ol>
+<pre><code><span class="kw">DECLARE</span>
+   l_natija <span class="kw">NUMBER</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">BEGIN</span>                          <span class="com">-- ichki blok</span>
+      l_natija := 10 / 0;          <span class="com">-- ZERO_DIVIDE</span>
+   <span class="kw">EXCEPTION</span>
+      <span class="kw">WHEN</span> NO_DATA_FOUND <span class="kw">THEN</span>     <span class="com">-- mos emas, istisno tashqariga chiqadi</span>
+         ...
+   <span class="kw">END</span>;
+   DBMS_OUTPUT.PUT_LINE(<span class="str">'Bu qator bajarilmaydi'</span>);
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> ZERO_DIVIDE <span class="kw">THEN</span>          <span class="com">-- shu yerda ushlanadi</span>
+      DBMS_OUTPUT.PUT_LINE(<span class="str">'Nolga bo''lish ushlandi'</span>);
+<span class="kw">END</span>;</code></pre>
+<p><b>E'lonlar bo'limidagi xatolar.</b> Agar istisno e'lonlar bo'limida — o'zgaruvchiga boshlang'ich qiymat berishda — ko'tarilsa, <b>shu blokning</b> istisnolar bo'limi uni ushlay olmaydi; u darhol tashqi blokka ketadi:</p>
+<pre><code><span class="kw">DECLARE</span>
+   l_kod <span class="kw">VARCHAR2</span>(3) := <span class="str">'ABCDE'</span>;    <span class="com">-- VALUE_ERROR e'londa!</span>
+<span class="kw">BEGIN</span>
+   ...
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> VALUE_ERROR <span class="kw">THEN</span>             <span class="com">-- bu ishlovchi ISHLAMAYDI</span>
+      ...
+<span class="kw">END</span>;</code></pre>
+<p>Shu sababli murakkab boshlang'ich qiymatlarni (ayniqsa funksiya chaqiruvlarini) e'londa emas, bajariluvchi bo'limning boshida bering. Xuddi shunday, istisnolar bo'limining <b>o'zida</b> ko'tarilgan istisno ham faqat tashqi blokda ushlanadi.</p>
+
+<h4>Istisnolardan keyin davom etish</h4>
+<p>Istisno ko'tarilsa, blokning qolgan qismi bajarilmaydi. Ammo ba'zan xatoga qaramay keyingi ishlarni bajarish kerak: masalan, uchta mustaqil <code>DELETE</code> bor va biri xato bersa ham qolganlari bajarilsin. Yechim — har birini <b>alohida ichki blokka</b> o'rash:</p>
+<pre><code><span class="kw">PROCEDURE</span> tozalash
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">BEGIN</span>
+      <span class="kw">DELETE FROM</span> eski_loglar <span class="kw">WHERE</span> sana &lt; <span class="kw">ADD_MONTHS</span>(<span class="kw">SYSDATE</span>, -12);
+   <span class="kw">EXCEPTION</span>
+      <span class="kw">WHEN OTHERS THEN</span> xato_jurnali.yoz;
+   <span class="kw">END</span>;
+
+   <span class="kw">BEGIN</span>
+      <span class="kw">DELETE FROM</span> vaqtinchalik_fayllar;
+   <span class="kw">EXCEPTION</span>
+      <span class="kw">WHEN OTHERS THEN</span> xato_jurnali.yoz;
+   <span class="kw">END</span>;
+
+   <span class="kw">BEGIN</span>
+      <span class="kw">DELETE FROM</span> sessiya_tarixi <span class="kw">WHERE</span> tugagan = <span class="str">'Y'</span>;
+   <span class="kw">EXCEPTION</span>
+      <span class="kw">WHEN OTHERS THEN</span> xato_jurnali.yoz;
+   <span class="kw">END</span>;
+<span class="kw">END</span>;</code></pre>
+<p>Ko'p qatorli DML uchun ham mexanizmlar bor: <code>FORALL ... SAVE EXCEPTIONS</code> (21-bob) va SQL'dagi <code>LOG ERRORS</code> bandi (<code>DBMS_ERRLOG</code> paketi bilan yaratilgan jadvalga xatolarni yozib, qolgan qatorlarni ishlashda davom etadi, 14-bob).</p>
+
+<h4>WHEN OTHERS ishlovchisini yozish</h4>
+<p><code>WHEN OTHERS</code> nomi bilan ko'rsatilmagan har qanday istisnoni ushlaydi. U foydali, lekin xavfli ham. Qoidalar:</p>
+<ul>
+<li><b>Hech qachon shunday yozmang:</b> <code>WHEN OTHERS THEN NULL;</code> — bu barcha xatolarni jimgina "yutib yuboradi"; dastur muvaffaqiyatli ishlagandek ko'rinadi, aslida esa ma'lumotlar buzilgan bo'lishi mumkin. Oracle 11g'dan boshlab kompilyator bunga <b>PLW-06009</b> ogohlantirishini beradi ("WHEN OTHERS ishlovchisi RAISE yoki RAISE_APPLICATION_ERROR bilan tugamaydi").</li>
+<li><code>WHEN OTHERS</code>da odatda: xato haqidagi barcha ma'lumotni (kod, xabar, backtrace, parametr qiymatlari) jurnalga yozing va istisnoni <code>RAISE</code> bilan qayta ko'taring.</li>
+<li>Agar <code>WHEN OTHERS</code> ichida muayyan xatoni ajratish kerak bo'lsa, <code>CASE SQLCODE</code> ishlatish mumkin, lekin undan ko'ra o'sha xato uchun <code>EXCEPTION_INIT</code> bilan nomli ishlovchi yaratgan ma'qul.</li>
+</ul>
+<pre><code><span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> DUP_VAL_ON_INDEX <span class="kw">THEN</span>
+      <span class="kw">UPDATE</span> ...;                     <span class="com">-- kutilgan holat: qator bor, yangilaymiz</span>
+   <span class="kw">WHEN OTHERS THEN</span>
+      xato_jurnali.yoz(
+         p_kod     =&gt; <span class="kw">SQLCODE</span>,
+         p_xabar   =&gt; DBMS_UTILITY.FORMAT_ERROR_STACK,
+         p_joy     =&gt; DBMS_UTILITY.FORMAT_ERROR_BACKTRACE,
+         p_kontekst=&gt; <span class="str">'hisob_id='</span> || p_hisob_id);
+      <span class="kw">RAISE</span>;
+<span class="kw">END</span>;</code></pre>
+
+<h3>Samarali xatolarni boshqarish arxitekturasini qurish</h3>
+<p>PL/SQL'ning xato mexanizmi kuchli, lekin jamoa uchun izchil tizim qurishda bir nechta muammolar bor:</p>
+<ul>
+<li><b><code>EXCEPTION</code> g'alati tuzilma:</b> uni faqat ko'tarish va ushlash mumkin; uning ko'pi bilan ikkita xususiyati bor — kod va xabar. Uni parametr sifatida uzatib yoki unga boshqa atributlar qo'shib bo'lmaydi.</li>
+<li><b>Ishlovchi kodini qayta ishlatish qiyin:</b> istisnoni uzatib bo'lmagani uchun dasturchilar ishlovchilarni nusxalab-qo'yib yozadi.</li>
+<li><b>Dastur qaysi istisnolarni ko'tarishini e'lon qilishning rasmiy yo'li yo'q</b> (Java'dagi <code>throws</code> kabi). Buni bilish uchun dastur kodiga qarash kerak.</li>
+<li><b>Ilova istisnolarini tartibga solish vositasi yo'q:</b> Oracle shunchaki -20 999 .. -20 000 oralig'ini beradi, qolgani sizning zimmangizda.</li>
+</ul>
+
+<h4>Xatolarni boshqarish strategiyasini belgilang</h4>
+<p>Kod yozishdan <b>oldin</b> jamoa quyidagi savollarga javob berishi kerak:</p>
+<ul>
+<li>Xatolar qachon va qayerga yoziladi — faylgami, jadvalgami, ekrangami?</li>
+<li>Foydalanuvchiga xato haqida qanday xabar beriladi? Unga qancha ma'lumot ko'rsatiladi? Tushunarsiz Oracle xabarlari qanday qilib odam tushunadigan matnga aylantiriladi?</li>
+<li>Har bir blokda istisnolar bo'limi bo'lishi kerakmi yoki faqat eng tashqi bloklardami?</li>
+<li>Xato yuz berganda tranzaksiyalar qanday boshqariladi?</li>
+</ul>
+<p>Yagona to'g'ri javob yo'q — bu ilova arxitekturasiga (fon jarayoni yoki foydalanuvchi interfeysi) bog'liq. Ammo qanday javob bermang, strategiyani <b>standart paket</b> ichida "kodlashtiring". Umumiy tamoyillar:</p>
+<ul>
+<li>Xato yuz berganda <b>imkon qadar ko'p kontekst</b> to'plang (parametrlar, muhim o'zgaruvchilar). Kam ma'lumotdan ko'p ma'lumot yaxshi. Istisno tashqi bloklarga tarqalar ekan, har bosqichda yana ma'lumot qo'shish mumkin.</li>
+<li><code>WHEN xato THEN NULL;</code> bilan xatolarni yashirmang. Agar haqiqatan shunday qilish kerak bo'lsa, sababini izohda yozing.</li>
+<li>Iloji boricha PL/SQL'ning standart istisno mexanizmiga tayaning. Xost muhitga yoki chaqiruvchi blokka <b>holat kodlari</b> (status code) qaytaradigan dasturlar yozmang — ularni tekshirishni unutish oson. Holat kodlari faqat xost muhit Oracle xatolarini to'g'ri qabul qila olmaganda oqlanadi.</li>
+</ul>
+
+<h4>Turli xil istisnolarga standart yondashuv</h4>
+<p>Hamma istisnolar bir xil emas: <code>ORA-00600</code> bazadagi jiddiy ichki muammoni bildiradi, <code>NO_DATA_FOUND</code> esa shunchalik tez-tez uchraydiki, uni xato emas, mantiqiy tarmoq deb ham qarash mumkin. PL/SQL mahsulot menejeri Bryn Llewellyn taklif qilgan foydali tasnif:</p>
+<table>
+<tr><th>Toifa</th><th>Ma'nosi</th><th>Misol</th></tr>
+<tr><td><b>Ataylab</b> (deliberate)</td><td>Kod arxitekturasining o'zi istisnoga tayanadi — uni oldindan kutib yozish kerak.</td><td><code>UTL_FILE.GET_LINE</code> fayl oxirida <code>NO_DATA_FOUND</code> ko'taradi.</td></tr>
+<tr><td><b>Afsuslanarli</b> (unfortunate)</td><td>Xato, lekin kutiladigan; ba'zan umuman muammo emas.</td><td><code>SELECT INTO</code> qator topmay <code>NO_DATA_FOUND</code> beradi.</td></tr>
+<tr><td><b>Kutilmagan</b> (unexpected)</td><td>Ilovadagi haqiqiy, "qattiq" muammo.</td><td>Birlamchi kalit bo'yicha <code>SELECT INTO</code> <code>TOO_MANY_ROWS</code> beradi — kalit buzilgan!</td></tr>
+</table>
+<p><b>Ataylab ko'tariladigan istisno misoli.</b> Faylni qatorma-qator o'qish:</p>
+<pre><code><span class="kw">PROCEDURE</span> faylni_oqi (p_katalog <span class="kw">IN VARCHAR2</span>, p_fayl <span class="kw">IN VARCHAR2</span>)
+<span class="kw">IS</span>
+   l_fayl  UTL_FILE.FILE_TYPE;
+   l_qator <span class="kw">VARCHAR2</span>(32767);
+<span class="kw">BEGIN</span>
+   l_fayl := UTL_FILE.FOPEN(p_katalog, p_fayl, <span class="str">'R'</span>, max_linesize =&gt; 32767);
+   <span class="kw">LOOP</span>
+      UTL_FILE.GET_LINE(l_fayl, l_qator);
+      qatorni_ishla(l_qator);
+   <span class="kw">END LOOP</span>;
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> NO_DATA_FOUND <span class="kw">THEN</span>
+      UTL_FILE.FCLOSE(l_fayl);
+      yakuniy_ishlar;            <span class="com">-- ilova mantiqi istisnolar bo'limida — yomon!</span>
+<span class="kw">END</span>;</code></pre>
+<p>Siklda <code>EXIT</code> yo'q, ilova mantiqi esa istisnolar bo'limiga tushib qolgan. Yaxshiroq yechim — istisnoni kichik yordamchi dastur ichiga "o'rab", uni mantiqiy natijaga aylantirish:</p>
+<pre><code><span class="kw">FUNCTION</span> keyingi_qator (p_fayl <span class="kw">IN</span> UTL_FILE.FILE_TYPE, p_qator <span class="kw">OUT VARCHAR2</span>)
+   <span class="kw">RETURN BOOLEAN</span>
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   UTL_FILE.GET_LINE(p_fayl, p_qator);
+   <span class="kw">RETURN TRUE</span>;
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> NO_DATA_FOUND <span class="kw">THEN</span>
+      <span class="kw">RETURN FALSE</span>;
+<span class="kw">END</span>;
+...
+<span class="kw">WHILE</span> keyingi_qator(l_fayl, l_qator) <span class="kw">LOOP</span>
+   qatorni_ishla(l_qator);
+<span class="kw">END LOOP</span>;
+UTL_FILE.FCLOSE(l_fayl);
+yakuniy_ishlar;</code></pre>
+<p><b>Afsuslanarli va kutilmagan istisnolar misoli.</b> Xodimning to'liq ismini qaytaruvchi funksiya:</p>
+<pre><code><span class="kw">FUNCTION</span> toliq_ism (p_id <span class="kw">IN</span> xodimlar.id%<span class="kw">TYPE</span>) <span class="kw">RETURN VARCHAR2</span>
+<span class="kw">IS</span>
+   l_natija <span class="kw">VARCHAR2</span>(32767);
+<span class="kw">BEGIN</span>
+   <span class="kw">SELECT</span> familiya || <span class="str">', '</span> || ism <span class="kw">INTO</span> l_natija
+     <span class="kw">FROM</span> xodimlar <span class="kw">WHERE</span> id = p_id;
+   <span class="kw">RETURN</span> l_natija;
+<span class="kw">END</span>;</code></pre>
+<p>Bitta so'rov — ikki xil istisno. <code>NO_DATA_FOUND</code> — "topilmadi", bu jiddiy bo'lishi ham, bo'lmasligi ham mumkin (balki chaqiruvchi topilmasa yangi xodim qo'shmoqchi). <code>TOO_MANY_ROWS</code> esa birlamchi kalit buzilganini bildiradi — bu har doim jiddiy, dasturni to'xtatib e'tiborni tortish kerak.</p>
+<p><b>Uch toifa uchun tavsiyalar:</b></p>
+<ul>
+<li><b>Ataylab:</b> istisnoni kutib kod yozing, lekin <b>istisnolar bo'limiga ilova mantiqini qo'ymang</b>. U yerda faqat xatoga oid kod bo'lsin (jurnal, qayta ko'tarish). Ilova mantiqini u yerdan hech kim qidirmaydi.</li>
+<li><b>Afsuslanarli:</b> agar chaqiruvchi buni xato deb hisoblamasligi mumkin bo'lsa, istisnoni tashqariga chiqarmang — qiymat yoki holat bayrog'ini qaytaring. Yana ham yaxshisi: chaqiruvchi parametr orqali tanlasin — istisno ko'tarilsinmi, yo'qmi, va yo'q bo'lsa qaysi qiymat qaytsin:
+<pre><code><span class="kw">FUNCTION</span> toliq_ism (
+   p_id              <span class="kw">IN</span> xodimlar.id%<span class="kw">TYPE</span>,
+   p_topilmasa_xato  <span class="kw">IN BOOLEAN DEFAULT TRUE</span>,
+   p_topilmasa_qiymat <span class="kw">IN VARCHAR2 DEFAULT NULL</span>)
+   <span class="kw">RETURN VARCHAR2</span>
+<span class="kw">IS</span>
+   l_natija <span class="kw">VARCHAR2</span>(32767);
+<span class="kw">BEGIN</span>
+   <span class="kw">SELECT</span> familiya || <span class="str">', '</span> || ism <span class="kw">INTO</span> l_natija
+     <span class="kw">FROM</span> xodimlar <span class="kw">WHERE</span> id = p_id;
+   <span class="kw">RETURN</span> l_natija;
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> NO_DATA_FOUND <span class="kw">THEN</span>
+      <span class="kw">IF</span> p_topilmasa_xato <span class="kw">THEN</span> <span class="kw">RAISE</span>;
+      <span class="kw">ELSE</span> <span class="kw">RETURN</span> p_topilmasa_qiymat;
+      <span class="kw">END IF</span>;
+   <span class="kw">WHEN</span> TOO_MANY_ROWS <span class="kw">THEN</span>
+      xato_jurnali.yoz(<span class="str">'Kalit buzilgan, id='</span> || p_id);
+      <span class="kw">RAISE</span>;
+<span class="kw">END</span>;</code></pre></li>
+<li><b>Kutilmagan:</b> barcha kutilmagan xatolarni iloji boricha ko'p kontekst bilan jurnalga yozing va dasturni ishlanmagan istisno bilan tugating (odatda o'sha istisnoni <code>RAISE</code> qiling) — chaqiruvchi to'xtab, xatoni hal qilishga majbur bo'lsin.</li>
+</ul>
+<p>Yangi ilova boshlanishida har bir toifa uchun jamoaviy yondashuvni kelishib oling; keyin har bir istisnoni uchratganda uning toifasini aniqlab, kelishilgan usulni qo'llang.</p>
+
+<h4>Ilovaga xos xato kodlarini tartibga soling</h4>
+<p><code>RAISE_APPLICATION_ERROR</code> ishlatganda kod va xabarlarni boshqarish butunlay sizga qoladi va tezda tartibsizlikka aylanadi ("qaysi raqamni olsam ekan? -20774 ni hech kim ishlatmagandir..."). Yechimlar:</p>
+<ul>
+<li><b>Xatolar reestri jadvali.</b> Barcha ishlatiladigan -20NNN kodlarini, ularning nomi va xabari bilan bitta jadvalda saqlang. Dasturchilar mavjud xatolarni ko'rib, mosini tanlaydi. Jadvaldan avtomatik ravishda barcha istisnolarni <code>EXCEPTION_INIT</code> bilan e'lon qiladigan paket generatsiya qilish mumkin (kitob saytida <code>msginfo.sql</code> misoli bor).</li>
+<li><b>Musbat kodlardan foydalanish.</b> Oracle musbat tomonda faqat 1 va 100 ni ishlatadi. Shuning uchun ilova xatolariga musbat kodlar berib, ularni ko'tarishda bitta umumiy -20000 kodi va xabar ichiga joylashtirilgan ilova kodi bilan <code>RAISE_APPLICATION_ERROR</code> chaqirish mumkin. Qabul qiluvchi dastur xabardan kodni ajratib oladi. Muallifning bepul <b>Quest Error Manager</b> vositasi va kitobdagi <code>errpkg.pkg</code> shu yondashuvdan foydalanadi.</li>
+</ul>
+<pre><code><span class="kw">CREATE TABLE</span> ilova_xatolari (
+   kod     <span class="kw">NUMBER PRIMARY KEY</span>,         <span class="com">-- -20001 .. -20999</span>
+   nomi    <span class="kw">VARCHAR2</span>(30) <span class="kw">UNIQUE</span>,
+   xabar   <span class="kw">VARCHAR2</span>(2000)
+);</code></pre>
+
+<h4>Standartlashtirilgan xatolarni boshqarish dasturlaridan foydalaning</h4>
+<p>Izchil xatolarni qayta ishlash ikki auditoriya uchun muhim: <b>foydalanuvchi</b> tushunarli xabar ko'rib, muammoni aniqroq xabar qiladi; <b>dasturchi</b> esa butun ilovada bir xil jurnal tufayli xatolarni tezroq tuzatadi. Ammo amalda har bir dasturchi o'z yo'lidan boradi. Odatiy natija:</p>
+<pre><code><span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> NO_DATA_FOUND <span class="kw">THEN</span>
+      v_xabar := <span class="str">'Kompaniya topilmadi: '</span> || v_id;
+      v_kod   := <span class="kw">SQLCODE</span>;
+      v_dastur := <span class="str">'qarzni_tuzat'</span>;
+      <span class="kw">INSERT INTO</span> xato_log <span class="kw">VALUES</span> (v_kod, v_xabar, v_dastur, <span class="kw">SYSDATE</span>, <span class="kw">USER</span>);
+   <span class="kw">WHEN OTHERS THEN</span>
+      v_kod   := <span class="kw">SQLCODE</span>;
+      v_xabar := <span class="kw">SQLERRM</span>;
+      v_dastur := <span class="str">'qarzni_tuzat'</span>;
+      <span class="kw">INSERT INTO</span> xato_log <span class="kw">VALUES</span> (v_kod, v_xabar, v_dastur, <span class="kw">SYSDATE</span>, <span class="kw">USER</span>);
+      <span class="kw">RAISE</span>;</code></pre>
+<p>Bir qarashda mantiqiy. Muammo shundaki, barcha qadamlar ochiq yozilgan va "qotirib qo'yilgan": kod ko'p, o'zgarish kerak bo'lsa hamma joyda o'zgartirish kerak. Bundan tashqari, jurnal jadvalga yozilgani uchun u <b>joriy tranzaksiyaning bir qismi</b> — tranzaksiya bekor qilinsa (<code>ROLLBACK</code>), xato jurnali ham yo'qoladi!</p>
+<p>Yechim — barcha bu tafsilotlarni bitta paket ichiga yashirish. Jurnal yozuvchi protsedura <b>avtonom tranzaksiya</b> (<code>PRAGMA AUTONOMOUS_TRANSACTION</code>) bo'lishi kerak, shunda asosiy tranzaksiya bekor qilinsa ham jurnal saqlanadi:</p>
+<pre><code><span class="kw">CREATE OR REPLACE PACKAGE</span> xato_jurnali
+<span class="kw">IS</span>
+   <span class="kw">PROCEDURE</span> yoz (p_kontekst <span class="kw">IN VARCHAR2 DEFAULT NULL</span>);
+   <span class="kw">PROCEDURE</span> yoz_va_kotar (p_kontekst <span class="kw">IN VARCHAR2 DEFAULT NULL</span>);
+   <span class="kw">PROCEDURE</span> kotar (p_kod <span class="kw">IN PLS_INTEGER</span>, p_kontekst <span class="kw">IN VARCHAR2 DEFAULT NULL</span>);
+<span class="kw">END</span>;
+/
+<span class="kw">CREATE OR REPLACE PACKAGE BODY</span> xato_jurnali
+<span class="kw">IS</span>
+   <span class="kw">PROCEDURE</span> yoz (p_kontekst <span class="kw">IN VARCHAR2 DEFAULT NULL</span>)
+   <span class="kw">IS</span>
+      <span class="kw">PRAGMA AUTONOMOUS_TRANSACTION</span>;
+      l_kod <span class="kw">PLS_INTEGER</span> := <span class="kw">SQLCODE</span>;
+   <span class="kw">BEGIN</span>
+      <span class="kw">INSERT INTO</span> xato_log (kod, xabar, joy, kontekst, vaqt, foydalanuvchi)
+      <span class="kw">VALUES</span> (l_kod,
+              DBMS_UTILITY.FORMAT_ERROR_STACK,
+              DBMS_UTILITY.FORMAT_ERROR_BACKTRACE,
+              p_kontekst, <span class="kw">SYSTIMESTAMP</span>, <span class="kw">USER</span>);
+      <span class="kw">COMMIT</span>;   <span class="com">-- faqat avtonom tranzaksiyani yakunlaydi</span>
+   <span class="kw">END</span>;
+
+   <span class="kw">PROCEDURE</span> yoz_va_kotar (p_kontekst <span class="kw">IN VARCHAR2 DEFAULT NULL</span>)
+   <span class="kw">IS</span>
+   <span class="kw">BEGIN</span>
+      yoz(p_kontekst);
+      <span class="kw">RAISE_APPLICATION_ERROR</span>(-20000,
+         p_kontekst || <span class="str">' | '</span> || DBMS_UTILITY.FORMAT_ERROR_STACK, <span class="kw">TRUE</span>);
+   <span class="kw">END</span>;
+
+   <span class="kw">PROCEDURE</span> kotar (p_kod <span class="kw">IN PLS_INTEGER</span>, p_kontekst <span class="kw">IN VARCHAR2 DEFAULT NULL</span>)
+   <span class="kw">IS</span>
+      l_xabar ilova_xatolari.xabar%<span class="kw">TYPE</span>;
+   <span class="kw">BEGIN</span>
+      <span class="kw">SELECT</span> xabar <span class="kw">INTO</span> l_xabar <span class="kw">FROM</span> ilova_xatolari <span class="kw">WHERE</span> kod = p_kod;
+      <span class="kw">RAISE_APPLICATION_ERROR</span>(p_kod, l_xabar || <span class="str">' '</span> || p_kontekst);
+   <span class="kw">END</span>;
+<span class="kw">END</span>;
+/</code></pre>
+<p>Endi ilova kodi qisqa va bir xil:</p>
+<pre><code><span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> NO_DATA_FOUND <span class="kw">THEN</span>
+      xato_jurnali.yoz(<span class="str">'Kompaniya topilmadi, id='</span> || v_id);
+   <span class="kw">WHEN OTHERS THEN</span>
+      xato_jurnali.yoz_va_kotar(<span class="str">'qarzni_tuzat, id='</span> || v_id);
+<span class="kw">END</span>;</code></pre>
+<p>Jurnal jadvaldan faylga yoki tashqi tizimga ko'chirilsa ham, faqat paket tanasi o'zgaradi. Kitob saytidagi <code>errpkg.pkg</code> va Quest Error Manager — bunday paketning to'liqroq namunalari.</p>
+<div class="box tip"><b class="t">Bugungi kun uchun qo'shimcha</b>Hozir Oracle hamjamiyatida bepul, ochiq kodli <b>Logger</b> (OraOpenSource) loyihasi keng tarqalgan: jurnal darajalari, parametrlarni yozish, avtonom tranzaksiya va backtrace tayyor holda. O'zingiz paket yozishdan oldin unga nazar soling.</div>
+
+<h4>O'z istisno "obyektlaringiz" bilan ishlash</h4>
+<p>PL/SQL'da istisno faqat kod va xabarga ega va boshqa ma'lumotni olib yura olmaydi. Java kabi tillarda esa istisno — to'laqonli obyekt: unda maydonlar, metodlar, ierarxiya (meros) bo'ladi. PL/SQL'da ham shunga yaqin narsani <b>obyekt turlari</b> (26-bob) yordamida qurish mumkin: istisno haqidagi barcha ma'lumotni (kod, nom, kontekst, parametrlar, vaqt) saqlaydigan obyekt turi va undan meros olgan aniqroq turlar yaratiladi:</p>
+<pre><code><span class="kw">CREATE TYPE</span> xato_t <span class="kw">AS OBJECT</span> (
+   kod        <span class="kw">INTEGER</span>,
+   nomi       <span class="kw">VARCHAR2</span>(100),
+   xabar      <span class="kw">VARCHAR2</span>(4000),
+   kontekst   <span class="kw">VARCHAR2</span>(4000),
+   <span class="kw">MEMBER PROCEDURE</span> kotar,
+   <span class="kw">MEMBER PROCEDURE</span> yoz
+) <span class="kw">NOT FINAL</span>;
+/
+<span class="kw">CREATE TYPE</span> malumot_xatosi_t <span class="kw">UNDER</span> xato_t (
+   jadval_nomi <span class="kw">VARCHAR2</span>(128),
+   ustun_nomi  <span class="kw">VARCHAR2</span>(128)
+);
+/</code></pre>
+<p>Xato yuz berganda obyekt yaratiladi, ma'lumot bilan to'ldiriladi, jurnalga yoziladi (masalan, <code>yoz</code> metodi orqali) va <code>kotar</code> metodi <code>RAISE_APPLICATION_ERROR</code> chaqiradi. Bu yondashuv ishlovchi kodini qayta ishlatishni va xatolarni toifalashni osonlashtiradi, lekin murakkabroq. Muallif buni kattaroq ilovalar uchun qiziqarli g'oya sifatida taklif qiladi.</p>
+
+<h4>Umumiy xato ishlovchilari uchun standart shablonlar yarating</h4>
+<p>Istisnoni parametr sifatida uzatib bo'lmagani uchun, ishlovchilar kodini to'liq qayta ishlatib bo'lmaydi. Lekin takrorlanadigan holatlar uchun <b>shablonlar</b> (snippets) tayyorlab, IDE'ga saqlash mumkin. Masalan, <code>UTL_FILE</code> bilan ishlaydigan har bir dastur bir xil istisnolar to'plamini ushlashi kerak (<code>INVALID_PATH</code>, <code>INVALID_MODE</code>, <code>INVALID_OPERATION</code>, <code>READ_ERROR</code>, <code>WRITE_ERROR</code> va h.k.) — ularni har safar qaytadan yozish o'rniga, tayyor shablonni qo'yasiz:</p>
+<pre><code><span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> UTL_FILE.INVALID_PATH <span class="kw">THEN</span>
+      xato_jurnali.yoz_va_kotar(<span class="str">'Noto''g''ri katalog: '</span> || p_katalog);
+   <span class="kw">WHEN</span> UTL_FILE.INVALID_OPERATION <span class="kw">THEN</span>
+      xato_jurnali.yoz_va_kotar(<span class="str">'Faylni ochib bo''lmadi: '</span> || p_fayl);
+   <span class="kw">WHEN</span> UTL_FILE.READ_ERROR <span class="kw">THEN</span>
+      xato_jurnali.yoz_va_kotar(<span class="str">'O''qish xatosi: '</span> || p_fayl);
+   <span class="kw">WHEN OTHERS THEN</span>
+      <span class="kw">IF</span> UTL_FILE.IS_OPEN(l_fayl) <span class="kw">THEN</span> UTL_FILE.FCLOSE(l_fayl); <span class="kw">END IF</span>;
+      xato_jurnali.yoz_va_kotar(p_fayl);
+<span class="kw">END</span>;</code></pre>
+<p>E'tibor bering: istisnolar bo'limida resurslarni (fayllar, kursorlar) yopishni unutmang.</p>
+
+<h3>PL/SQL xatolarni boshqarishdan to'liq foydalanish</h3>
+<p>Bob yakunida muallif fikri: PL/SQL'ning istisno mexanizmi kuchli va moslashuvchan, ammo uning kamchiliklari (istisnoning kambag'al tuzilishi, uzatib bo'lmasligi, e'lon qilish imkoni yo'qligi) jamoa tomonidan izchil arxitektura qurishni talab qiladi. Eng muhimi:</p>
+<ul>
+<li>loyiha boshida strategiyani belgilang va uni bitta umumiy paketda amalga oshiring;</li>
+<li>barcha dasturchilar faqat shu paket orqali xatolarni ko'tarsin, yozsin va qayta ko'tarsin;</li>
+<li>xato haqida maksimal kontekst (backtrace, parametrlar) saqlang;</li>
+<li>jurnalni avtonom tranzaksiya bilan yozing;</li>
+<li>xatolarni hech qachon jimgina yutmang.</li>
+</ul>
+
+<div class="summary"><h4>Bob xulosasi</h4>
+<ul>
+<li>Istisno ko'tarilganda bajariluvchi bo'lim to'xtaydi, boshqaruv <code>EXCEPTION</code> bo'limiga o'tadi; ushlanmasa — tashqi blokka tarqaladi.</li>
+<li>O'z istisnolaringizni <code>EXCEPTION</code> turi bilan e'lon qiling; Oracle xato kodlariga <code>PRAGMA EXCEPTION_INIT</code> bilan nom bering; umumiy istisnolarni paket spetsifikatsiyasida saqlang.</li>
+<li><code>RAISE</code> — istisnoni ko'tarish yoki (argumentsiz) qayta ko'tarish; <code>RAISE_APPLICATION_ERROR(-20000..-20999, xabar)</code> — o'z kodingiz va xabaringiz bilan.</li>
+<li><code>SQLCODE</code>, <code>SQLERRM</code> (512 belgi), <code>FORMAT_ERROR_STACK</code>, <code>FORMAT_ERROR_BACKTRACE</code> (qator raqami!), <code>UTL_CALL_STACK</code> (12c).</li>
+<li>E'lonlar bo'limidagi xato o'sha blokda ushlanmaydi. Davom etish uchun kodni ichki bloklarga o'rang.</li>
+<li><code>WHEN OTHERS THEN NULL</code> — taqiqlangan; <code>WHEN OTHERS</code>da jurnalga yozing va <code>RAISE</code> qiling.</li>
+<li>Istisnolarni ataylab / afsuslanarli / kutilmagan deb toifalab, har biriga jamoaviy qoida belgilang; xato kodlarini reestrda saqlang; yagona xato-paketi va avtonom jurnaldan foydalaning.</li>
+</ul></div>
+</section>
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/site.js"></script>
+</body>
+</html>
