@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>13-bob. Boshqa ma'lumot turlari</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ch13">
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<section class="chapter">
+<div class="chapter-label">III qism · 13-bob</div>
+<h2>Boshqa ma'lumot turlari</h2>
+<p>Bu bob III qismni yakunlaydi va oldingi boblarda ko'rilmagan turlarni qamrab oladi: <code>BOOLEAN</code>, ikkilik <code>RAW</code>, qator manzillari <code>ROWID</code>/<code>UROWID</code>, katta obyektlar (LOB) va ular bilan ishlash, shuningdek Oracle oldindan aniqlab bergan obyekt turlari — <code>XMLType</code>, URI turlari va <code>Any</code> turlari.</p>
+
+<h3>BOOLEAN turi</h3>
+<p><code>BOOLEAN</code> uchta qiymatdan birini oladi: <code>TRUE</code>, <code>FALSE</code> yoki <code>NULL</code>. U shartlar, bayroqlar va mantiqiy funksiyalar uchun ideal:</p>
+<pre><code><span class="kw">DECLARE</span>
+   l_kitob_bormi <span class="kw">BOOLEAN</span> := <span class="kw">FALSE</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">IF</span> kitob_mavjud(10) <span class="kw">THEN</span>          <span class="com">-- funksiya BOOLEAN qaytaradi</span>
+      l_kitob_bormi := <span class="kw">TRUE</span>;
+   <span class="kw">END IF</span>;
+
+   <span class="kw">IF</span> l_kitob_bormi <span class="kw">THEN</span> ...          <span class="com">-- "= TRUE" yozish shart emas</span>
+<span class="kw">END</span>;</code></pre>
+<p>Uslub maslahati: <code>IF l_bayroq = TRUE THEN</code> emas, <code>IF l_bayroq THEN</code> yozing. Va o'zlashtirishda <code>IF</code> o'rniga ifodani to'g'ridan-to'g'ri ishlating: <code>l_katta := l_son &gt; 100;</code>.</p>
+<p><b>Uch qiymatli mantiq</b> (4-bobda batafsil): <code>NULL</code> "noma'lum" ma'nosini beradi, shuning uchun <code>NOT NULL</code> ham <code>NULL</code>. Bayroq o'zgaruvchilarini doim aniq qiymat bilan initsializatsiya qiling yoki <code>NOT NULL</code> bilan e'lon qiling.</p>
+<p><b>Asosiy cheklov (2014-yilda):</b> <code>BOOLEAN</code> faqat PL/SQL turi edi — SQL'da yo'q. Ya'ni:</p>
+<ul>
+<li>jadvalda <code>BOOLEAN</code> ustun yaratib bo'lmasdi (odatda <code>CHAR(1)</code> 'Y'/'N' yoki <code>NUMBER(1)</code> 0/1 ishlatilardi);</li>
+<li><code>BOOLEAN</code> qaytaradigan funksiyani SQL so'rovida chaqirib bo'lmasdi;</li>
+<li><code>DBMS_OUTPUT.PUT_LINE</code>ga <code>BOOLEAN</code> berib bo'lmaydi — avval satrga aylantirish kerak.</li>
+</ul>
+<pre><code><span class="kw">FUNCTION</span> mantiq_matn (p <span class="kw">IN BOOLEAN</span>) <span class="kw">RETURN VARCHAR2</span> <span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">RETURN CASE</span> p <span class="kw">WHEN TRUE THEN</span> <span class="str">'HA'</span> <span class="kw">WHEN FALSE THEN</span> <span class="str">'YO''Q'</span> <span class="kw">ELSE</span> <span class="str">'NULL'</span> <span class="kw">END</span>;
+<span class="kw">END</span>;</code></pre>
+<p>12c'dan boshlab <code>BOOLEAN</code> parametrli PL/SQL funksiyalarni PL/SQL ichidagi statik SQL'dan chaqirish mumkin bo'ldi (bind orqali).</p>
+<div class="box note"><b class="t">Bugungi kun uchun</b>Oracle <b>23ai</b>'da SQL'ga haqiqiy <code>BOOLEAN</code> turi qo'shildi: <code>CREATE TABLE t (faol BOOLEAN)</code>, <code>WHERE faol</code>, <code>SELECT TRUE</code> — hammasi ishlaydi. Eski versiyalarda esa 'Y'/'N' va konvertatsiya funksiyalari odatiy yechim bo'lib qolmoqda.</div>
+
+<h3>RAW turi</h3>
+<p><code>RAW</code> — tuzilmasiz <b>ikkilik</b> (binary) ma'lumot uchun o'zgaruvchan uzunlikli tur. Oracle uni hech qachon belgilar to'plamlari orasida aylantirmaydi — baytlar aynan saqlanadi. Bu shifrlangan ma'lumot, xesh qiymatlar, kichik rasm bo'laklari, GUID'lar uchun mos.</p>
+<pre><code>l_xesh <span class="kw">RAW</span>(32);         <span class="com">-- PL/SQL'da 32767 baytgacha; jadval ustunida 2000 (yoki 32767, MAX_STRING_SIZE=EXTENDED)</span>
+l_id   <span class="kw">RAW</span>(16) := <span class="kw">SYS_GUID</span>();</code></pre>
+<p><code>RAW</code> qiymatlar ekranga va satrga <b>o'n oltilik</b> ko'rinishda chiqadi (har bayt — 2 belgi). Foydali funksiyalar:</p>
+<ul>
+<li><code>RAWTOHEX(raw)</code>, <code>HEXTORAW(satr)</code> — o'n oltilik satr ↔ RAW;</li>
+<li><code>UTL_RAW</code> paketi — <code>CAST_TO_RAW</code>, <code>CAST_TO_VARCHAR2</code>, <code>CONCAT</code>, <code>SUBSTR</code>, <code>BIT_AND</code>, <code>BIT_XOR</code> va boshqalar;</li>
+<li><code>DBMS_CRYPTO</code> — shifrlash va xeshlash RAW bilan ishlaydi (23-bob).</li>
+</ul>
+<pre><code>l_r := UTL_RAW.CAST_TO_RAW(<span class="str">'Salom'</span>);
+DBMS_OUTPUT.PUT_LINE(<span class="kw">RAWTOHEX</span>(l_r));    <span class="com">-- 53616C6F6D</span></code></pre>
+<p>Eski <code>LONG RAW</code> turi (2 GB gacha) faqat moslik uchun saqlangan — uning o'rniga <code>BLOB</code> ishlating.</p>
+
+<h3>UROWID va ROWID turlari</h3>
+<p><b>ROWID</b> — jadval qatorining bazadagi fizik manzili: obyekt raqami, fayl, blok va blokdagi qator raqami. ROWID orqali qatorga murojaat qilish — Oracle'da qatorni topishning <b>eng tez</b> usuli, chunki indeks kerak emas.</p>
+<p><b>UROWID</b> (universal ROWID) — har qanday turdagi qator manzilini saqlay oladi: oddiy (fizik) ROWID, indeks-tashkil etilgan jadvallarning (IOT) mantiqiy ROWID'lari va Oracle'dan tashqari jadvallarning (gateway orqali) ROWID'lari. Agar qaysi turdagi jadval bilan ishlashni oldindan bilmasangiz, <code>UROWID</code> xavfsizroq.</p>
+
+<h4>ROWID'larni olish</h4>
+<p>Har bir jadvalda <code>ROWID</code> psevdoustuni bor:</p>
+<pre><code><span class="kw">SELECT</span> <span class="kw">ROWID</span>, nomi <span class="kw">INTO</span> l_rowid, l_nomi <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> id = 10;
+
+<span class="kw">INSERT INTO</span> kitoblar (...) <span class="kw">VALUES</span> (...) <span class="kw">RETURNING ROWID INTO</span> l_rowid;</code></pre>
+<p>ROWID'ni o'qish uchun mavjud vositalar: <code>ROWIDTOCHAR</code>, <code>CHARTOROWID</code> va uning tarkibiy qismlarini ajratadigan <code>DBMS_ROWID</code> paketi.</p>
+
+<h4>ROWID'lardan foydalanish</h4>
+<p>Tipik ssenariy — qatorni o'qib, keyin uni yangilash:</p>
+<pre><code><span class="kw">DECLARE</span>
+   l_rowid <span class="kw">ROWID</span>;
+   l_sahifalar kitoblar.sahifalar%<span class="kw">TYPE</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">SELECT</span> <span class="kw">ROWID</span>, sahifalar <span class="kw">INTO</span> l_rowid, l_sahifalar
+     <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> isbn = <span class="str">'978-0-...'</span>;
+
+   <span class="com">-- ... hisob-kitoblar ...</span>
+
+   <span class="kw">UPDATE</span> kitoblar <span class="kw">SET</span> sahifalar = l_sahifalar + 10
+    <span class="kw">WHERE</span> <span class="kw">ROWID</span> = l_rowid;      <span class="com">-- indekssiz, to'g'ridan-to'g'ri</span>
+<span class="kw">END</span>;</code></pre>
+<p>Ammo kitob ehtiyotkorlikni tavsiya qiladi:</p>
+<ul>
+<li><b>ROWID o'zgarishi mumkin.</b> Jadval eksport/import qilinganda, <code>ALTER TABLE ... MOVE</code>, <code>SHRINK SPACE</code>, bo'limlar (partition) orasida ko'chirilganda (row movement), flashback amallarida ROWID boshqacha bo'ladi. Shuning uchun ROWID'ni <b>doimiy kalit</b> sifatida saqlamang — faqat bitta tranzaksiya/amal doirasida ishlating.</li>
+<li><b>Qator o'chirilsa,</b> uning ROWID'i boshqa yangi qatorga berilishi mumkin.</li>
+<li>Birlamchi kalit bo'yicha indeksli murojaat ham juda tez; ko'p hollarda ROWID yutug'i sezilarsiz, lekin kod murakkablashadi.</li>
+<li>Kursorlarda xuddi shu maqsad uchun <code>WHERE CURRENT OF kursor</code> (15-bob) yaxshiroq: u <code>SELECT ... FOR UPDATE</code> bilan bloklangan qatorni avtomatik ROWID orqali yangilaydi va kod o'qilishi oson.</li>
+</ul>
+
+<h3>LOB ma'lumot turlari</h3>
+<p><b>LOB</b> (Large OBject) — katta hajmdagi ma'lumotlar uchun turlar: hujjatlar, rasmlar, video, XML, uzun matnlar. LOB 4 GB dan (blok o'lchamiga qarab) <b>128 TB</b>gacha ma'lumot saqlay oladi. To'rt LOB turi bor:</p>
+<table>
+<tr><th>Tur</th><th>Saqlaydi</th><th>Qayerda</th></tr>
+<tr><td><code>BLOB</code></td><td>ikkilik ma'lumot (rasm, PDF, video)</td><td>baza ichida</td></tr>
+<tr><td><code>CLOB</code></td><td>bazaning belgilar to'plamidagi matn</td><td>baza ichida</td></tr>
+<tr><td><code>NCLOB</code></td><td>milliy (Unicode) belgilar to'plamidagi matn</td><td>baza ichida</td></tr>
+<tr><td><code>BFILE</code></td><td>ikkilik fayl</td><td><b>baza tashqarisida</b>, operatsion tizim faylida; faqat o'qiladi</td></tr>
+</table>
+<p>Ichki LOB'lar (<code>BLOB</code>, <code>CLOB</code>, <code>NCLOB</code>) tranzaksiyalarda to'liq ishtirok etadi: <code>COMMIT</code>, <code>ROLLBACK</code>, tiklash. <code>BFILE</code> esa faqat faylga ko'rsatkich — fayl o'zgarsa yoki o'chirilsa, baza buni bilmaydi.</p>
+<p>Eski <code>LONG</code> va <code>LONG RAW</code> turlari LOB'lar bilan almashtirilgan: ularda jadvalda bitta ustun cheklovi, ko'plab SQL funksiyalarida ishlatib bo'lmaslik kabi muammolar bor. Yangi kodda faqat LOB'lar.</p>
+
+<h3>LOB'lar bilan ishlash</h3>
+<p>Kitob butun bo'lim davomida bitta misoldan foydalanadi; biz ham shunday qilamiz — sharsharalar haqidagi ma'lumotlar o'rniga, kutubxona kitoblarining matni va muqova rasmini saqlaymiz:</p>
+<pre><code><span class="kw">CREATE TABLE</span> kitob_fayllari (
+   kitob_id  <span class="kw">NUMBER PRIMARY KEY</span>,
+   matn      <span class="kw">CLOB</span>,
+   muqova    <span class="kw">BLOB</span>,
+   pdf_fayl  <span class="kw">BFILE</span>
+);</code></pre>
+
+<h4>LOB lokatorlarini tushunish</h4>
+<p>LOB'larni tushunishdagi asosiy g'oya — <b>lokator</b> (locator). Jadval ustunida LOB ma'lumotining o'zi emas (agar u kichik bo'lmasa), balki unga <b>ko'rsatkich</b> — lokator saqlanadi. Ma'lumotning o'zi alohida LOB segmentida turadi.</p>
+<p>PL/SQL'da <code>CLOB</code> yoki <code>BLOB</code> o'zgaruvchisi ham <b>lokatorni</b> saqlaydi. Shuning uchun:</p>
+<ul>
+<li><code>SELECT matn INTO l_matn</code> — ma'lumotni emas, lokatorni o'qiydi (shu sababli 4 GB'li LOB'ni "o'qish" bir zumda bo'ladi);</li>
+<li>ma'lumotni o'qish va yozish lokator orqali, <code>DBMS_LOB</code> paketi yoki SQL funksiyalari bilan amalga oshiriladi;</li>
+<li>lokator orqali yozish uchun qator <b>bloklangan</b> bo'lishi kerak (<code>SELECT ... FOR UPDATE</code>).</li>
+</ul>
+
+<h4>Bo'sh va NULL LOB'lar</h4>
+<p>LOB uchun "bo'sh" va "NULL" — <b>turli</b> narsalar (satrlardan farqli o'laroq, 8-bob):</p>
+<ul>
+<li><b>NULL LOB</b> — lokator yo'q. Bunday LOB'ga hech narsa yozib bo'lmaydi.</li>
+<li><b>Bo'sh LOB</b> — lokator bor, lekin ma'lumot uzunligi 0. Unga yozish mumkin. <code>EMPTY_CLOB()</code> / <code>EMPTY_BLOB()</code> funksiyalari bilan yaratiladi.</li>
+</ul>
+<pre><code><span class="kw">INSERT INTO</span> kitob_fayllari (kitob_id, matn) <span class="kw">VALUES</span> (10, <span class="kw">EMPTY_CLOB</span>())
+<span class="kw">RETURNING</span> matn <span class="kw">INTO</span> l_matn;         <span class="com">-- endi l_matn ga yozish mumkin</span>
+
+<span class="com">-- Tekshirish:</span>
+<span class="kw">IF</span> l_matn <span class="kw">IS NULL</span> <span class="kw">THEN</span> ...                           <span class="com">-- lokator yo'q</span>
+<span class="kw">ELSIF</span> DBMS_LOB.GETLENGTH(l_matn) = 0 <span class="kw">THEN</span> ...       <span class="com">-- bo'sh</span>
+<span class="kw">END IF</span>;</code></pre>
+<p>Kitob ikkalasini birga tekshiradigan kichik funksiya yozishni tavsiya qiladi: <code>NVL(DBMS_LOB.GETLENGTH(l), 0) = 0</code>.</p>
+
+<h4>LOB'ga ma'lumot yozish</h4>
+<p>Klassik usul: bo'sh LOB yaratish, lokatorni olish va <code>DBMS_LOB</code> bilan yozish:</p>
+<pre><code><span class="kw">DECLARE</span>
+   l_matn <span class="kw">CLOB</span>;
+   l_qism <span class="kw">VARCHAR2</span>(100);
+<span class="kw">BEGIN</span>
+   <span class="kw">INSERT INTO</span> kitob_fayllari (kitob_id, matn)
+   <span class="kw">VALUES</span> (20, <span class="kw">EMPTY_CLOB</span>())
+   <span class="kw">RETURNING</span> matn <span class="kw">INTO</span> l_matn;
+
+   l_qism := <span class="str">'Birinchi bob. '</span>;
+   DBMS_LOB.WRITE(l_matn, <span class="kw">LENGTH</span>(l_qism), 1, l_qism);       <span class="com">-- 1-pozitsiyaga</span>
+
+   l_qism := <span class="str">'Davomi...'</span>;
+   DBMS_LOB.WRITEAPPEND(l_matn, <span class="kw">LENGTH</span>(l_qism), l_qism);   <span class="com">-- oxiriga</span>
+   <span class="kw">COMMIT</span>;
+<span class="kw">END</span>;</code></pre>
+<p>Mavjud qatordagi LOB'ga yozish uchun: <code>SELECT matn INTO l_matn FROM kitob_fayllari WHERE kitob_id = 20 FOR UPDATE;</code>, keyin <code>DBMS_LOB.WRITEAPPEND</code>.</p>
+<p>Katta hajmdagi yozishda <code>DBMS_LOB.OPEN(l, DBMS_LOB.LOB_READWRITE)</code> ... <code>DBMS_LOB.CLOSE(l)</code> bilan o'rash unumdorlikni oshiradi: indekslar va triggerlar har bir yozishda emas, yopishda bir marta yangilanadi.</p>
+<p>Kichik ma'lumot uchun oddiyroq usul ham bor: <code>INSERT INTO kitob_fayllari (kitob_id, matn) VALUES (21, 'Qisqa matn');</code> — Oracle satrni <code>CLOB</code>ga avtomatik aylantiradi.</p>
+
+<h4>LOB'dan ma'lumot o'qish</h4>
+<pre><code><span class="kw">DECLARE</span>
+   l_matn   <span class="kw">CLOB</span>;
+   l_bufer  <span class="kw">VARCHAR2</span>(32767);
+   l_miqdor <span class="kw">INTEGER</span>;
+   l_pos    <span class="kw">INTEGER</span> := 1;
+<span class="kw">BEGIN</span>
+   <span class="kw">SELECT</span> matn <span class="kw">INTO</span> l_matn <span class="kw">FROM</span> kitob_fayllari <span class="kw">WHERE</span> kitob_id = 20;
+
+   <span class="kw">LOOP</span>
+      l_miqdor := 8000;
+      <span class="kw">BEGIN</span>
+         DBMS_LOB.READ(l_matn, l_miqdor, l_pos, l_bufer);    <span class="com">-- l_miqdor — IN OUT: haqiqatda o'qilgani</span>
+      <span class="kw">EXCEPTION</span>
+         <span class="kw">WHEN NO_DATA_FOUND THEN EXIT</span>;                          <span class="com">-- oxiriga yetildi</span>
+      <span class="kw">END</span>;
+      qayta_ishla(l_bufer);
+      l_pos := l_pos + l_miqdor;
+   <span class="kw">END LOOP</span>;
+<span class="kw">END</span>;</code></pre>
+<p>O'qish paytida qatorni bloklash shart emas. Muhim nozik jihat: <b>CLOB uchun miqdor va pozitsiya belgilarda</b>, BLOB uchun — baytlarda o'lchanadi.</p>
+<p>Qisqa qismlar uchun <code>DBMS_LOB.SUBSTR(lob, miqdor, pozitsiya)</code> qulayroq (argumentlar tartibi <code>SUBSTR</code>dan farq qiladi!), qidirish uchun — <code>DBMS_LOB.INSTR</code>.</p>
+
+<h4>BFILE'lar boshqacha</h4>
+<p><code>BFILE</code> operatsion tizim faylini baza ichidan o'qish imkonini beradi. U bilan ishlash uchun avval <b>katalog</b> (directory) obyekti kerak:</p>
+<pre><code><span class="com">-- DBA bajaradi:</span>
+<span class="kw">CREATE OR REPLACE DIRECTORY</span> kitob_pdf <span class="kw">AS</span> <span class="str">'/u01/kutubxona/pdf'</span>;
+<span class="kw">GRANT READ ON DIRECTORY</span> kitob_pdf <span class="kw">TO</span> kutubxona;</code></pre>
+<p><b>BFILE yaratish</b> — <code>BFILENAME</code> funksiyasi lokator yaratadi. Fayl bu paytda mavjud bo'lishi shart emas (tekshirilmaydi):</p>
+<pre><code><span class="kw">INSERT INTO</span> kitob_fayllari (kitob_id, pdf_fayl)
+<span class="kw">VALUES</span> (30, <span class="kw">BFILENAME</span>(<span class="str">'KITOB_PDF'</span>, <span class="str">'boburnoma.pdf'</span>));</code></pre>
+<p>Katalog nomi <b>katta harflarda</b> beriladi (lug'atda shunday saqlanadi). Fayl nomi esa OT'ga qarab registrga sezgir.</p>
+<p><b>BFILE'dan o'qish:</b></p>
+<pre><code><span class="kw">DECLARE</span>
+   l_bf     <span class="kw">BFILE</span>;
+   l_bufer  <span class="kw">RAW</span>(2000);
+   l_miqdor <span class="kw">INTEGER</span> := 2000;
+<span class="kw">BEGIN</span>
+   <span class="kw">SELECT</span> pdf_fayl <span class="kw">INTO</span> l_bf <span class="kw">FROM</span> kitob_fayllari <span class="kw">WHERE</span> kitob_id = 30;
+   <span class="kw">IF</span> DBMS_LOB.FILEEXISTS(l_bf) = 1 <span class="kw">THEN</span>
+      DBMS_LOB.FILEOPEN(l_bf, DBMS_LOB.FILE_READONLY);
+      DBMS_LOB.READ(l_bf, l_miqdor, 1, l_bufer);
+      DBMS_OUTPUT.PUT_LINE(<span class="str">'Hajmi: '</span> || DBMS_LOB.GETLENGTH(l_bf) || <span class="str">' bayt'</span>);
+      DBMS_LOB.FILECLOSE(l_bf);
+   <span class="kw">END IF</span>;
+<span class="kw">END</span>;</code></pre>
+<p>Ochilgan fayllar soni <code>SESSION_MAX_OPEN_FILES</code> parametri bilan cheklangan — fayllarni doim yoping (istisno ishlovchisida ham).</p>
+<p><b>BFILE'dan ichki LOB'ga yuklash.</b> Faylni bazaga import qilish uchun <code>DBMS_LOB.LOADFROMFILE</code>, matn fayllari uchun esa belgilar to'plamini to'g'ri aylantiradigan <code>DBMS_LOB.LOADCLOBFROMFILE</code> va <code>LOADBLOBFROMFILE</code>:</p>
+<pre><code><span class="kw">DECLARE</span>
+   l_fayl   <span class="kw">BFILE</span> := <span class="kw">BFILENAME</span>(<span class="str">'KITOB_PDF'</span>, <span class="str">'muqova.png'</span>);
+   l_blob   <span class="kw">BLOB</span>;
+   l_dest   <span class="kw">INTEGER</span> := 1;
+   l_src    <span class="kw">INTEGER</span> := 1;
+<span class="kw">BEGIN</span>
+   <span class="kw">UPDATE</span> kitob_fayllari <span class="kw">SET</span> muqova = <span class="kw">EMPTY_BLOB</span>()
+    <span class="kw">WHERE</span> kitob_id = 30 <span class="kw">RETURNING</span> muqova <span class="kw">INTO</span> l_blob;
+   DBMS_LOB.FILEOPEN(l_fayl, DBMS_LOB.FILE_READONLY);
+   DBMS_LOB.LOADBLOBFROMFILE(l_blob, l_fayl, DBMS_LOB.LOBMAXSIZE, l_dest, l_src);
+   DBMS_LOB.FILECLOSE(l_fayl);
+   <span class="kw">COMMIT</span>;
+<span class="kw">END</span>;</code></pre>
+
+<h4>SecureFiles va BasicFiles</h4>
+<p>Oracle 11g LOB saqlashning yangi arxitekturasini — <b>SecureFiles</b>ni taqdim etdi. Eski usul <b>BasicFiles</b> deb ataladi. SecureFiles afzalliklari:</p>
+<ul>
+<li>ancha <b>tezroq</b> o'qish va yozish (ayniqsa katta fayllarda);</li>
+<li><b>deduplikatsiya</b> (<code>DEDUPLICATE</code>) — bir xil LOB'lar faqat bir marta saqlanadi;</li>
+<li><b>siqish</b> (<code>COMPRESS LOW/MEDIUM/HIGH</code>);</li>
+<li><b>shifrlash</b> (<code>ENCRYPT</code>, Transparent Data Encryption bilan).</li>
+</ul>
+<pre><code><span class="kw">CREATE TABLE</span> hujjatlar (
+   id     <span class="kw">NUMBER</span>,
+   fayl   <span class="kw">BLOB</span>
+)
+<span class="kw">LOB</span> (fayl) <span class="kw">STORE AS SECUREFILE</span> (
+   <span class="kw">DEDUPLICATE</span>
+   <span class="kw">COMPRESS HIGH</span>
+);</code></pre>
+<p>Deduplikatsiya, siqish va shifrlash qo'shimcha litsenziya opsiyalarini (Advanced Compression, Advanced Security) talab qiladi. PL/SQL kodi uchun SecureFiles va BasicFiles orasida farq deyarli yo'q — bir xil <code>DBMS_LOB</code> API. 12c'dan boshlab SecureFiles standart (<code>DB_SECUREFILE = PREFERRED</code>).</p>
+
+<h4>Vaqtinchalik LOB'lar</h4>
+<p>Ba'zan LOB bilan ishlash kerak, lekin uni jadvalga saqlash kerak emas (masalan, hisobot yig'ish yoki ma'lumotni qayta ishlash uchun). Buning uchun <b>vaqtinchalik LOB</b>lar bor — ular vaqtinchalik tablespace'da saqlanadi va sessiya oxirida (yoki chaqiruv oxirida) yo'qoladi.</p>
+<pre><code><span class="kw">DECLARE</span>
+   l_hisobot <span class="kw">CLOB</span>;
+<span class="kw">BEGIN</span>
+   DBMS_LOB.CREATETEMPORARY(l_hisobot, cache =&gt; <span class="kw">TRUE</span>, dur =&gt; DBMS_LOB.SESSION);
+
+   <span class="kw">FOR</span> r <span class="kw">IN</span> (<span class="kw">SELECT</span> nomi, muallif <span class="kw">FROM</span> kitoblar) <span class="kw">LOOP</span>
+      DBMS_LOB.APPEND(l_hisobot, r.nomi || <span class="str">' — '</span> || r.muallif || <span class="kw">CHR</span>(10));
+   <span class="kw">END LOOP</span>;
+
+   DBMS_OUTPUT.PUT_LINE(<span class="str">'Uzunligi: '</span> || DBMS_LOB.GETLENGTH(l_hisobot));
+
+   <span class="kw">IF</span> DBMS_LOB.ISTEMPORARY(l_hisobot) = 1 <span class="kw">THEN</span>
+      DBMS_LOB.FREETEMPORARY(l_hisobot);       <span class="com">-- xotirani bo'shatish</span>
+   <span class="kw">END IF</span>;
+<span class="kw">END</span>;</code></pre>
+<p><code>CREATETEMPORARY</code> parametrlari: <code>cache</code> — LOB'ni bufer keshida saqlash (tez-tez o'qilsa <code>TRUE</code>), <code>dur</code> — yashash muddati (<code>DBMS_LOB.SESSION</code> yoki <code>DBMS_LOB.CALL</code>).</p>
+<p><b>Vaqtinchalik LOB'larni boshqarish.</b> Ular vaqtinchalik tablespace'dan joy oladi va <code>FREETEMPORARY</code> chaqirilmaguncha bo'shatilmaydi. Ko'p vaqtinchalik LOB yaratib, bo'shatmaslik — klassik "xotira oqishi". Joriy holatni <code>V$TEMPORARY_LOBS</code> ko'rinishida kuzatish mumkin. Shuningdek, ko'p SQL funksiyalari (<code>SUBSTR</code>, <code>||</code>, <code>REPLACE</code> LOB'larda) <b>yashirin</b> vaqtinchalik LOB'lar yaratadi.</p>
+
+<h4>LOB'lar bilan native amallar</h4>
+<p>Oracle 9i'dan boshlab ko'plab satr funksiyalari va operatorlar <code>CLOB</code>lar bilan to'g'ridan-to'g'ri ishlaydi — <code>DBMS_LOB</code>siz:</p>
+<pre><code>l_c := l_c || <span class="str">' qo''shimcha'</span>;                   <span class="com">-- birlashtirish</span>
+l_n := <span class="kw">INSTR</span>(l_c, <span class="str">'Navoiy'</span>);                   <span class="com">-- qidirish</span>
+l_s := <span class="kw">SUBSTR</span>(l_c, 1, 100);                     <span class="com">-- qism olish</span>
+l_c := <span class="kw">REPLACE</span>(l_c, <span class="str">'eski'</span>, <span class="str">'yangi'</span>);
+l_n := <span class="kw">LENGTH</span>(l_c);
+<span class="kw">IF</span> l_c <span class="kw">LIKE</span> <span class="str">'%Temur%'</span> <span class="kw">THEN</span> ...
+l_c := <span class="kw">UPPER</span>(l_c);  l_c := <span class="kw">REGEXP_REPLACE</span>(l_c, <span class="str">'\s+'</span>, <span class="str">' '</span>);</code></pre>
+<p><b>SQL semantikasi va LOB'lar.</b> Bu qulaylik o'z narxiga ega:</p>
+<ul>
+<li><b>Unumdorlik:</b> native funksiyalar natijasi har safar yangi vaqtinchalik LOB bo'ladi. Katta LOB'lar bilan sikl ichida <code>||</code> ishlatish <code>DBMS_LOB.WRITEAPPEND</code>dan ancha sekin bo'lishi mumkin.</li>
+<li><b>Taqqoslash:</b> <code>=</code>, <code>&lt;</code>, <code>&gt;</code> PL/SQL'da CLOB'lar bilan ishlaydi, lekin SQL'da <code>WHERE clob_ustun = 'x'</code> — xato (ORA-00932). SQL'da <code>DBMS_LOB.COMPARE</code> yoki <code>TO_CHAR</code>/<code>DBMS_LOB.SUBSTR</code>.</li>
+<li><b>SQL ichidagi cheklovlar:</b> LOB ustunlari <code>GROUP BY</code>, <code>ORDER BY</code>, <code>DISTINCT</code>, <code>UNION</code> (ALL'dan boshqa) va <code>JOIN</code> shartida ishlatilmaydi.</li>
+<li><b>Satr o'zgaruvchisiga o'zlashtirish:</b> <code>l_varchar := l_clob;</code> ishlaydi, lekin CLOB 32767 baytdan uzun bo'lsa — <code>VALUE_ERROR</code>.</li>
+</ul>
+
+<h4>LOB aylantirish funksiyalari</h4>
+<table>
+<tr><th>Funksiya</th><th>Vazifasi</th></tr>
+<tr><td><code>TO_CLOB(x)</code></td><td>Satr, <code>NCLOB</code> yoki <code>LONG</code>ni <code>CLOB</code>ga</td></tr>
+<tr><td><code>TO_NCLOB(x)</code></td><td><code>NCLOB</code>ga</td></tr>
+<tr><td><code>TO_BLOB(raw)</code></td><td><code>RAW</code>ni <code>BLOB</code>ga</td></tr>
+<tr><td><code>TO_CHAR(clob)</code></td><td><code>CLOB</code>ni satrga (uzunlik chegarasi bilan)</td></tr>
+<tr><td><code>TO_LOB(long)</code></td><td><code>LONG</code>/<code>LONG RAW</code> ustunni LOB'ga (faqat <code>INSERT ... SELECT</code>da) — eski ma'lumotni ko'chirish uchun</td></tr>
+<tr><td><code>DBMS_LOB.CONVERTTOCLOB</code>, <code>CONVERTTOBLOB</code></td><td>Belgilar to'plamini hisobga olgan holda BLOB ↔ CLOB</td></tr>
+</table>
+
+<h3>Oldindan aniqlangan obyekt turlari</h3>
+<p>Oracle bir qator tayyor obyekt turlarini beradi; ularning metodlari va xatti-harakati bazaga o'rnatilgan.</p>
+
+<h4>XMLType turi</h4>
+<p><code>XMLType</code> — XML hujjatlarini saqlash va qayta ishlash uchun tur. U jadval ustuni, PL/SQL o'zgaruvchisi yoki parametr bo'lishi mumkin va XML'ni tekshiradi, indekslaydi, XPath/XQuery bilan so'rash imkonini beradi.</p>
+<pre><code><span class="kw">CREATE TABLE</span> kitob_xml (id <span class="kw">NUMBER</span>, malumot XMLTYPE);
+
+<span class="kw">INSERT INTO</span> kitob_xml <span class="kw">VALUES</span> (1, XMLTYPE(
+   <span class="str">'&lt;kitob&gt;&lt;nomi&gt;Boburnoma&lt;/nomi&gt;&lt;muallif&gt;Bobur&lt;/muallif&gt;&lt;yil&gt;1530&lt;/yil&gt;&lt;/kitob&gt;'</span>));
+
+<span class="kw">DECLARE</span>
+   l_x    XMLTYPE;
+   l_nomi <span class="kw">VARCHAR2</span>(100);
+<span class="kw">BEGIN</span>
+   <span class="kw">SELECT</span> malumot <span class="kw">INTO</span> l_x <span class="kw">FROM</span> kitob_xml <span class="kw">WHERE</span> id = 1;
+   l_nomi := l_x.EXTRACT(<span class="str">'/kitob/nomi/text()'</span>).GETSTRINGVAL();
+   DBMS_OUTPUT.PUT_LINE(l_nomi);           <span class="com">-- Boburnoma</span>
+
+   <span class="kw">IF</span> l_x.EXISTSNODE(<span class="str">'/kitob/yil'</span>) = 1 <span class="kw">THEN</span> ...
+<span class="kw">END</span>;</code></pre>
+<p>SQL darajasida XML bilan ishlash uchun:</p>
+<ul>
+<li><code>XMLTABLE</code> — XML'ni relyatsion qatorlarga aylantirish;</li>
+<li><code>XMLQUERY</code>, <code>XMLEXISTS</code> — XQuery so'rovlari;</li>
+<li><code>XMLELEMENT</code>, <code>XMLAGG</code>, <code>XMLFOREST</code> — jadval ma'lumotidan XML yasash.</li>
+</ul>
+<pre><code><span class="kw">SELECT</span> x.nomi, x.yil
+  <span class="kw">FROM</span> kitob_xml k,
+       XMLTABLE(<span class="str">'/kitob'</span> PASSING k.malumot
+                COLUMNS nomi <span class="kw">VARCHAR2</span>(100) PATH <span class="str">'nomi'</span>,
+                        yil  <span class="kw">NUMBER</span>       PATH <span class="str">'yil'</span>) x;</code></pre>
+<p>XML bilan ishlash juda katta mavzu; kitob asosiy imkoniyatlarni ko'rsatib, batafsil ma'lumot uchun Oracle XML DB hujjatlariga yo'naltiradi.</p>
+<div class="box note"><b class="t">Bugungi kun uchun</b><code>EXTRACT</code> va <code>EXISTSNODE</code> metodlari 12c'dan eskirgan deb belgilangan — o'rniga <code>XMLQUERY</code>, <code>XMLTABLE</code>, <code>XMLEXISTS</code> ishlating. Shuningdek, bugun ko'pgina ilovalar XML o'rniga <b>JSON</b>ni afzal ko'radi: 12c'dan <code>JSON_VALUE</code>, <code>JSON_TABLE</code>, 12.2'dan PL/SQL'da <code>JSON_OBJECT_T</code>/<code>JSON_ARRAY_T</code>, 21c'dan esa maxsus <code>JSON</code> turi mavjud.</div>
+
+<h4>URI turlari</h4>
+<p>URI turlari bazadagi yoki tashqi resurslarga murojaatlarni saqlash va ular orqali ma'lumot olish uchun mo'ljallangan. Asosiy tur — <code>UriType</code> (abstrakt), uning kichik turlari:</p>
+<ul>
+<li><code>HttpUriType</code> — veb manzillar (HTTP orqali ma'lumot olish);</li>
+<li><code>DBUriType</code> — baza ichidagi ma'lumotga XPath'ga o'xshash yo'l: <code>/KUTUBXONA/KITOBLAR/ROW[ID=10]/NOMI</code>;</li>
+<li><code>XDBUriType</code> — Oracle XML DB repozitoriyasidagi resurslar.</li>
+</ul>
+<pre><code><span class="kw">DECLARE</span>
+   l_uri HTTPURITYPE := HTTPURITYPE.CREATEURI(<span class="str">'http://example.com/kitoblar.xml'</span>);
+   l_c   <span class="kw">CLOB</span>;
+<span class="kw">BEGIN</span>
+   l_c := l_uri.GETCLOB();       <span class="com">-- sahifa mazmuni</span>
+<span class="kw">END</span>;</code></pre>
+<p>Tashqi HTTP murojaatlari uchun 11g'dan tarmoq ACL'lari bilan ruxsat berilishi kerak (<code>DBMS_NETWORK_ACL_ADMIN</code>; 12c'dan <code>DBMS_NETWORK_ACL_ADMIN.APPEND_HOST_ACE</code>). Tashqi so'rovlar uchun ko'pincha <code>UTL_HTTP</code> (22-bob) qulayroq va moslashuvchanroq.</p>
+<p><code>UriFactory</code> paketi satrdan to'g'ri turdagi URI obyektini yaratadi: <code>UriFactory.getUri('http://...')</code>.</p>
+
+<h4>Any turlari</h4>
+<p><code>Any</code> turlari kompilyatsiya vaqtida noma'lum bo'lgan istalgan turdagi ma'lumotni saqlash va uzatish imkonini beradi — PL/SQL'dagi "umumiy" (generic) dasturlash uchun:</p>
+<table>
+<tr><th>Tur</th><th>Vazifasi</th></tr>
+<tr><td><code>AnyData</code></td><td>Istalgan SQL turidagi bitta qiymat va uning tur tavsifi</td></tr>
+<tr><td><code>AnyDataSet</code></td><td>Bir xil turdagi qiymatlar to'plami</td></tr>
+<tr><td><code>AnyType</code></td><td>Tur tavsifi (metadata) — <code>AnyData</code> ichidagi qiymat qanday turda ekanini aniqlash va yangi vaqtinchalik turlar qurish uchun</td></tr>
+</table>
+<pre><code><span class="kw">DECLARE</span>
+   l_qiymatlar <span class="kw">SYS</span>.AnyData;
+   l_son       <span class="kw">NUMBER</span>;
+   l_matn      <span class="kw">VARCHAR2</span>(100);
+   l_natija    <span class="kw">PLS_INTEGER</span>;
+
+   <span class="kw">PROCEDURE</span> korsat (p <span class="kw">IN SYS</span>.AnyData) <span class="kw">IS</span>
+   <span class="kw">BEGIN</span>
+      <span class="kw">CASE</span> p.GETTYPENAME
+         <span class="kw">WHEN</span> <span class="str">'SYS.NUMBER'</span> <span class="kw">THEN</span>
+            l_natija := p.GETNUMBER(l_son);
+            DBMS_OUTPUT.PUT_LINE(<span class="str">'Son: '</span> || l_son);
+         <span class="kw">WHEN</span> <span class="str">'SYS.VARCHAR2'</span> <span class="kw">THEN</span>
+            l_natija := p.GETVARCHAR2(l_matn);
+            DBMS_OUTPUT.PUT_LINE(<span class="str">'Matn: '</span> || l_matn);
+         <span class="kw">ELSE</span>
+            DBMS_OUTPUT.PUT_LINE(<span class="str">'Boshqa tur: '</span> || p.GETTYPENAME);
+      <span class="kw">END CASE</span>;
+   <span class="kw">END</span>;
+<span class="kw">BEGIN</span>
+   korsat(<span class="kw">SYS</span>.AnyData.CONVERTNUMBER(42));
+   korsat(<span class="kw">SYS</span>.AnyData.CONVERTVARCHAR2(<span class="str">'Salom'</span>));
+   korsat(<span class="kw">SYS</span>.AnyData.CONVERTDATE(<span class="kw">SYSDATE</span>));
+<span class="kw">END</span>;</code></pre>
+<p><code>AnyData</code> jadval ustuni ham bo'lishi mumkin — masalan, turli turdagi sozlamalarni bitta jadvalda saqlash uchun. Oracle'ning o'zi uni Advanced Queuing (navbatlar) va Streams kabi joylarda ishlatadi. Ammo kitob ogohlantiradi: bunday umumiylik kodni murakkablashtiradi va kuchli tiplashtirish afzalliklarini yo'qotadi — faqat haqiqatan zarur bo'lganda ishlating.</p>
+
+<div class="summary"><h4>Bob xulosasi</h4>
+<ul>
+<li><code>BOOLEAN</code> — TRUE/FALSE/NULL; 2014-yilda faqat PL/SQL'da edi (23ai'dan SQL'da ham).</li>
+<li><code>RAW</code> — aylantirilmaydigan ikkilik ma'lumot; <code>RAWTOHEX</code>, <code>HEXTORAW</code>, <code>UTL_RAW</code>.</li>
+<li><code>ROWID</code> qatorni eng tez topadi, lekin o'zgarishi mumkin — doimiy kalit sifatida saqlamang; <code>UROWID</code> — universal variant.</li>
+<li>LOB'lar: <code>BLOB</code>, <code>CLOB</code>, <code>NCLOB</code> (ichki, tranzaksion) va <code>BFILE</code> (tashqi, faqat o'qish). O'zgaruvchi lokatorni saqlaydi.</li>
+<li>Bo'sh LOB (<code>EMPTY_CLOB()</code>) ≠ NULL LOB. Yozish uchun qatorni bloklang; <code>DBMS_LOB.WRITE/WRITEAPPEND/READ/SUBSTR/INSTR</code>.</li>
+<li>SecureFiles — tezroq, deduplikatsiya/siqish/shifrlash bilan; vaqtinchalik LOB'larni <code>FREETEMPORARY</code> bilan bo'shating.</li>
+<li>Satr funksiyalari CLOB'lar bilan native ishlaydi, lekin unumdorlik va SQL cheklovlarini yodda tuting.</li>
+<li>Tayyor obyekt turlari: <code>XMLType</code> (XML saqlash va so'rash), URI turlari, <code>AnyData</code>/<code>AnyDataSet</code>/<code>AnyType</code>.</li>
+</ul></div>
+</section>
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/site.js"></script>
+</body>
+</html>
