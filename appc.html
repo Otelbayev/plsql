@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C ilova. Sana formatlash modellari</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="appc">
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<section class="chapter">
+<div class="chapter-label">Ilovalar · C</div>
+<h2>Sana formatlash modellari</h2>
+<p>Bu ilovadagi sana formati elementlari <code>TO_CHAR</code>, <code>TO_DATE</code>, <code>TO_TIMESTAMP</code> va <code>TO_TIMESTAMP_TZ</code> aylantirish funksiyalarida ishlatiladi (10-bob). Ba'zi elementlar <code>ROUND</code> va <code>TRUNC</code> bilan ham ishlatiladi.</p>
+<p>Agar sizning ehtiyojlaringiz ko'pchilik foydalanuvchilarnikidan farq qilsa, standart sana va vaqt belgisi formatlarini <b>sessiya darajasida</b> <code>ALTER SESSION</code> bilan o'rnatish mumkin:</p>
+<pre><code><span class="kw">BEGIN</span>
+   <span class="kw">EXECUTE IMMEDIATE</span> <span class="str">'ALTER SESSION SET NLS_DATE_FORMAT = ''DD.MM.YYYY'''</span>;
+<span class="kw">END</span>;
+
+<span class="com">-- Joriy sessiyadagi standart formatni ko'rish</span>
+<span class="kw">SELECT</span> value <span class="kw">FROM</span> nls_session_parameters <span class="kw">WHERE</span> parameter = <span class="str">'NLS_DATE_FORMAT'</span>;</code></pre>
+<p>Vaqt belgilari uchun <code>NLS_TIMESTAMP_FORMAT</code> va <code>NLS_TIMESTAMP_TZ_FORMAT</code> parametrlari bor.</p>
+<p>Ba'zi elementlar faqat ichki sana qiymatini satrga aylantirishda ishlaydi, teskari yo'nalishda emas. Ular jadvalda <b>"faqat chiqish"</b> deb belgilangan. Bunday elementlarni standart formatda (masalan, <code>NLS_DATE_FORMAT</code>da) ishlatib bo'lmaydi, chunki standart format ikkala yo'nalishda ham qo'llanadi.</p>
+
+<h3>Sana formati elementlari</h3>
+<table>
+<tr><th>Element</th><th>Tavsif</th></tr>
+<tr><td>boshqa matn</td><td>tinish belgilari (vergul, qiya chiziq, chiziqcha va hokazo) natijaga o'zgarishsiz ko'chiriladi. Qo'shtirnoq (<code>" "</code>) ichidagi matn ham aynan yozilganidek chiqadi</td></tr>
+<tr><td><code>A.M.</code> / <code>P.M.</code></td><td>kun yarmi ko'rsatkichi (tushdan oldin/keyin), nuqtalar bilan</td></tr>
+<tr><td><code>AM</code> / <code>PM</code></td><td>kun yarmi ko'rsatkichi, nuqtalarsiz</td></tr>
+<tr><td><code>B.C.</code> / <code>A.D.</code></td><td>miloddan avval/keyin ko'rsatkichi, nuqtalar bilan</td></tr>
+<tr><td><code>BC</code> / <code>AD</code></td><td>o'sha, nuqtalarsiz</td></tr>
+<tr><td><code>CC</code>, <code>SCC</code></td><td>asr. <code>SCC</code>da miloddan avvalgi sanalar oldidan minus. Faqat chiqish</td></tr>
+<tr><td><code>D</code></td><td>hafta kuni raqami, 1–7. Haftaning birinchi kuni <code>NLS_TERRITORY</code> bo'yicha aniqlanadi</td></tr>
+<tr><td><code>DAY</code>, <code>Day</code>, <code>day</code></td><td>hafta kunining nomi — katta, aralash yoki kichik harflarda</td></tr>
+<tr><td><code>DD</code></td><td>oy kuni, 1–31</td></tr>
+<tr><td><code>DDD</code></td><td>yil kuni, 1–366</td></tr>
+<tr><td><code>DL</code></td><td>uzun sana formati, <code>NLS_TERRITORY</code> va <code>NLS_LANGUAGE</code>ga bog'liq. Yolg'iz yoki <code>TS</code> bilan ishlatiladi, boshqa elementlar bilan emas</td></tr>
+<tr><td><code>DS</code></td><td>qisqa sana formati. <code>DL</code> kabi qoidalar</td></tr>
+<tr><td><code>DY</code>, <code>Dy</code>, <code>dy</code></td><td>hafta kunining qisqa nomi (masalan, <code>TUE</code>)</td></tr>
+<tr><td><code>E</code></td><td>davrning qisqa nomi. Faqat Yaponiya imperator, ROC Official va Tailand Budda taqvimlari uchun</td></tr>
+<tr><td><code>EE</code></td><td>davrning to'liq nomi</td></tr>
+<tr><td><code>FF</code></td><td>soniya kasrlari. Faqat <code>TIMESTAMP</code> qiymatlari uchun. Raqamlar soni qiymat aniqligiga teng. Doim ikkita F yozing — boshqa sondagi F noto'g'ri</td></tr>
+<tr><td><code>FF1</code>…<code>FF9</code></td><td><code>FF</code> kabi, lekin raqam kasr qismidagi raqamlar sonini belgilaydi</td></tr>
+<tr><td><code>FM</code></td><td>"to'ldirish rejimi" (Fill Mode): natijadagi bo'shliqlar va bosh nollarni olib tashlashni yoqadi/o'chiradi</td></tr>
+<tr><td><code>FX</code></td><td>"aniq format" (Format eXact): ma'lumot va format orasida qat'iy moslikni talab qiladi</td></tr>
+<tr><td><code>HH</code>, <code>HH12</code></td><td>soat, 1–12. Faqat chiqish (kitob bo'yicha; amalda <code>TO_DATE</code>da ham <code>AM</code>/<code>PM</code> bilan birga ishlatiladi)</td></tr>
+<tr><td><code>HH24</code></td><td>soat, 0–23</td></tr>
+<tr><td><code>IW</code></td><td>ISO standarti bo'yicha yil haftasi, 1–52 yoki 1–53. Faqat chiqish</td></tr>
+<tr><td><code>IYY</code>, <code>IY</code>, <code>I</code></td><td>ISO yilining oxirgi uch, ikki yoki bir raqami. Faqat chiqish</td></tr>
+<tr><td><code>IYYY</code></td><td>to'rt raqamli ISO yili. Faqat chiqish</td></tr>
+<tr><td><code>J</code></td><td>Yulian kuni: miloddan avvalgi 4712-yil 1-yanvardan (Oracle qo'llab-quvvatlaydigan eng erta sana) beri o'tgan kunlar soni</td></tr>
+<tr><td><code>MI</code></td><td>daqiqa, 0–59</td></tr>
+<tr><td><code>MM</code></td><td>oy raqami, 01–12</td></tr>
+<tr><td><code>MON</code>, <code>Mon</code>, <code>mon</code></td><td>oyning qisqa nomi (masalan, <code>JAN</code>)</td></tr>
+<tr><td><code>MONTH</code>, <code>Month</code>, <code>month</code></td><td>oyning to'liq nomi</td></tr>
+<tr><td><code>Q</code></td><td>yil choragi, 1–4 (yanvar–mart — 1-chorak). Faqat chiqish</td></tr>
+<tr><td><code>RM</code></td><td>oy raqami rim raqamlarida, I–XII. Faqat chiqish (kitob bo'yicha)</td></tr>
+<tr><td><code>RR</code></td><td>yilning oxirgi ikki raqami, asrni "50 yillik oyna" qoidasi bilan aniqlaydi (10-bob)</td></tr>
+<tr><td><code>RRRR</code></td><td>chiqishda <code>RR</code> kabi; kirishda to'rt raqamli yilni ham qabul qiladi</td></tr>
+<tr><td><code>SP</code></td><td>suffiks: sonni so'z bilan yozadi. Son beradigan istalgan element oxirida bo'lishi mumkin. <code>'DDth-Mon-Yyyysp'</code> → <code>'15th-Nov-One Thousand Nine Hundred Sixty-One'</code>. Natija sana tilidan qat'i nazar doim ingliz tilida</td></tr>
+<tr><td><code>SPTH</code>, <code>THSP</code></td><td>suffiks: sonni so'z bilan tartib son shaklida yozadi: 4 → <code>FOURTH</code>, 1 → <code>FIRST</code>. Doim ingliz tilida</td></tr>
+<tr><td><code>SS</code></td><td>soniya, 0–59</td></tr>
+<tr><td><code>SSSSS</code></td><td>yarim tundan beri o'tgan soniyalar, 0–86399</td></tr>
+<tr><td><code>SYEAR</code>, <code>YEAR</code>, <code>SYear</code>, <code>Year</code>, <code>syear</code>, <code>year</code></td><td>yil so'z bilan (ingliz tilida). <code>S</code> prefiksi miloddan avvalgi sanalarga minus qo'yadi. Faqat chiqish</td></tr>
+<tr><td><code>SYYYY</code>, <code>YYYY</code></td><td>to'rt raqamli yil. <code>SYYYY</code>da miloddan avvalgi sanalar oldidan minus</td></tr>
+<tr><td><code>TH</code></td><td>suffiks: sonni tartib shaklga keltiradi: 4 → <code>4th</code>, 1 → <code>1st</code>. <code>'DDth-Mon-YYYY'</code> → <code>'15th-Nov-1961'</code>. Doim ingliz tilida</td></tr>
+<tr><td><code>TS</code></td><td>qisqa vaqt formati, NLS'ga bog'liq. Yolg'iz yoki <code>DL</code>/<code>DS</code> bilan</td></tr>
+<tr><td><code>TZD</code></td><td>vaqt mintaqasining qisqa nomi (yozgi vaqt ma'lumoti bilan), masalan, <code>EST</code>, <code>PDT</code>. Kitob uni kirish formati deb ta'riflaydi: u bir xil hudud ichida yozgi va qishki vaqtni ajratish uchun kerak</td></tr>
+<tr><td><code>TZH</code></td><td>vaqt mintaqasining UTC'dan soat farqi, masalan, <code>+05</code></td></tr>
+<tr><td><code>TZM</code></td><td>vaqt mintaqasining daqiqa farqi (masalan, UTC+05:30 uchun 30)</td></tr>
+<tr><td><code>TZR</code></td><td>vaqt mintaqasi hududi, masalan, <code>Asia/Tashkent</code> yoki <code>US/Eastern</code></td></tr>
+<tr><td><code>W</code></td><td>oy haftasi, 1–5. 1-hafta oyning 1-kunidan 7-kunigacha. Faqat chiqish</td></tr>
+<tr><td><code>WW</code></td><td>yil haftasi, 1–53 (1-hafta 1-yanvardan boshlanadi, ISO emas). Faqat chiqish</td></tr>
+<tr><td><code>X</code></td><td>mahalliy kasr ajratuvchisi (AQSh ingliz tilida nuqta). Soniya kasrlarini to'g'ri ko'rsatish uchun <code>FF</code> oldidan qo'yiladi</td></tr>
+<tr><td><code>Y,YYY</code></td><td>vergulli to'rt raqamli yil</td></tr>
+<tr><td><code>YYY</code>, <code>YY</code>, <code>Y</code></td><td>yilning oxirgi uch, ikki yoki bir raqami. Satrni sanaga aylantirganda joriy asr olinadi</td></tr>
+</table>
+<p>Format so'z qaytarganda (<code>MONTH</code>, <code>MON</code>, <code>DAY</code>, <code>DY</code>, <code>AM</code>, <code>PM</code>), tilni <code>NLS_DATE_LANGUAGE</code> va <code>NLS_LANGUAGE</code> parametrlari yoki <code>TO_CHAR</code>/<code>TO_DATE</code>ga uzatiladigan ixtiyoriy til argumenti belgilaydi. <code>SP</code>, <code>TH</code>, <code>YEAR</code> esa doim ingliz tilida.</p>
+<pre><code><span class="kw">SELECT</span> <span class="kw">TO_CHAR</span>(<span class="kw">DATE</span> <span class="str">'2025-03-21'</span>, <span class="str">'FMDD Month YYYY, Day'</span>,
+               <span class="str">'NLS_DATE_LANGUAGE = RUSSIAN'</span>)
+  <span class="kw">FROM</span> dual;   <span class="com">-- '21 Март 2025, Пятница'</span></code></pre>
+<div class="box tip"><b class="t">O'zbek tili uchun</b>Oracle qo'llab-quvvatlaydigan tillar ro'yxatida o'zbek tili (lotin yozuvida) bor-yo'qligi versiyaga bog'liq. Uni <code>V$NLS_VALID_VALUES</code> ko'rinishida tekshiring. Agar o'zbekcha oy nomlari kerak bo'lsa va til yo'q bo'lsa, oddiy yo'l — 12 ta nomli kichik to'plam yoki <code>CASE</code> ifodasi: <code>CASE EXTRACT(MONTH FROM d) WHEN 1 THEN 'yanvar' ... END</code>.</div>
+
+<h3>ISO sanalari</h3>
+<p><code>IYYY</code>/<code>IYY</code> va <code>IW</code> elementlari ISO (Xalqaro standartlashtirish tashkiloti) yili va haftasini bildiradi. ISO yilining birinchi kuni doim <b>dushanba</b> va quyidagi qoidalar bilan aniqlanadi:</p>
+<ul>
+<li>1-yanvar dushanbaga to'g'ri kelsa, ISO yili shu kuni boshlanadi;</li>
+<li>1-yanvar seshanba–payshanbaga to'g'ri kelsa, ISO yili undan oldingi dushanbadan boshlanadi;</li>
+<li>1-yanvar juma–yakshanbaga to'g'ri kelsa, ISO yili undan keyingi dushanbadan boshlanadi.</li>
+</ul>
+<p>Bu g'alati holatlarga olib keladi. Masalan, 2025-yil 1-yanvar chorshanba edi. Demak ISO 2025-yili 2024-yil <b>30-dekabr</b> dushanbasidan boshlanadi:</p>
+<pre><code><span class="kw">SELECT</span> <span class="kw">TO_CHAR</span>(<span class="kw">DATE</span> <span class="str">'2024-12-30'</span>, <span class="str">'IYYY "yil," IW "hafta"'</span>) <span class="kw">AS</span> iso
+     , <span class="kw">TO_CHAR</span>(<span class="kw">DATE</span> <span class="str">'2024-12-30'</span>, <span class="str">'YYYY "yil," WW "hafta"'</span>) <span class="kw">AS</span> oddiy
+  <span class="kw">FROM</span> dual;
+<span class="com">-- iso:   '2025 yil, 01 hafta'
+-- oddiy: '2024 yil, 53 hafta'</span></code></pre>
+<p>ISO haftalari doim dushanbadan boshlanadi va ISO yilining birinchi dushanbasidan raqamlanadi. Hisobotlarda haftalar bo'yicha guruhlashda <code>IYYY</code> va <code>IW</code>ni birga ishlating: <code>YYYY</code> bilan <code>IW</code>ni aralashtirish yil chegarasida xato beradi.</p>
+
+<h3>Format modellari misollari</h3>
+<pre><code><span class="str">'DD.MM.YYYY'</span>                                  <span class="com">-- 21.03.2025</span>
+<span class="str">'DD.MM.YYYY HH24:MI:SS'</span>                       <span class="com">-- 21.03.2025 14:05:09</span>
+<span class="str">'YYYY-MM-DD"T"HH24:MI:SS.FF3TZH:TZM'</span>          <span class="com">-- ISO 8601 (TIMESTAMP WITH TIME ZONE uchun)</span>
+<span class="str">'J'</span>                                          <span class="com">-- Yulian kuni</span>
+<span class="str">'SSSSS'</span>                                      <span class="com">-- yarim tundan beri soniyalar</span>
+<span class="str">'"Navro''z bayrami:" FMDD.MM.YYYY'</span>            <span class="com">-- qo'shtirnoq ichidagi matn</span>
+<span class="str">'Q "-chorak," YYYY'</span>                           <span class="com">-- 1 -chorak, 2025</span></code></pre>
+<p>Elementlarni istalgan tartibda va kombinatsiyada ishlatish mumkin. Lekin bitta element (aniqrog'i, bitta sana qismi) formatda faqat bir marta bo'lishi kerak. Masalan, <code>MONTH</code>, <code>MON</code> va <code>MM</code>dan faqat bittasini ishlatish mumkin, chunki uchalasi ham oyni bildiradi. (Eski versiyalar bir elementni ikki marta ishlatishga ruxsat berardi.) Ko'proq misollar 10-bobdagi <code>TO_CHAR</code> va <code>TO_DATE</code> tavsiflarida.</p>
+<div class="box warn"><b class="t">Eslatma</b>Bitta sana qismini ikki marta ishlatish taqiqi asosan <code>TO_DATE</code> kabi <b>kirish</b> formatlariga tegishli. <code>TO_CHAR</code> bilan chiqishda <code>'Mon (MM)'</code> kabi formatlar odatda ishlaydi. Qaysi holatda qanday xato chiqishini o'z versiyangizda sinab ko'ring.</div>
+<div class="box note"><b class="t">Bugungi kun uchun</b>12.2'dan <code>TO_DATE</code>, <code>TO_TIMESTAMP</code> va boshqa aylantirish funksiyalarida <code>DEFAULT ... ON CONVERSION ERROR</code> bandi bor: noto'g'ri satr xato o'rniga standart qiymat qaytaradi. <code>VALIDATE_CONVERSION(satr AS DATE, 'format')</code> esa satrni aylantirish mumkinligini tekshiradi (1 yoki 0).</div>
+
+<div class="summary"><h4>Ilova xulosasi</h4>
+<ul>
+<li>Sana elementlari: kun (<code>D</code>, <code>DD</code>, <code>DDD</code>, <code>DAY</code>, <code>DY</code>), oy (<code>MM</code>, <code>MON</code>, <code>MONTH</code>, <code>RM</code>), yil (<code>YYYY</code>, <code>RR</code>, <code>RRRR</code>, <code>YEAR</code>, <code>IYYY</code>), asr (<code>CC</code>), chorak (<code>Q</code>), haftalar (<code>W</code>, <code>WW</code>, <code>IW</code>), Yulian kuni (<code>J</code>).</li>
+<li>Vaqt: <code>HH</code>/<code>HH12</code>, <code>HH24</code>, <code>MI</code>, <code>SS</code>, <code>SSSSS</code>, <code>FF</code>/<code>FF1..9</code>, <code>AM</code>/<code>PM</code>. Mintaqa: <code>TZH</code>, <code>TZM</code>, <code>TZR</code>, <code>TZD</code>.</li>
+<li>Modifikatorlar: <code>FM</code>, <code>FX</code>, <code>TH</code>, <code>SP</code>, <code>SPTH</code>. NLS formatlari: <code>DL</code>, <code>DS</code>, <code>TS</code>.</li>
+<li>"Faqat chiqish" elementlari standart formatda ishlatilmaydi. ISO yili va haftasini (<code>IYYY</code> + <code>IW</code>) birga ishlating.</li>
+</ul></div>
+</section>
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/site.js"></script>
+</body>
+</html>

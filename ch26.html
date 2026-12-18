@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>26-bob. PL/SQL'ning obyektga yo'naltirilgan jihatlari</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ch26">
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<section class="chapter">
+<div class="chapter-label">VI qism · 26-bob</div>
+<h2>PL/SQL'ning obyektga yo'naltirilgan jihatlari</h2>
+<p>Oracle 8 versiyasidan boshlab Oracle o'zini "obyektli-relyatsion" (object-relational) baza deb ataydi. Bu klassik relyatsion modelga obyektga yo'naltirilgan imkoniyatlar qo'shilganini bildiradi: foydalanuvchi belgilagan <b>obyekt turlari</b> (atributlar va metodlar bilan), meros, polimorfizm va obyektlarni bazada saqlash. Muallif o'zini "asosan relyatsion dasturchi" deb ataydi va bu imkoniyatlarga tanqidiy, amaliy nuqtai nazardan qaraydi: qayerda ular haqiqatan foydali, qayerda ortiqcha murakkablik.</p>
+
+<h3>Oracle obyekt imkoniyatlariga kirish</h3>
+<p>Oracle obyekt imkoniyatlari versiyadan versiyaga rivojlangan:</p>
+<ul>
+<li><b>Oracle8</b> — obyekt turlari, metodlar, obyekt jadvallari, <code>REF</code>lar, to'plamlar, obyekt ko'rinishlari;</li>
+<li><b>Oracle8i</b> — Java'da metodlar yozish, invoker rights;</li>
+<li><b>Oracle9i</b> — <b>meros</b> (subtiplar), polimorfizm, tur evolyutsiyasi (<code>ALTER TYPE</code>), <code>ANY</code> turlari;</li>
+<li><b>Oracle10g/11g</b> — to'plamlar uchun yangi imkoniyatlar, 11g'da supertip metodlarini chaqirish.</li>
+</ul>
+<p>Asosiy tushunchalar (OOP tilidan tanish bo'lishi mumkin):</p>
+<table>
+<tr><th>Tushuncha</th><th>Oracle'da</th></tr>
+<tr><td><b>Sinf</b> (class)</td><td>obyekt turi (<code>CREATE TYPE ... AS OBJECT</code>)</td></tr>
+<tr><td><b>Nusxa</b> (instance)</td><td>obyekt — shu turdagi qiymat</td></tr>
+<tr><td><b>Atribut</b></td><td>tur ichidagi ma'lumot maydoni</td></tr>
+<tr><td><b>Metod</b></td><td>tur bilan bog'liq protsedura yoki funksiya (<code>MEMBER</code>, <code>STATIC</code>)</td></tr>
+<tr><td><b>Konstruktor</b></td><td>obyekt yaratuvchi funksiya (avtomatik yoki o'zingiz yozgan)</td></tr>
+<tr><td><b>Meros</b></td><td>subtip (<code>UNDER</code>) supertipning atribut va metodlarini oladi</td></tr>
+<tr><td><b>Polimorfizm</b></td><td>subtip metodni qayta belgilaydi (<code>OVERRIDING</code>); chaqiruv obyektning haqiqiy turiga qarab tanlanadi</td></tr>
+<tr><td><b>Abstrakt sinf</b></td><td><code>NOT INSTANTIABLE</code> tur</td></tr>
+</table>
+<p>Oracle obyekt modelining cheklovlari ham bor: atributlar doim <b>ochiq</b> (yopiq atributlar yo'q, ya'ni haqiqiy inkapsulyatsiya cheklangan), bir nechta supertipdan meros (multiple inheritance) yo'q, va xotirada obyektlar orasidagi to'g'ridan-to'g'ri ko'rsatkichlar yo'q.</p>
+
+<h3>Misollar orqali obyekt turlari</h3>
+<p>Kitob kutubxona katalogi misolidan foydalanadi: kataloglangan elementlar ierarxiyasi, ya'ni umumiy "katalog elementi" turi va undan meros oluvchi "kitob" va "jurnal" turlari. Bu misol bizning kutubxona mavzumizga juda mos.</p>
+
+<h4>Asosiy turni yaratish</h4>
+<pre><code><span class="kw">CREATE OR REPLACE TYPE</span> katalog_element_t <span class="kw">AS OBJECT</span> (
+   id         <span class="kw">INTEGER</span>,
+   nomi       <span class="kw">VARCHAR2</span>(4000),
+   <span class="kw">NOT INSTANTIABLE MEMBER FUNCTION</span> ck_summary <span class="kw">RETURN VARCHAR2</span>,
+   <span class="kw">MEMBER FUNCTION</span> printobj <span class="kw">RETURN VARCHAR2</span>
+) <span class="kw">NOT INSTANTIABLE NOT FINAL</span>;
+/</code></pre>
+<ul>
+<li><code>NOT INSTANTIABLE</code> (tur uchun) — bu turdan to'g'ridan-to'g'ri obyekt yaratib bo'lmaydi. U faqat boshqa turlar uchun asos (abstrakt sinf);</li>
+<li><code>NOT INSTANTIABLE MEMBER FUNCTION</code> — abstrakt metod: bu yerda faqat e'lon qilinadi, amalga oshirish subtiplarda;</li>
+<li><code>NOT FINAL</code> — turdan meros olish mumkin. Standart bo'yicha turlar <code>FINAL</code>.</li>
+</ul>
+<p>Metodlarni amalga oshirish tur tanasida (<code>CREATE TYPE BODY</code>) yoziladi. U paket tanasiga o'xshaydi:</p>
+<pre><code><span class="kw">CREATE OR REPLACE TYPE BODY</span> katalog_element_t <span class="kw">AS</span>
+   <span class="kw">MEMBER FUNCTION</span> printobj <span class="kw">RETURN VARCHAR2</span> <span class="kw">IS</span>
+   <span class="kw">BEGIN</span>
+      <span class="kw">RETURN</span> <span class="str">'id='</span> || <span class="kw">SELF</span>.id || <span class="str">'; nomi='</span> || <span class="kw">SELF</span>.nomi;
+   <span class="kw">END</span>;
+<span class="kw">END</span>;
+/</code></pre>
+<p><code>SELF</code> — joriy obyektga ishora (Java'dagi <code>this</code> kabi). Uni tushirib qoldirish ham mumkin: <code>id</code> va <code>SELF.id</code> bir xil.</p>
+
+<h4>Subtip yaratish</h4>
+<pre><code><span class="kw">CREATE OR REPLACE TYPE</span> kitob_t <span class="kw">UNDER</span> katalog_element_t (
+   isbn       <span class="kw">VARCHAR2</span>(13),
+   sahifalar  <span class="kw">INTEGER</span>,
+   <span class="kw">CONSTRUCTOR FUNCTION</span> kitob_t (id <span class="kw">IN INTEGER DEFAULT NULL</span>,
+                                nomi <span class="kw">IN VARCHAR2 DEFAULT NULL</span>,
+                                isbn <span class="kw">IN VARCHAR2 DEFAULT NULL</span>,
+                                sahifalar <span class="kw">IN INTEGER DEFAULT NULL</span>)
+      <span class="kw">RETURN SELF AS RESULT</span>,
+   <span class="kw">OVERRIDING MEMBER FUNCTION</span> ck_summary <span class="kw">RETURN VARCHAR2</span>,
+   <span class="kw">OVERRIDING MEMBER FUNCTION</span> printobj <span class="kw">RETURN VARCHAR2</span>
+) <span class="kw">NOT FINAL</span>;
+/
+<span class="kw">CREATE OR REPLACE TYPE</span> jurnal_t <span class="kw">UNDER</span> katalog_element_t (
+   issn       <span class="kw">VARCHAR2</span>(10),
+   chastota   <span class="kw">VARCHAR2</span>(20),
+   <span class="kw">OVERRIDING MEMBER FUNCTION</span> ck_summary <span class="kw">RETURN VARCHAR2</span>,
+   <span class="kw">OVERRIDING MEMBER FUNCTION</span> printobj <span class="kw">RETURN VARCHAR2</span>
+) <span class="kw">NOT FINAL</span>;
+/</code></pre>
+<p>Subtip supertipning barcha atribut va metodlarini meros qilib oladi va o'zinikini qo'shadi. <code>OVERRIDING</code> kalit so'zi metod qayta belgilanayotganini aniq ko'rsatadi. U majburiy. Subtip abstrakt metodlarni (<code>ck_summary</code>) amalga oshirishi kerak, aks holda uning o'zi ham <code>NOT INSTANTIABLE</code> bo'lishi kerak.</p>
+
+<h4>Metodlar</h4>
+<p>Obyekt turlarida metodlarning bir necha turi bor:</p>
+<ul>
+<li><b><code>MEMBER</code> metodlar</b> — obyekt nusxasi ustida ishlaydi va <code>SELF</code>ga kira oladi. <code>obj.metod()</code> ko'rinishida chaqiriladi.</li>
+<li><b><code>STATIC</code> metodlar</b> — nusxasiz, tur nomi orqali chaqiriladi: <code>kitob_t.yangi(...)</code>. <code>SELF</code> yo'q. Ko'pincha "fabrika" metodlari sifatida.</li>
+<li><b>Konstruktorlar</b> — Oracle har bir tur uchun barcha atributlarni tartib bo'yicha qabul qiluvchi <b>standart konstruktorni</b> avtomatik yaratadi: <code>kitob_t(1, 'Alpomish', '978...', 320)</code>. 9i R2'dan o'z konstruktorlaringizni yozish mumkin (<code>CONSTRUCTOR FUNCTION ... RETURN SELF AS RESULT</code>). Ular standart qiymatlar, tekshiruvlar va nomli parametrlarni qo'shish imkonini beradi.</li>
+<li><b>Taqqoslash metodlari</b> — <code>MAP</code> yoki <code>ORDER</code> (pastda).</li>
+</ul>
+<pre><code><span class="kw">CREATE OR REPLACE TYPE BODY</span> kitob_t <span class="kw">AS</span>
+   <span class="kw">CONSTRUCTOR FUNCTION</span> kitob_t (id <span class="kw">IN INTEGER DEFAULT NULL</span>,
+                                nomi <span class="kw">IN VARCHAR2 DEFAULT NULL</span>,
+                                isbn <span class="kw">IN VARCHAR2 DEFAULT NULL</span>,
+                                sahifalar <span class="kw">IN INTEGER DEFAULT NULL</span>)
+      <span class="kw">RETURN SELF AS RESULT</span>
+   <span class="kw">IS</span>
+   <span class="kw">BEGIN</span>
+      <span class="kw">SELF</span>.id := id;
+      <span class="kw">SELF</span>.nomi := nomi;
+      <span class="kw">SELF</span>.isbn := isbn;
+      <span class="kw">SELF</span>.sahifalar := sahifalar;
+      <span class="kw">IF</span> <span class="kw">SELF</span>.sahifalar &lt; 0 <span class="kw">THEN</span>
+         <span class="kw">RAISE_APPLICATION_ERROR</span>(-20500, <span class="str">'Sahifalar soni manfiy bo''lishi mumkin emas'</span>);
+      <span class="kw">END IF</span>;
+      <span class="kw">RETURN</span>;
+   <span class="kw">END</span>;
+
+   <span class="kw">OVERRIDING MEMBER FUNCTION</span> ck_summary <span class="kw">RETURN VARCHAR2</span> <span class="kw">IS</span>
+   <span class="kw">BEGIN</span>
+      <span class="kw">RETURN</span> <span class="str">'ISBN '</span> || isbn;
+   <span class="kw">END</span>;
+
+   <span class="kw">OVERRIDING MEMBER FUNCTION</span> printobj <span class="kw">RETURN VARCHAR2</span> <span class="kw">IS</span>
+   <span class="kw">BEGIN</span>
+      <span class="kw">RETURN</span> <span class="str">'KITOB: id='</span> || id || <span class="str">'; nomi='</span> || nomi || <span class="str">'; sahifalar='</span> || sahifalar;
+   <span class="kw">END</span>;
+<span class="kw">END</span>;
+/</code></pre>
+<p><b>Polimorfizm</b> amalda: supertip turidagi o'zgaruvchi istalgan subtip obyektini saqlashi mumkin. Metod chaqiruvi esa obyektning <b>haqiqiy</b> turiga qarab tanlanadi (dinamik bog'lanish):</p>
+<pre><code><span class="kw">DECLARE</span>
+   <span class="kw">TYPE</span> elementlar_t <span class="kw">IS TABLE OF</span> katalog_element_t;
+   l_elementlar elementlar_t := elementlar_t(
+      kitob_t(id =&gt; 1, nomi =&gt; <span class="str">'O''tkan kunlar'</span>, isbn =&gt; <span class="str">'9789943000001'</span>, sahifalar =&gt; 400),
+      jurnal_t(2, <span class="str">'Sharq yulduzi'</span>, <span class="str">'0131-1832'</span>, <span class="str">'oylik'</span>));
+<span class="kw">BEGIN</span>
+   <span class="kw">FOR</span> i <span class="kw">IN</span> 1 .. l_elementlar.<span class="kw">COUNT</span> <span class="kw">LOOP</span>
+      DBMS_OUTPUT.PUT_LINE(l_elementlar(i).printobj);    <span class="com">-- har biri o'z versiyasini chaqiradi</span>
+   <span class="kw">END LOOP</span>;
+<span class="kw">END</span>;</code></pre>
+<p><b>Metodlarni ortiqcha yuklash</b> (17-bob) obyekt turlarida ham ishlaydi. <b><code>FINAL</code> metodlar</b> subtiplarda qayta belgilanmaydi.</p>
+<p>Kitob ta'kidlaydi: metodlar ham atributlar kabi ochiq. <code>SELF</code> standart bo'yicha <code>MEMBER</code> funksiyalarda <code>IN</code>, protseduralarda esa <code>IN OUT</code> rejimida uzatiladi. Funksiyada obyektni o'zgartirish uchun <code>SELF</code>ni aniq <code>IN OUT</code> deb e'lon qilish kerak.</p>
+
+<h4>Oracle Database 11g va undan keyin supertip metodlarini chaqirish</h4>
+<p>9i va 10g'da subtip metodi supertipning qayta belgilangan metodini chaqira olmasdi. Masalan, supertip <code>printobj</code> natijasiga qo'shimcha ma'lumot qo'shish uchun kodni nusxalash kerak edi. 11g'da <b>umumiy chaqiruv</b> (generalized invocation) sintaksisi qo'shildi:</p>
+<pre><code><span class="kw">OVERRIDING MEMBER FUNCTION</span> printobj <span class="kw">RETURN VARCHAR2</span> <span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">RETURN</span> (<span class="kw">SELF AS</span> katalog_element_t).printobj      <span class="com">-- supertip versiyasi</span>
+          || <span class="str">'; ISBN='</span> || isbn;
+<span class="kw">END</span>;</code></pre>
+<p>Bu Java'dagi <code>super.metod()</code> ga o'xshaydi. Faqat bevosita yoki bilvosita supertipga aylantirish mumkin.</p>
+
+<h4>Doimiy obyektlarni saqlash, olish va ishlatish</h4>
+<p>Obyektlarni bazada ikki usulda saqlash mumkin:</p>
+<ul>
+<li><b>Ustun obyektlari</b> — obyekt turi oddiy jadvalning ustuni sifatida: <code>CREATE TABLE ... (manzil manzil_t)</code>;</li>
+<li><b>Obyekt jadvallari</b> — har bir qatori obyekt bo'lgan jadval: <code>CREATE TABLE katalog_elementlari OF katalog_element_t</code>. Har bir qator obyektining noyob <b>OID</b> (obyekt identifikatori) bor va unga <code>REF</code> orqali ishora qilish mumkin.</li>
+</ul>
+<pre><code><span class="kw">CREATE TABLE</span> katalog_elementlari <span class="kw">OF</span> katalog_element_t
+   (<span class="kw">CONSTRAINT</span> katalog_pk <span class="kw">PRIMARY KEY</span> (id));
+
+<span class="com">-- Subtip obyektlarini ham saqlaydi (o'rnini bosuvchanlik — substitutability)</span>
+<span class="kw">INSERT INTO</span> katalog_elementlari
+   <span class="kw">VALUES</span> (kitob_t(1, <span class="str">'O''tkan kunlar'</span>, <span class="str">'9789943000001'</span>, 400));
+<span class="kw">INSERT INTO</span> katalog_elementlari
+   <span class="kw">VALUES</span> (jurnal_t(2, <span class="str">'Sharq yulduzi'</span>, <span class="str">'0131-1832'</span>, <span class="str">'oylik'</span>));</code></pre>
+<p>Supertip turidagi jadval va ustunlar standart bo'yicha <b>subtiplarni ham saqlay oladi</b>. Buni <code>NOT SUBSTITUTABLE AT ALL LEVELS</code> bilan cheklash yoki <code>IS OF TYPE</code> cheklovi bilan muayyan subtiplarga cheklash mumkin.</p>
+<p><b>Obyektlarni olish.</b> Obyekt jadvaliga ikki xil qarash mumkin: <b>relyatsion</b> (atributlar ustunlar sifatida) va <b>obyektli</b> (har bir qator bitta obyekt):</p>
+<pre><code><span class="com">-- Relyatsion ko'rinish: faqat supertip atributlari ustun sifatida</span>
+<span class="kw">SELECT</span> id, nomi <span class="kw">FROM</span> katalog_elementlari;
+
+<span class="com">-- Obyekt sifatida: VALUE funksiyasi</span>
+<span class="kw">SELECT</span> <span class="kw">VALUE</span>(k) <span class="kw">FROM</span> katalog_elementlari k;
+
+<span class="com">-- Metod chaqiruvi (polimorf)</span>
+<span class="kw">SELECT</span> k.id, <span class="kw">VALUE</span>(k).printobj() <span class="kw">FROM</span> katalog_elementlari k;
+
+<span class="com">-- Faqat kitoblar va subtip atributiga kirish: TREAT</span>
+<span class="kw">SELECT</span> <span class="kw">TREAT</span>(<span class="kw">VALUE</span>(k) <span class="kw">AS</span> kitob_t).isbn
+  <span class="kw">FROM</span> katalog_elementlari k
+ <span class="kw">WHERE</span> <span class="kw">VALUE</span>(k) <span class="kw">IS OF</span> (kitob_t);</code></pre>
+<p>Asosiy operatorlar:</p>
+<table>
+<tr><th>Operator</th><th>Vazifasi</th></tr>
+<tr><td><code>VALUE(alias)</code></td><td>obyekt jadvali qatorini obyekt sifatida qaytaradi</td></tr>
+<tr><td><code>TREAT(ifoda AS tur)</code></td><td>obyektni subtip sifatida "ko'rish" (downcast). Agar obyekt bu turda bo'lmasa — <code>NULL</code></td></tr>
+<tr><td><code>IS OF (tur)</code></td><td>obyekt shu tur yoki uning subtipimi tekshiradi. <code>IS OF (ONLY tur)</code> — aynan shu tur</td></tr>
+<tr><td><code>SYS_TYPEID(obj)</code></td><td>obyektning eng aniq turi identifikatori</td></tr>
+</table>
+<p><b>Yangilash va o'chirish.</b> Oddiy DML ishlaydi: <code>UPDATE katalog_elementlari SET nomi = ... WHERE id = 1</code>. Subtip atributlarini <code>TREAT</code> bilan yangilash mumkin emas. Buning uchun butun obyektni almashtiring: <code>UPDATE katalog_elementlari k SET VALUE(k) = kitob_t(...) WHERE id = 1</code>.</p>
+<p>PL/SQL'da obyektlarni o'qish:</p>
+<pre><code><span class="kw">DECLARE</span>
+   l_element katalog_element_t;
+   l_kitob   kitob_t;
+<span class="kw">BEGIN</span>
+   <span class="kw">SELECT VALUE</span>(k) <span class="kw">INTO</span> l_element <span class="kw">FROM</span> katalog_elementlari k <span class="kw">WHERE</span> id = 1;
+   DBMS_OUTPUT.PUT_LINE(l_element.printobj);         <span class="com">-- kitob_t versiyasi</span>
+   l_kitob := <span class="kw">TREAT</span>(l_element <span class="kw">AS</span> kitob_t);              <span class="com">-- PL/SQL'da ham TREAT ishlaydi</span>
+   DBMS_OUTPUT.PUT_LINE(l_kitob.isbn);
+<span class="kw">END</span>;</code></pre>
+
+<h4>Evolyutsiya va yaratish</h4>
+<p>9i'dan obyekt turlarini <b>o'zgartirish</b> (tur evolyutsiyasi) mumkin, hatto ular jadvallarda ishlatilayotgan bo'lsa ham:</p>
+<pre><code><span class="kw">ALTER TYPE</span> kitob_t <span class="kw">ADD ATTRIBUTE</span> (nashr_yili <span class="kw">INTEGER</span>) <span class="kw">CASCADE</span>;
+<span class="kw">ALTER TYPE</span> kitob_t <span class="kw">ADD MEMBER FUNCTION</span> yoshi <span class="kw">RETURN INTEGER CASCADE</span>;
+<span class="kw">ALTER TYPE</span> kitob_t <span class="kw">MODIFY ATTRIBUTE</span> (isbn <span class="kw">VARCHAR2</span>(17)) <span class="kw">CASCADE</span>;
+<span class="kw">ALTER TYPE</span> kitob_t <span class="kw">DROP ATTRIBUTE</span> nashr_yili <span class="kw">CASCADE</span>;</code></pre>
+<ul>
+<li><code>CASCADE</code> — o'zgarishni bog'liq turlar va jadvallarga ham tarqatadi. <code>INCLUDING TABLE DATA</code> (standart) ma'lumotlarni darhol yangi tuzilmaga o'tkazadi, <code>NOT INCLUDING TABLE DATA</code> esa buni keyinga qoldiradi;</li>
+<li><code>INVALIDATE</code> — bog'liq obyektlarni tekshirmasdan yaroqsiz qiladi;</li>
+<li><code>CREATE OR REPLACE TYPE</code> bog'liqliklari bor turga ishlatib bo'lmaydi (<code>ORA-02303</code>). <code>FORCE</code> bilan mumkin, lekin bu xavfli. Shuning uchun <code>ALTER TYPE</code> ishlating.</li>
+</ul>
+<p>Muallif ta'kidlaydi: tur evolyutsiyasi kuchli, lekin murakkab. Obyekt turlariga asoslangan tizimni o'zgartirish relyatsion jadvallarni o'zgartirishdan qiyinroq. Bu obyekt turlarini doimiy saqlash uchun ishlatishdan oldin o'ylab ko'rish kerak bo'lgan sabablardan biri.</p>
+
+<h4>Ko'rsatkichlarga qaytishmi?</h4>
+<p><b><code>REF</code></b> — obyekt jadvalidagi qator obyektiga <b>mantiqiy ko'rsatkich</b> (uning OID'si asosida). Bu relyatsion modelda tashqi kalit (foreign key) bajaradigan vazifani obyektli usulda bajaradi. Kitob muallifi buni sarlavhada so'roq bilan beradi, chunki ko'rsatkichlar relyatsion modeldan voz kechilgan narsa edi.</p>
+<pre><code><span class="kw">CREATE TABLE</span> ijara_yozuvlari (
+   id        <span class="kw">INTEGER PRIMARY KEY</span>,
+   element   <span class="kw">REF</span> katalog_element_t <span class="kw">SCOPE IS</span> katalog_elementlari,  <span class="com">-- ko'rsatkich</span>
+   oquvchi   <span class="kw">VARCHAR2</span>(100),
+   sana      <span class="kw">DATE</span>);
+
+<span class="kw">INSERT INTO</span> ijara_yozuvlari
+<span class="kw">SELECT</span> 1, <span class="kw">REF</span>(k), <span class="str">'Aziz'</span>, <span class="kw">SYSDATE</span>
+  <span class="kw">FROM</span> katalog_elementlari k <span class="kw">WHERE</span> k.id = 1;
+
+<span class="com">-- Ko'rsatkich orqali navigatsiya (yashirin birlashtirish)</span>
+<span class="kw">SELECT</span> i.oquvchi, i.element.nomi <span class="kw">FROM</span> ijara_yozuvlari i;
+
+<span class="com">-- DEREF — ko'rsatkichdan obyektni olish</span>
+<span class="kw">SELECT</span> <span class="kw">DEREF</span>(i.element).printobj() <span class="kw">FROM</span> ijara_yozuvlari i;</code></pre>
+<p>Asosiy operatorlar: <code>REF(alias)</code> — obyektga ko'rsatkich olish, <code>DEREF(ref)</code> — ko'rsatkich bo'yicha obyektni olish, <code>UTL_REF</code> paketi — PL/SQL'da ko'rsatkichlar bilan ishlash (<code>SELECT_OBJECT</code>, <code>LOCK_OBJECT</code>, <code>UPDATE_OBJECT</code>, <code>DELETE_OBJECT</code>).</p>
+<p><b>REF'larning xususiyatlari va muammolari:</b></p>
+<ul>
+<li><b>Osilib qolgan ko'rsatkichlar</b> (dangling REF). Agar ishora qilingan obyekt o'chirilsa, <code>REF</code> hech narsaga ishora qilmaydi. Tashqi kalitdan farqli o'laroq, Oracle buni avtomatik oldini olmaydi. <code>IS DANGLING</code> bilan tekshirish mumkin. <code>REF</code> ustuniga <code>REFERENCES</code> cheklovi qo'yilsa, oddiy tashqi kalit kabi yaxlitlik tekshiriladi;</li>
+<li><code>SCOPE IS</code> — ko'rsatkichni bitta jadval bilan cheklaydi. Bu saqlashni ixchamroq va so'rovlarni tezroq qiladi;</li>
+<li><b>Nuqta orqali navigatsiya</b> (<code>i.element.nomi</code>) qulay, lekin ichkarida u birlashtirish (join) yoki qo'shimcha o'qishdir.</li>
+</ul>
+<p>Muallif xulosasi: <code>REF</code>lar ba'zi navigatsion so'rovlarni soddalashtiradi, lekin ular odatiy tashqi kalitlar va birlashtirishlarga nisbatan aniq afzallik bermaydi. Shu bilan birga, ularni boshqa vositalar (masalan, ba'zi hisobot vositalari) yaxshi tushunmaydi.</p>
+
+<h4>Umumiy ma'lumotlar: ANY turlari</h4>
+<p>13-bobda qisqacha ko'rib chiqilgan <code>ANY</code> turlari <b>istalgan</b> turdagi ma'lumotni va uning tur tavsifini saqlash imkonini beradi:</p>
+<table>
+<tr><th>Tur</th><th>Vazifasi</th></tr>
+<tr><td><code>SYS.ANYTYPE</code></td><td>tur tavsifi. Bajarilish paytida yangi (vaqtinchalik) turlarni yaratish ham mumkin</td></tr>
+<tr><td><code>SYS.ANYDATA</code></td><td>bitta istalgan turdagi qiymat va uning tur tavsifi</td></tr>
+<tr><td><code>SYS.ANYDATASET</code></td><td>bir xil turdagi qiymatlar to'plami</td></tr>
+</table>
+<pre><code><span class="kw">CREATE TABLE</span> sozlamalar (
+   nomi    <span class="kw">VARCHAR2</span>(50) <span class="kw">PRIMARY KEY</span>,
+   qiymat  SYS.ANYDATA);
+
+<span class="kw">INSERT INTO</span> sozlamalar <span class="kw">VALUES</span> (<span class="str">'maks_ijara_kun'</span>, SYS.ANYDATA.CONVERTNUMBER(14));
+<span class="kw">INSERT INTO</span> sozlamalar <span class="kw">VALUES</span> (<span class="str">'kutubxona_nomi'</span>, SYS.ANYDATA.CONVERTVARCHAR2(<span class="str">'Navoiy kutubxonasi'</span>));
+<span class="kw">INSERT INTO</span> sozlamalar <span class="kw">VALUES</span> (<span class="str">'asosiy_kitob'</span>,
+   SYS.ANYDATA.CONVERTOBJECT(kitob_t(1, <span class="str">'Alpomish'</span>, <span class="kw">NULL</span>, 200)));
+
+<span class="kw">DECLARE</span>
+   l_son  <span class="kw">NUMBER</span>;
+   l_kitob kitob_t;
+   l_natija <span class="kw">PLS_INTEGER</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">FOR</span> r <span class="kw">IN</span> (<span class="kw">SELECT</span> nomi, qiymat <span class="kw">FROM</span> sozlamalar) <span class="kw">LOOP</span>
+      <span class="kw">CASE</span> r.qiymat.GETTYPENAME
+         <span class="kw">WHEN</span> <span class="str">'SYS.NUMBER'</span> <span class="kw">THEN</span>
+            l_natija := r.qiymat.GETNUMBER(l_son);
+            DBMS_OUTPUT.PUT_LINE(r.nomi || <span class="str">' = '</span> || l_son);
+         <span class="kw">WHEN</span> <span class="kw">USER</span> || <span class="str">'.KITOB_T'</span> <span class="kw">THEN</span>
+            l_natija := r.qiymat.GETOBJECT(l_kitob);
+            DBMS_OUTPUT.PUT_LINE(r.nomi || <span class="str">' = '</span> || l_kitob.printobj);
+         <span class="kw">ELSE</span>
+            DBMS_OUTPUT.PUT_LINE(r.nomi || <span class="str">': '</span> || r.qiymat.GETTYPENAME);
+      <span class="kw">END CASE</span>;
+   <span class="kw">END LOOP</span>;
+<span class="kw">END</span>;</code></pre>
+<p><code>ANYDATA</code> va <code>ANYTYPE</code>ning <code>BEGINCREATE</code>/<code>ENDCREATE</code> metodlari bilan bajarilish paytida tur tavsifini qurish ham mumkin. Kitob buni dinamik ravishda turlarni tekshiradigan va qayta ishlaydigan umumiy kod misolida ko'rsatadi. <code>ANYDATA</code> Advanced Queuing navbatlarida va Streams'da turli xabarlarni tashish uchun keng ishlatiladi.</p>
+
+<h4>"Men buni o'zim qila olaman"</h4>
+<p>Obyektga yo'naltirilgan loyihalashda bir qarash bor: har bir obyekt turi "o'zini o'zi boshqarishi" kerak. Ya'ni obyekt o'zini bazaga saqlashni, yangilashni, o'chirishni va topishni biladi. Muallif bu yondashuvni sinab ko'radi va uning foyda va muammolarini ko'rsatadi.</p>
+<p><b>O'chirish metodi.</b> Supertipga qo'shilgan metod barcha subtiplar uchun ishlaydi. Oracle'da destruktor metod yo'q, shuning uchun uni o'zimiz yozamiz:</p>
+<pre><code><span class="kw">ALTER TYPE</span> katalog_element_t <span class="kw">ADD MEMBER PROCEDURE</span> ochir <span class="kw">CASCADE</span>;
+
+<span class="com">-- Tur tanasida</span>
+<span class="kw">MEMBER PROCEDURE</span> ochir <span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">DELETE FROM</span> katalog_elementlari <span class="kw">WHERE</span> id = <span class="kw">SELF</span>.id;
+   <span class="kw">SELF</span> := <span class="kw">NULL</span>;
+<span class="kw">END</span>;</code></pre>
+<p>Bu dizayn barcha obyektlar bitta jadvalda yashaydi deb faraz qiladi. Haqiqiy versiyada bog'liq obyektlarni o'chirish yoki ma'lumotni arxivlash ham bo'lishi mumkin.</p>
+<p><b>Saqlash metodi.</b> Agar ilova obyektni avval xotirada o'zgartirib, keyin diskka yozsa, qo'shish va yangilashni bitta <code>saqla</code> metodiga birlashtirish mumkin:</p>
+<pre><code><span class="kw">MEMBER PROCEDURE</span> saqla <span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">UPDATE</span> katalog_elementlari c <span class="kw">SET</span> c = <span class="kw">SELF</span> <span class="kw">WHERE</span> id = <span class="kw">SELF</span>.id;
+   <span class="kw">IF SQL</span>%<span class="kw">ROWCOUNT</span> = 0 <span class="kw">THEN</span>
+      <span class="kw">INSERT INTO</span> katalog_elementlari <span class="kw">VALUES</span> (<span class="kw">SELF</span>);
+   <span class="kw">END IF</span>;
+<span class="kw">END</span>;</code></pre>
+<p>Muallif kamchilikni ochiq tan oladi: bu usul o'zgarmagan ustunlarni ham qayta yozadi. Natijada keraksiz kiritish/chiqarish bo'ladi va ishlamasligi kerak bo'lgan triggerlar ishga tushishi mumkin. Supertip ustunlari uchun buni ehtiyotkorlik bilan chetlab o'tish mumkin, lekin subtip ustunlarini <code>UPDATE</code>da alohida yangilab bo'lmaydi. Bu obyektli yondashuvning noxush oqibatlaridan biri.</p>
+<p><b>Topish (o'qish)</b> — inkapsulyatsiya qilish eng qiyin amal. Sababi: <code>WHERE</code> shartlarining kombinatsiyalari juda ko'p va natija ko'p qatorli. Natijani qaytarishning variantlari:</p>
+<ul>
+<li>obyektlar to'plami;</li>
+<li><code>REF</code>lar to'plami;</li>
+<li>pipelined natija to'plami (17-bob);</li>
+<li>kursor o'zgaruvchisi (kuchli yoki kuchsiz turdagi, 15-bob).</li>
+</ul>
+<p>Qaysi birini tanlash ilova va dasturlash muhiti talablariga bog'liq. Kitob kursor o'zgaruvchisini qaytaradigan <code>STATIC</code> funksiya misolini ko'rsatadi: funksiya qidiruv shartlarini qabul qilib, <code>OPEN ... FOR</code> bilan so'rovni ochadi va kursorni qaytaradi.</p>
+<pre><code><span class="kw">STATIC FUNCTION</span> qidiruv_kursori (p_nomi <span class="kw">IN VARCHAR2</span>) <span class="kw">RETURN</span> SYS_REFCURSOR <span class="kw">IS</span>
+   l_kursor SYS_REFCURSOR;
+<span class="kw">BEGIN</span>
+   <span class="kw">OPEN</span> l_kursor <span class="kw">FOR</span>
+      <span class="kw">SELECT VALUE</span>(k) <span class="kw">FROM</span> katalog_elementlari k <span class="kw">WHERE</span> k.nomi <span class="kw">LIKE</span> p_nomi;
+   <span class="kw">RETURN</span> l_kursor;
+<span class="kw">END</span>;</code></pre>
+<p>Bu bo'limning asosiy xulosasi: "o'zini o'zi saqlaydigan obyekt" g'oyasini PL/SQL'da amalga oshirish mumkin, lekin u relyatsion yondashuvga nisbatan qo'shimcha xarajat va cheklovlar bilan keladi. Ko'p hollarda bunday mantiqni paket API'da saqlash (18-bob) soddaroq.</p>
+
+<h4>Obyektlarni taqqoslash</h4>
+<p>Ikki obyektni taqqoslash (<code>=</code>, <code>&lt;</code>, <code>ORDER BY</code>, <code>DISTINCT</code>) uchun Oracle ular qanday taqqoslanishini bilishi kerak. Standart bo'yicha faqat tenglik tekshirilishi mumkin: barcha atributlar mos kelsa, obyektlar teng. Buning ustiga ham cheklovlar bor: masalan, LOB atributli obyektlarda. Tartiblash uchun esa ikki xil maxsus metod e'lon qilinadi. Tur bittadan ortiq taqqoslash metodiga ega bo'la olmaydi.</p>
+<p><b><code>MAP</code> metodi</b> — obyektni skalyar qiymatga (son, satr, sana) "aylantiradi". Oracle obyektlarni shu qiymatlar orqali taqqoslaydi:</p>
+<pre><code><span class="com">-- Tur spetsifikatsiyasida</span>
+<span class="kw">MAP MEMBER FUNCTION</span> tartib_kaliti <span class="kw">RETURN VARCHAR2</span>
+
+<span class="com">-- Tanada</span>
+<span class="kw">MAP MEMBER FUNCTION</span> tartib_kaliti <span class="kw">RETURN VARCHAR2</span> <span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">RETURN</span> <span class="kw">UPPER</span>(nomi) || <span class="str">'|'</span> || <span class="kw">TO_CHAR</span>(id, <span class="str">'FM0000000000'</span>);
+<span class="kw">END</span>;</code></pre>
+<p><b><code>ORDER</code> metodi</b> — ikki obyektni bevosita taqqoslaydi va manfiy son, 0 yoki musbat son qaytaradi:</p>
+<pre><code><span class="kw">ORDER MEMBER FUNCTION</span> taqqosla (p_boshqa <span class="kw">IN</span> katalog_element_t) <span class="kw">RETURN INTEGER</span> <span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">IF</span> <span class="kw">SELF</span>.id &lt; p_boshqa.id <span class="kw">THEN RETURN</span> -1;
+   <span class="kw">ELSIF</span> <span class="kw">SELF</span>.id &gt; p_boshqa.id <span class="kw">THEN RETURN</span> 1;
+   <span class="kw">ELSE RETURN</span> 0;
+   <span class="kw">END IF</span>;
+<span class="kw">END</span>;</code></pre>
+<table>
+<tr><th></th><th><code>MAP</code></th><th><code>ORDER</code></th></tr>
+<tr><td>Ishlash usuli</td><td>har bir obyekt uchun bir marta chaqiriladi, keyin skalyarlar saralanadi</td><td>har bir juftlik uchun chaqiriladi</td></tr>
+<tr><td>Unumdorlik (ko'p obyektlarni saralash)</td><td>yuqori</td><td>past</td></tr>
+<tr><td>Moslashuvchanlik</td><td>obyektni bitta qiymatga keltirish mumkin bo'lishi kerak</td><td>istalgan murakkab mantiq</td></tr>
+<tr><td>Meros</td><td>subtiplar qayta belgilashi mumkin</td><td>faqat ildiz turda belgilanadi</td></tr>
+</table>
+<p>Kitob tavsiyasi: iloji boricha <code>MAP</code>dan foydalaning. U tezroq va hash-birlashtirish kabi optimallashtirishlarga imkon beradi.</p>
+
+<h3>Obyekt ko'rinishlari</h3>
+<p><b>Obyekt ko'rinishi</b> (object view) — mavjud <b>relyatsion</b> jadvallar ustiga qurilgan va natijani obyektlar sifatida taqdim etadigan ko'rinish. Bu obyektli va relyatsion dunyoni ko'prik bilan bog'laydi: ma'lumotlar oddiy jadvallarda qoladi (relyatsion vositalar, hisobotlar va SQL bilan ishlash uchun qulay), lekin ilova ularni obyektlar sifatida ko'rishi mumkin.</p>
+<p>Muallif fikricha, obyekt ko'rinishlari obyekt jadvallariga qaraganda ko'pincha amaliyroq tanlov. Mavjud relyatsion sxemani buzmasdan obyektli interfeys qo'shish mumkin.</p>
+
+<h4>Namunaviy relyatsion tizim</h4>
+<p>Kitob rasmlar arxivi misolidan foydalanadi: rasmlar jadvali va har bir rasm uchun kalit so'zlar jadvali. Biz kutubxona misoliga moslaymiz:</p>
+<pre><code><span class="kw">CREATE TABLE</span> kitoblar_r (
+   id         <span class="kw">INTEGER PRIMARY KEY</span>,
+   nomi       <span class="kw">VARCHAR2</span>(200),
+   muallif_id <span class="kw">INTEGER</span>);
+
+<span class="kw">CREATE TABLE</span> kitob_teglari (
+   kitob_id   <span class="kw">INTEGER REFERENCES</span> kitoblar_r,
+   teg        <span class="kw">VARCHAR2</span>(50),
+   <span class="kw">PRIMARY KEY</span> (kitob_id, teg));
+
+<span class="kw">CREATE TABLE</span> mualliflar_r (
+   id     <span class="kw">INTEGER PRIMARY KEY</span>,
+   ism    <span class="kw">VARCHAR2</span>(100));</code></pre>
+
+<h4>To'plam atributli obyekt ko'rinishi</h4>
+<p>Obyekt ko'rinishi bog'liq qatorlarni (teglar) to'plam atributi sifatida "yig'ishi" mumkin:</p>
+<pre><code><span class="kw">CREATE TYPE</span> teglar_t <span class="kw">AS TABLE OF VARCHAR2</span>(50);
+/
+<span class="kw">CREATE TYPE</span> kitob_obj_t <span class="kw">AS OBJECT</span> (
+   id     <span class="kw">INTEGER</span>,
+   nomi   <span class="kw">VARCHAR2</span>(200),
+   teglar teglar_t);
+/
+<span class="kw">CREATE OR REPLACE VIEW</span> kitoblar_ov <span class="kw">OF</span> kitob_obj_t
+   <span class="kw">WITH OBJECT IDENTIFIER</span> (id)                 <span class="com">-- OID asosi: asosiy kalit</span>
+<span class="kw">AS</span>
+   <span class="kw">SELECT</span> k.id, k.nomi,
+          <span class="kw">CAST</span>(<span class="kw">MULTISET</span>(<span class="kw">SELECT</span> t.teg <span class="kw">FROM</span> kitob_teglari t
+                         <span class="kw">WHERE</span> t.kitob_id = k.id) <span class="kw">AS</span> teglar_t)
+     <span class="kw">FROM</span> kitoblar_r k;
+
+<span class="kw">SELECT</span> <span class="kw">VALUE</span>(v) <span class="kw">FROM</span> kitoblar_ov v <span class="kw">WHERE</span> id = 1;</code></pre>
+<p><code>WITH OBJECT IDENTIFIER</code> ko'rinish qatorlari uchun OID qanday hosil bo'lishini belgilaydi: odatda asosiy kalitdan. Shu tufayli ko'rinish obyektlariga <code>REF</code> orqali ishora qilish mumkin. <code>CAST(MULTISET(...))</code> subso'rov natijasini to'plamga aylantiradi (12-bob).</p>
+
+<h4>Obyekt subko'rinishi</h4>
+<p>Obyekt ko'rinishlari ham turlar ierarxiyasini aks ettira oladi. <b>Subko'rinish</b> supertip ko'rinishi ostida subtip ko'rinishi sifatida yaratiladi:</p>
+<pre><code><span class="kw">CREATE OR REPLACE VIEW</span> darsliklar_ov <span class="kw">OF</span> darslik_obj_t      <span class="com">-- darslik_obj_t UNDER kitob_obj_t</span>
+   <span class="kw">UNDER</span> kitoblar_ov
+<span class="kw">AS</span>
+   <span class="kw">SELECT</span> k.id, k.nomi, <span class="kw">CAST</span>(<span class="kw">MULTISET</span>(...) <span class="kw">AS</span> teglar_t), d.sinf
+     <span class="kw">FROM</span> kitoblar_r k <span class="kw">JOIN</span> darsliklar_r d <span class="kw">ON</span> d.kitob_id = k.id;</code></pre>
+<p>Supertip ko'rinishiga so'rov subko'rinish qatorlarini ham (subtip obyektlari sifatida) qaytaradi. Shuning uchun supertip ko'rinishini subtip qatorlarini istisno qiladigan qilib yozish kerak, aks holda ular ikki marta chiqadi. Ierarxiyani obyekt ko'rinishlarida qurish murakkab va qo'llab-quvvatlash qiyin. Muallif buni ehtiyotkorlik bilan ishlatishni tavsiya qiladi.</p>
+
+<h4>Teskari munosabatli obyekt ko'rinishi</h4>
+<p>Obyekt ko'rinishlari orasida <code>REF</code> munosabatlarini ham qurish mumkin. <code>MAKE_REF</code> funksiyasi asosiy kalit qiymatidan boshqa obyekt ko'rinishidagi obyektga ko'rsatkich yasaydi:</p>
+<pre><code><span class="kw">CREATE OR REPLACE VIEW</span> mualliflar_ov <span class="kw">OF</span> muallif_obj_t
+   <span class="kw">WITH OBJECT IDENTIFIER</span> (id)
+<span class="kw">AS</span>
+   <span class="kw">SELECT</span> m.id, m.ism,
+          <span class="kw">CAST</span>(<span class="kw">MULTISET</span>(<span class="kw">SELECT MAKE_REF</span>(kitoblar_ov, k.id)    <span class="com">-- kitoblarga ko'rsatkichlar</span>
+                          <span class="kw">FROM</span> kitoblar_r k <span class="kw">WHERE</span> k.muallif_id = m.id)
+               <span class="kw">AS</span> kitob_reflar_t)
+     <span class="kw">FROM</span> mualliflar_r m;</code></pre>
+<p>Shu tariqa "muallif → uning kitoblari" (teskari munosabat — relyatsion modelda tashqi kalit kitoblar jadvalida, bu yerda esa muallif obyektida) navigatsiyasi mumkin bo'ladi.</p>
+
+<h4>INSTEAD OF triggerlar</h4>
+<p>Murakkab obyekt ko'rinishlari (birlashtirishlar va to'plamlar bilan) to'g'ridan-to'g'ri yangilanmaydi. Ularni yangilanadigan qilish uchun <code>INSTEAD OF</code> triggerlar (19-bob) yoziladi. Ular obyekt atributlarini tegishli relyatsion jadvallarga taqsimlaydi:</p>
+<pre><code><span class="kw">CREATE OR REPLACE TRIGGER</span> kitoblar_ov_ii
+   <span class="kw">INSTEAD OF INSERT ON</span> kitoblar_ov
+   <span class="kw">FOR EACH ROW</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">INSERT INTO</span> kitoblar_r (id, nomi) <span class="kw">VALUES</span> (:<span class="kw">NEW</span>.id, :<span class="kw">NEW</span>.nomi);
+   <span class="kw">IF</span> :<span class="kw">NEW</span>.teglar <span class="kw">IS NOT NULL</span> <span class="kw">THEN</span>
+      <span class="kw">INSERT INTO</span> kitob_teglari (kitob_id, teg)
+      <span class="kw">SELECT</span> :<span class="kw">NEW</span>.id, <span class="kw">COLUMN_VALUE</span> <span class="kw">FROM TABLE</span>(:<span class="kw">NEW</span>.teglar);
+   <span class="kw">END IF</span>;
+<span class="kw">END</span>;
+/</code></pre>
+<p>To'plam atributi elementlarini alohida o'zgartirish uchun <code>INSTEAD OF ... ON NESTED TABLE</code> triggerlari ishlatiladi (19-bob). Kitob ta'kidlaydi: bunday triggerlar yaxshi ishlaydi, lekin mantiqni triggerlarga "yashirish" o'rniga uni paket API'da saqlash va triggerdan uni chaqirish yaxshiroq.</p>
+
+<h4>Obyekt ko'rinishlari va obyekt jadvallari o'rtasidagi farqlar</h4>
+<table>
+<tr><th></th><th>Obyekt jadvali</th><th>Obyekt ko'rinishi</th></tr>
+<tr><td>Ma'lumotlar qayerda</td><td>obyektlar sifatida saqlanadi</td><td>relyatsion jadvallarda, obyekt sifatida faqat ko'rinadi</td></tr>
+<tr><td>OID</td><td>tizim tomonidan yaratiladi (yoki asosiy kalitdan)</td><td><code>WITH OBJECT IDENTIFIER</code> bilan belgilanadi (odatda asosiy kalit)</td></tr>
+<tr><td>Relyatsion vositalar bilan moslik</td><td>cheklangan</td><td>to'liq: asosiy jadvallar oddiy</td></tr>
+<tr><td>DML</td><td>to'g'ridan-to'g'ri</td><td>ko'pincha <code>INSTEAD OF</code> triggerlar kerak</td></tr>
+<tr><td>REF yaxlitligi</td><td><code>REF</code> osilib qolishi mumkin</td><td>asosiy jadvallardagi tashqi kalitlar yaxlitlikni ta'minlaydi</td></tr>
+<tr><td>Sxemani o'zgartirish</td><td>tur evolyutsiyasi (murakkab)</td><td>ko'rinishni qayta yaratish (osonroq)</td></tr>
+</table>
+
+<h3>Obyekt turlari va obyekt ko'rinishlarini qo'llab-quvvatlash</h3>
+
+<h4>Ma'lumotlar lug'ati</h4>
+<p>Obyekt turlari haqida ma'lumot lug'at ko'rinishlarida:</p>
+<table>
+<tr><th>Ko'rinish</th><th>Mazmuni</th></tr>
+<tr><td><code>USER_TYPES</code></td><td>turlar: nomi, kodi (<code>OBJECT</code>, <code>COLLECTION</code>), atributlar va metodlar soni, supertip, <code>FINAL</code>/<code>INSTANTIABLE</code></td></tr>
+<tr><td><code>USER_TYPE_ATTRS</code></td><td>tur atributlari va ularning turlari</td></tr>
+<tr><td><code>USER_TYPE_METHODS</code>, <code>USER_METHOD_PARAMS</code>, <code>USER_METHOD_RESULTS</code></td><td>metodlar, ularning parametrlari va natija turlari</td></tr>
+<tr><td><code>USER_TYPE_VERSIONS</code></td><td>tur evolyutsiyasi tarixi (har bir <code>ALTER TYPE</code> yangi versiya yaratadi)</td></tr>
+<tr><td><code>USER_OBJECT_TABLES</code></td><td>obyekt jadvallari</td></tr>
+<tr><td><code>USER_VIEWS</code> (<code>TYPE_TEXT</code>, <code>OID_TEXT</code>, <code>VIEW_TYPE</code> ustunlari)</td><td>obyekt ko'rinishlari</td></tr>
+<tr><td><code>USER_DEPENDENCIES</code></td><td>turlar, jadvallar va dasturlar orasidagi bog'liqliklar</td></tr>
+</table>
+<pre><code><span class="com">-- Turlar ierarxiyasi</span>
+<span class="kw">SELECT</span> <span class="kw">LPAD</span>(<span class="str">' '</span>, 2 * (<span class="kw">LEVEL</span> - 1)) || type_name <span class="kw">AS</span> tur, final, instantiable
+  <span class="kw">FROM</span> user_types
+ <span class="kw">START WITH</span> supertype_name <span class="kw">IS NULL</span> <span class="kw">AND</span> typecode = <span class="str">'OBJECT'</span>
+ <span class="kw">CONNECT BY PRIOR</span> type_name = supertype_name;</code></pre>
+
+<h4>Imtiyozlar</h4>
+<p>Obyekt turlari bilan bog'liq imtiyozlar:</p>
+<ul>
+<li><b><code>EXECUTE ON tur</code></b> — boshqa foydalanuvchiga turdan foydalanish huquqi: o'zgaruvchilar e'lon qilish, jadval ustunlari yaratish, metodlarni chaqirish. Tur egasi uni berishi kerak. Agar foydalanuvchi bu turdan foydalanuvchi boshqa obyektlarni (masalan, ko'rinishlar) yaratib, ularga boshqalarga huquq bermoqchi bo'lsa, <code>WITH GRANT OPTION</code> kerak;</li>
+<li><b><code>UNDER ON tur</code></b> — turdan subtip yaratish huquqi (9i'dan);</li>
+<li>tur metodlari <b>egasining huquqlari</b> yoki <code>AUTHID CURRENT_USER</code> bilan chaqiruvchining huquqlari bilan bajariladi (24-bob);</li>
+<li>obyekt jadvallari va ko'rinishlariga oddiy jadval kabi <code>SELECT</code>, <code>INSERT</code> va hokazo huquqlari beriladi.</li>
+</ul>
+<p>Kitob nozik holatni ko'rsatadi. Foydalanuvchi jadvalga <code>SELECT</code> huquqiga ega bo'lsa ham, unda turga <code>EXECUTE</code> huquqi bo'lmasa, u obyekt ustunining metodlarini chaqira olmaydi va PL/SQL'da shu turdagi o'zgaruvchilarni e'lon qila olmaydi. Bunday holda so'rovning ba'zi qismlari ishlaydi (atributlarni o'qish), ba'zilari esa yo'q.</p>
+
+<h3>(Asosan) relyatsion dasturchining yakuniy fikrlari</h3>
+<p>Muallif obyekt imkoniyatlari haqida muvozanatli xulosa beradi:</p>
+<ul>
+<li><b>Obyekt turlari PL/SQL ichida juda foydali:</b> murakkab ma'lumot tuzilmalari, jadval funksiyalari (<code>TABLE()</code>) uchun qaytariladigan turlar, SQL bilan PL/SQL o'rtasida ma'lumot almashish, <code>BULK COLLECT</code>/<code>FORALL</code> bilan ishlash. Bu yerda ular bugungi kunda ham keng ishlatiladi.</li>
+<li><b>Obyektlarni doimiy saqlash</b> (obyekt jadvallari, <code>REF</code>lar) — ehtiyotkorlik bilan yondashish kerak. Tur evolyutsiyasi murakkab, ko'p vositalar obyekt ustunlarini yaxshi qo'llab-quvvatlamaydi, va unumdorlik hamda optimallashtirish relyatsion jadvallarga qaraganda kamroq oldindan aytib bo'ladigan.</li>
+<li><b>Obyekt ko'rinishlari</b> — yaxshi kelishuv. Ma'lumotlar relyatsion bo'lib qoladi, ilova esa obyektli interfeysga ega bo'ladi.</li>
+<li><b>Meros va polimorfizm</b> — haqiqatan ierarxik domen modellari uchun foydali, lekin ko'pincha paketlar va relyatsion dizayn bilan soddaroq yechim bor.</li>
+</ul>
+<p>Muallifning asosiy maslahati: obyekt imkoniyatlarini "moda" uchun emas, aniq muammoni hal qilgani uchun ishlating. Har bir qaror uchun soddaroq relyatsion yoki paketli yechim bilan solishtiring.</p>
+<div class="box note"><b class="t">Bugungi kun uchun</b>Bugun Oracle'da "moslashuvchan tuzilmali ma'lumotlar" uchun ko'pincha obyekt turlari o'rniga <b>JSON</b> ishlatiladi: 12c'dan JSON ustunlari va funksiyalari, 21c'da mahalliy <code>JSON</code> ma'lumot turi, 23ai'da esa <b>JSON Relational Duality Views</b> — relyatsion jadvallarni JSON hujjatlari sifatida o'qish va yozish. Bu obyekt ko'rinishlari g'oyasining zamonaviy davomi. Obyekt turlari esa PL/SQL ichidagi ma'lumot tuzilmalari va jadval funksiyalari uchun hamon dolzarb.</div>
+
+<div class="summary"><h4>Bob xulosasi</h4>
+<ul>
+<li>Obyekt turlari: atributlar, <code>MEMBER</code>/<code>STATIC</code> metodlar, konstruktorlar (<code>RETURN SELF AS RESULT</code>), <code>SELF</code>.</li>
+<li>Meros: <code>UNDER</code>, <code>NOT FINAL</code>, <code>NOT INSTANTIABLE</code>, <code>OVERRIDING</code>. 11g: <code>(SELF AS supertip).metod</code>. Polimorfizm — dinamik bog'lanish.</li>
+<li>Doimiy saqlash: obyekt jadvallari va ustunlari, <code>VALUE</code>, <code>TREAT</code>, <code>IS OF</code>, <code>REF</code>/<code>DEREF</code>, osilib qolgan ko'rsatkichlar. Tur evolyutsiyasi — <code>ALTER TYPE ... CASCADE</code>.</li>
+<li><code>ANYDATA</code>/<code>ANYTYPE</code> — umumiy ma'lumotlar. Taqqoslash: <code>MAP</code> (tezroq) yoki <code>ORDER</code>.</li>
+<li>Obyekt ko'rinishlari: relyatsion jadvallar ustida obyektli interfeys, <code>WITH OBJECT IDENTIFIER</code>, <code>CAST(MULTISET)</code>, <code>MAKE_REF</code>, subko'rinishlar, <code>INSTEAD OF</code> triggerlar.</li>
+<li>Lug'at ko'rinishlari (<code>USER_TYPES</code>...), imtiyozlar (<code>EXECUTE</code>, <code>UNDER</code>). Obyekt turlaridan PL/SQL ichida keng foydalaning, doimiy saqlashda ehtiyot bo'ling.</li>
+</ul></div>
+</section>
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/site.js"></script>
+</body>
+</html>

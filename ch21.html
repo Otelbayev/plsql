@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>21-bob. PL/SQL unumdorligini optimallashtirish</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ch21">
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<section class="chapter">
+<div class="chapter-label">V qism · 21-bob</div>
+<h2>PL/SQL unumdorligini optimallashtirish</h2>
+<p>Oracle ilovasi unumdorligini oshirish murakkab jarayon: SQL'ni sozlash, SGA'ni to'g'ri sozlash, algoritmlarni optimallashtirish va hokazo. Muallif PL/SQL kodini o'zgartirishga vaqt sarflashdan oldin uchta ishni qilishni maslahat beradi:</p>
+<ul>
+<li><b>SGA'dagi kod va ma'lumotlarga kirishni sozlash.</b> Kod bajarilishidan oldin instansning SGA xotirasiga yuklanadi. Bu odatda DBA ishi (arxitektura — 24-bob).</li>
+<li><b>SQL'ni optimallashtirish.</b> Deyarli har qanday ilovada sozlashning asosiy qismi SQL operatorlariga to'g'ri keladi. 16 ta jadvalni birlashtiruvchi so'rovning samarasizligi oddiy protsedura kodidagi muammolardan ancha katta. Agar 20 soat ishlaydigan dasturni 30 daqiqaga tushirish kerak bo'lsa, deyarli yagona umid — SQL.</li>
+<li><b>Kompilyatorning eng kuchli optimallashtirish darajasidan foydalanish.</b> 10g'dan PL/SQL'da optimallashtiruvchi kompilyator bor. Standart 2-daraja ko'p kod uchun yetarli (11g'dan 3-daraja ham bor). Kompilyatsiya juda sekinlashmasa, standartni qoldiring.</li>
+</ul>
+<p>Shundan keyin muallif quyidagi qadamlarni tavsiya qiladi:</p>
+<ol>
+<li><b>Ilovani eng yaxshi amaliyotlar va standartlarga rioya qilib yozing.</b> Ochiq-oydin samarasiz yo'llardan qoching, lekin har bir qatorning unumdorligi haqida qayg'urmang: kodning ko'p qismi hech qachon tor joy bo'lmaydi. Avvalo to'g'rilik va qo'llab-quvvatlanuvchanlik.</li>
+<li><b>Ilovaning bajarilish profilini tahlil qiling.</b> Yetarlicha tezmi? Bo'lsa, hozircha sozlash kerak emas. Sekin bo'lsa, aynan qaysi qism sabab ekanini aniqlang va o'shanga e'tibor qarating.</li>
+<li><b>Algoritmlarni sozlang.</b> PL/SQL murakkab formulalar va algoritmlarni amalga oshirish uchun ishlatiladi. Algoritmni sozlash SQL'ni sozlashdan ancha qiyin, chunki u avtomatik tahlilga osongina berilmaydi.</li>
+<li><b>PL/SQL'ning unumdorlik imkoniyatlaridan foydalaning</b> — <code>RETURNING</code> bandidan tortib <code>FORALL</code>gacha. "O'tmishda yashab" qolmang.</li>
+<li><b>Unumdorlik yutug'ini xotira sarfi bilan muvozanatlang.</b> Kodni tezlashtiradigan ko'p usullar ko'proq xotira (odatda PGA, ba'zan SGA) talab qiladi.</li>
+</ol>
+<p>Muallif yana eslatadi: unumdorlik — jamoaviy ish. Ayniqsa to'plamlar, jadval funksiyalari va funksiya natijalari keshidan foydalanishni boshlaganda DBA bilan yaqin ishlang.</p>
+
+<h3>Optimallashtirishga yordam beruvchi vositalar</h3>
+
+<h4>Xotira sarfini tahlil qilish</h4>
+<p>PL/SQL dasturlari xotirani PGA/UGA'da (sessiya xotirasi) ishlatadi — ayniqsa katta to'plamlar va paket o'zgaruvchilari. Sessiya qancha xotira ishlatayotganini <code>V$SESSTAT</code> va <code>V$STATNAME</code> ko'rinishlaridagi <code>session pga memory</code> va <code>session uga memory</code> statistikalaridan bilish mumkin. Xotira mavzusi 24-bobda batafsil yoritiladi.</p>
+
+<h4>PL/SQL kodidagi tor joylarni aniqlash</h4>
+<p>Dastur qaysi qismida vaqt sarflayotganini aniqlash uchun Oracle ikki profiler beradi:</p>
+<ul>
+<li><b><code>DBMS_PROFILER</code></b> (8i'dan) — har bir <b>qator</b> necha marta bajarilgani va qancha vaqt olganini yig'adi. Natijalar <code>PLSQL_PROFILER_RUNS</code>, <code>PLSQL_PROFILER_UNITS</code>, <code>PLSQL_PROFILER_DATA</code> jadvallariga yoziladi (<code>proftab.sql</code> skripti bilan yaratiladi).</li>
+<li><b><code>DBMS_HPROF</code></b> — ierarxik profiler (11g'dan). Vaqtni <b>dasturlar</b> bo'yicha ko'rsatadi: har bir dasturning o'zida va u chaqirgan dasturlarda qancha vaqt ketgani, kim kimni chaqirgani. SQL va PL/SQL vaqtini ham ajratadi. Natija faylga yoziladi va <code>plshprof</code> vositasi bilan HTML hisobotga aylantiriladi yoki <code>DBMS_HPROF.ANALYZE</code> bilan jadvallarga yuklanadi.</li>
+</ul>
+<pre><code><span class="com">-- DBMS_PROFILER</span>
+<span class="kw">BEGIN</span>
+   DBMS_PROFILER.START_PROFILER(<span class="str">'Oylik hisob, 1-urinish'</span>);
+   oylik_hisob;
+   DBMS_PROFILER.STOP_PROFILER;
+<span class="kw">END</span>;
+/
+<span class="kw">SELECT</span> u.unit_name, d.line#, d.total_occur, <span class="kw">ROUND</span>(d.total_time / 1e9, 3) <span class="kw">AS</span> soniya
+  <span class="kw">FROM</span> plsql_profiler_units u
+  <span class="kw">JOIN</span> plsql_profiler_data d <span class="kw">ON</span> d.runid = u.runid <span class="kw">AND</span> d.unit_number = u.unit_number
+ <span class="kw">WHERE</span> u.runid = (<span class="kw">SELECT MAX</span>(runid) <span class="kw">FROM</span> plsql_profiler_runs)
+ <span class="kw">ORDER BY</span> d.total_time <span class="kw">DESC</span>
+ <span class="kw">FETCH FIRST</span> 10 <span class="kw">ROWS ONLY</span>;
+
+<span class="com">-- DBMS_HPROF (direktoriya obyekti kerak)</span>
+<span class="kw">BEGIN</span>
+   DBMS_HPROF.START_PROFILING(<span class="str">'PROF_DIR'</span>, <span class="str">'oylik.trc'</span>);
+   oylik_hisob;
+   DBMS_HPROF.STOP_PROFILING;
+<span class="kw">END</span>;
+/</code></pre>
+<div class="box note"><b class="t">Bugungi kun uchun</b>18c'dan <code>DBMS_HPROF.CREATE_TABLES</code> profiler jadvallarini yaratadi va natijalarni fayl o'rniga to'g'ridan-to'g'ri bazaga yozish mumkin. SQL Developer ham ikkala profiler uchun grafik interfeys beradi.</div>
+
+<h4>O'tgan vaqtni hisoblash</h4>
+<p>Ikki variantni solishtirishning eng oddiy usuli — vaqtni o'lchash. <code>DBMS_UTILITY.GET_TIME</code> soniyaning yuzdan bir ulushlarida, <code>DBMS_UTILITY.GET_CPU_TIME</code> esa protsessor vaqtini qaytaradi. Ular <code>SYSTIMESTAMP</code>dan aniqroq va arzonroq.</p>
+<pre><code><span class="kw">DECLARE</span>
+   l_boshlanish <span class="kw">PLS_INTEGER</span> := DBMS_UTILITY.GET_CPU_TIME;
+<span class="kw">BEGIN</span>
+   <span class="kw">FOR</span> i <span class="kw">IN</span> 1 .. 100000 <span class="kw">LOOP</span>
+      sinalayotgan_funksiya(i);
+   <span class="kw">END LOOP</span>;
+   DBMS_OUTPUT.PUT_LINE(<span class="str">'CPU: '</span> ||
+      (DBMS_UTILITY.GET_CPU_TIME - l_boshlanish) / 100 || <span class="str">' s'</span>);
+<span class="kw">END</span>;</code></pre>
+<p>Muallif buning uchun kichik paket (<code>sf_timer</code>) yozishni tavsiya qiladi: <code>start_timer</code>, <code>show_elapsed_time</code>. Shunda o'lchash kodi har safar qayta yozilmaydi. Natijalarni ishonchli qilish uchun sinovni ko'p marta takrorlang va qisqa amallarni siklda bajaring.</p>
+
+<h4>Eng tez dasturni tanlash</h4>
+<p>Bir xil vazifani bajaradigan bir nechta usuldan eng tezini tanlash uchun avval sinov stsenariylarini aniqlang. Kitob quyidagilarni ko'rib chiqishni tavsiya qiladi:</p>
+<ul>
+<li><b>ijobiy natijalar</b> — dastur to'g'ri kirish ma'lumotlari bilan kerakli ishni bajardi;</li>
+<li><b>salbiy natijalar</b> — noto'g'ri kirish (masalan, mavjud bo'lmagan asosiy kalit) bilan dastur vazifani bajara olmadi;</li>
+<li><b>algoritmning ma'lumotga bog'liq emasligi</b> — 10 qatorda yaxshi ishlaydi, 10 000 da-chi? Qidirilayotgan element to'plam boshida, o'rtasida yoki oxirida bo'lsa-chi?</li>
+<li><b>ko'p foydalanuvchili bajarilish</b> — bir foydalanuvchida yaxshi, bir vaqtda ko'p foydalanuvchida-chi? Deadlock'lar haqida ishlab chiqarishda bilib qolmang;</li>
+<li><b>barcha qo'llab-quvvatlanadigan Oracle versiyalarida sinash</b> — ilova 10g va 11g'da ishlashi kerak bo'lsa, solishtirish skriptlarini ikkalasida ham ishga tushiring.</li>
+</ul>
+<p>Har bir variantni bajarib, vaqtini o'lchaydigan protsedura yozing. Uning parametrlaridan biri — takrorlar soni: kod va ma'lumotlarning xotiraga birinchi yuklanishi natijani buzmasligi uchun har bir variantni ko'p marta bajarish kerak. Kitob <code>sf_timer</code> chaqiruvlari bilan tayyor <code>compare_implementations</code> shablonini beradi: har bir variant uchun taymerni ishga tushirish, dasturni N marta chaqirish, o'tgan vaqtni chiqarish.</p>
+
+<h4>Cheksiz sikllardan qochish</h4>
+<p>Cheksiz sikl — eng og'ir "unumdorlik muammosi". Kitob bunga qarshi kafolat sifatida <b>sikl hisoblagichi</b> qo'yishni tavsiya qiladi: sikl ichida hisoblagichni oshirib, belgilangan chegaradan oshsa istisno ko'tariladi. Muallif buni <code>sf_loop_killer</code> paketi sifatida yozadi: <code>kill_after(n)</code> chegarani belgilaydi, <code>increment_or_kill</code> sikl tanasi oxirida chaqiriladi, <code>current_count</code> joriy qiymatni qaytaradi. Standart chegara 1000, chegaradan oshilganda -20999 kodli istisno ko'tariladi. Quyidagi misol shu g'oyani o'z nomlarimiz bilan ko'rsatadi. Bu ayniqsa murakkab chiqish shartlari bor <code>WHILE</code> va oddiy <code>LOOP</code> sikllarini ishlab chiqishda foydali.</p>
+<pre><code>sikl_nazorat.chegara(10000);
+<span class="kw">LOOP</span>
+   sikl_nazorat.oshir_yoki_toxtat;    <span class="com">-- 10000 dan oshsa — istisno</span>
+   ...
+   <span class="kw">EXIT WHEN</span> l_tugadi;
+<span class="kw">END LOOP</span>;</code></pre>
+
+<h4>Unumdorlikka oid ogohlantirishlar</h4>
+<p>20-bobda ko'rilgan kompilyator ogohlantirishlaridan <code>PERFORMANCE</code> toifasini (PLW-07xxx) yoqing. Masalan, <code>PLW-07203</code> — <code>NOCOPY</code> foyda berishi mumkin bo'lgan parametrlar, <code>PLW-07204</code> — indeksni ishlatishga xalaqit beradigan tur aylantirishlari.</p>
+
+<h3>Optimallashtiruvchi kompilyator</h3>
+<p>10g'dan boshlab PL/SQL kompilyatori kodni <b>avtomatik optimallashtiradi</b>. Bunga <code>PLSQL_OPTIMIZE_LEVEL</code> parametri ta'sir qiladi:</p>
+<table>
+<tr><th>Daraja</th><th>Ma'nosi</th></tr>
+<tr><td>0</td><td>9i'dagi kabi: optimallashtirish yo'q, 9i'ning hisoblash tartibi saqlanadi (eski kod bilan moslik uchun)</td></tr>
+<tr><td>1</td><td>oddiy optimallashtirishlar: keraksiz hisoblash va istisnolarni olib tashlash, kod tartibi o'zgarmaydi</td></tr>
+<tr><td>2</td><td><b>standart</b>: kodni qayta tartiblash, sikldan o'zgarmas ifodalarni chiqarish va boshqa jiddiy optimallashtirishlar</td></tr>
+<tr><td>3</td><td>(11g) 2-daraja + lokal dasturlarni avtomatik joylashtirish (inlining)</td></tr>
+</table>
+<pre><code><span class="kw">ALTER SESSION SET</span> plsql_optimize_level = 3;
+<span class="kw">ALTER PROCEDURE</span> hisobot <span class="kw">COMPILE</span> plsql_optimize_level = 2;</code></pre>
+
+<h4>Optimallashtiruvchi qanday ishlashi haqida</h4>
+<p>Optimallashtiruvchilarning asosiy usullaridan biri — bajariladigan ishni qayta tartiblash. PL/SQL til ta'rifi bunga ancha "erkinlik" qoldiradi. Kitob misollari:</p>
+<ul>
+<li><b>Sikl invarianti.</b> Sikl ichida har iteratsiyada bir xil bo'lgan ifoda (masalan, <code>'&lt;DEPT&gt;' || p_dept || '&lt;/DEPT&gt;'</code>). Dasturchi uni sikldan tashqariga chiqarishi mumkin, lekin kod aniqligi uchun ichida qoldirishni afzal ko'rishi ham mumkin. 10g'dan bu tanlov shart emas: kompilyator naqshni o'zi topadi va ifodani bir marta hisoblaydigan kod yaratadi.</li>
+<li><b>Oraliq qiymatlar.</b> <code>result1 := r * s * t; ... result2 := r * s * v;</code> orasida <code>r</code> va <code>s</code> o'zgarmasa, kompilyator <code>r * s</code>ni bir marta hisoblab, vaqtinchalik o'zgaruvchida saqlashi mumkin.</li>
+</ul>
+<p>Oracle'ning "Freedom, Order, and PL/SQL Compilation" maqolasidagi asosiy fikrlar:</p>
+<ul>
+<li>qisqa tutashuvli ifodalar yoki operatorlar tartibi qoidalari talab qilmasa, PL/SQL kod qismini yozilgan tartibdan boshqacha bajarishi mumkin. Jumladan, <b>paketlarni initsializatsiya qilish tartibi</b> o'zgarishi mumkin. Chaqiruvchiga faqat paket konstantasi kerak bo'lsa, kompilyator konstantani chaqiruvchining o'zida saqlashi mumkin;</li>
+<li>massiv indekslarini hisoblash va yozuv maydonlarini aniqlash ham "operator" hisoblanadi. <code>price(product)(type).settle</code> kabi murojaatda o'zgarmaydigan qism manzili bir marta hisoblanib, qayta ishlatilishi mumkin;</li>
+<li>hisob-kitoblarni kamaytirish uchun oraliq qiymatlar kiritilishi mumkin;</li>
+<li><code>x*0</code> kabi amallar butunlay olib tashlanishi mumkin. Lekin aniq funksiya chaqiruvi olib tashlanmaydi: <code>f()*0</code>da <code>f()</code> yon ta'siri bo'lishi mumkinligi uchun doim chaqiriladi;</li>
+<li>PL/SQL yangi istisnolar kiritmaydi, lekin yetib bo'lmaydigan istisnolarni olib tashlashi mumkin (<code>IF FALSE THEN y := x/0; END IF;</code>). Istisnoni qaysi ishlovchi ushlashini esa o'zgartira olmaydi.</li>
+</ul>
+<p>Paket initsializatsiyasi tartibi muhim bo'lsa, muallif bu kodni initsializatsiya bo'limidan olib, aniq chaqiriladigan <code>init</code> protseduralariga ko'chirishni tavsiya qiladi (<code>pkgA.init(); pkgB.init();</code>). Bu optimallashtiruvchi ishlatilmasa ham to'g'ri maslahat.</p>
+<p>Kompilyator ba'zi dasturlash idiomalarini ham taniydi. <code>counter := counter + 1</code> uchun PL/SQL virtual mashinasining (PVM) maxsus tez "increment" ko'rsatmasi ishlatiladi (faqat <code>PLS_INTEGER</code> va <code>SIMPLE_INTEGER</code> uchun, <code>NUMBER</code> uchun emas). Ko'p hadli birlashtirish (<code>'a' || 'b' || 'c' ...</code>) ham juft-juft emas, bitta ko'rsatma bilan bajariladi.</p>
+<p>Optimallashtiruvchining o'zgartirishlari deterministik: bir xil <code>PLSQL_OPTIMIZE_LEVEL</code> va baza versiyasida dastur boshqa kompyuterga ko'chirilganda xatti-harakati o'zgarmaydi. Versiya yangilanganda esa bajarilish tartibiga tayangan dastur (ko'pincha paket initsializatsiyasi tartibi) boshqacha ishlay boshlashi mumkin.</p>
+<p>3-darajadagi avtomatik joylashtirishni (inlining) 11g'dagi <code>PRAGMA INLINE</code> bilan aniq boshqarish ham mumkin (bu pragma kitobning shu bobida ko'rilmaydi, lekin foydali):</p>
+<pre><code><span class="kw">PRAGMA INLINE</span>(kvadrat, <span class="str">'YES'</span>);     <span class="com">-- keyingi operatordagi chaqiruvni joylashtir</span>
+l_natija := kvadrat(l_x) + 1;
+
+<span class="kw">PRAGMA INLINE</span>(katta_dastur, <span class="str">'NO'</span>);  <span class="com">-- 3-darajada ham joylashtirma</span></code></pre>
+<p>Muallif tavsiyasi: ko'p hollarda standart 2-darajani qoldiring. 3-daraja ko'p lokal dasturlar yoki rekursiya bo'lgan alohida holatlarda foyda berishi mumkin. 2-daraja ba'zi dasturlarda kompilyatsiya vaqtini ancha oshirsa (yoki ishlab chiqish paytida kompilyatsiyani tezlashtirmoqchi bo'lsangiz), 1-darajaga tushiring.</p>
+<p>Daraja instans, sessiya yoki alohida dastur uchun o'rnatiladi. Dasturga berilgan sozlama "yopishib qoladi" va <code>REUSE SETTINGS</code> bilan qayta kompilyatsiyada saqlanadi. Barcha kompilyator sozlamalari <code>USER_PLSQL_OBJECT_SETTINGS</code> ko'rinishida:</p>
+<pre><code><span class="kw">ALTER PROCEDURE</span> katta_dastur <span class="kw">COMPILE</span> PLSQL_OPTIMIZE_LEVEL = 1;
+<span class="kw">ALTER PROCEDURE</span> katta_dastur <span class="kw">COMPILE REUSE SETTINGS</span>;</code></pre>
+
+<h4>Fetch sikllarini bajarilish vaqtida optimallashtirish</h4>
+<p>10g'dan boshlab, optimallashtirish darajasi 2 yoki undan yuqori bo'lsa, <b>kursorli <code>FOR</code> sikllari</b> avtomatik ravishda qatorlarni bittadan emas, <b>100 tadan</b> olib keladi — xuddi <code>BULK COLLECT ... LIMIT 100</code> kabi. Natijada oddiy kursorli <code>FOR</code> sikli qo'lda yozilgan <code>BULK COLLECT</code>ga yaqin tezlikda ishlaydi.</p>
+<p>Ammo bu faqat <b>o'qish</b>ni tezlashtiradi. Agar sikl ichida DML (<code>INSERT</code>, <code>UPDATE</code>) bo'lsa, u baribir qatorma-qator bajariladi. Bunday holda <code>BULK COLLECT</code> + <code>FORALL</code> ga o'tish kerak (pastda). Shuningdek, aniq <code>OPEN/FETCH</code> sikllari avtomatik optimallashtirilmaydi.</p>
+
+<h3>Ma'lumotlarni keshlash usullari</h3>
+<p><b>Keshlash</b> — tez-tez kerak bo'ladigan ma'lumotni bazadan qayta-qayta o'qish o'rniga tezroq kirish mumkin bo'lgan joyda (xotirada) saqlash. PL/SQL'da uchta asosiy usul bor.</p>
+
+<h4>Paketga asoslangan keshlash</h4>
+<p>Ma'lumot paket darajasidagi o'zgaruvchi yoki to'plamda saqlanadi (18-bob). PGA/UGA'dan o'qish SQL'dan ko'p barobar tez.</p>
+<p><b>Qachon ishlatish kerak:</b></p>
+<ul>
+<li>ma'lumot sessiya davomida o'zgarmaydi yoki kam o'zgaradi (statik spravochniklar, sozlamalar);</li>
+<li>bir xil ma'lumot sessiya davomida ko'p marta o'qiladi;</li>
+<li>ma'lumot hajmi har bir sessiyada nusxalanishi mumkin bo'lgan darajada kichik.</li>
+</ul>
+<p><b>Oddiy misol</b> — <code>USER</code> funksiyasi. U har chaqirilganda aslida <code>SELECT USER FROM dual</code> bajaradi. Uni paket o'zgaruvchisida saqlash mumkin:</p>
+<pre><code><span class="kw">CREATE OR REPLACE PACKAGE BODY</span> sessiya_kesh <span class="kw">IS</span>
+   g_foydalanuvchi <span class="kw">VARCHAR2</span>(128) := <span class="kw">USER</span>;      <span class="com">-- bir marta</span>
+   <span class="kw">FUNCTION</span> foydalanuvchi <span class="kw">RETURN VARCHAR2</span> <span class="kw">IS BEGIN RETURN</span> g_foydalanuvchi; <span class="kw">END</span>;
+<span class="kw">END</span>;</code></pre>
+<p><b>Jadval keshi.</b> Butun spravochnik jadvalini assotsiativ massivga yuklash. Kalit sifatida jadvalning asosiy kaliti ishlatiladi (18-bobdagi <code>kategoriya_kesh</code> misoli). Kitobdagi o'lchovlarga ko'ra keshdan o'qish SQL'dan o'nlab marta tez.</p>
+<p><b>"Faqat o'qilgan" kesh</b> (just-in-time). Hamma narsani oldindan yuklash o'rniga, qator birinchi marta so'ralganda o'qiladi va keshga qo'shiladi:</p>
+<pre><code><span class="kw">FUNCTION</span> kitob (p_id <span class="kw">IN</span> kitoblar.id%<span class="kw">TYPE</span>) <span class="kw">RETURN</span> kitoblar%<span class="kw">ROWTYPE</span> <span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">IF NOT</span> g_kesh.<span class="kw">EXISTS</span>(p_id) <span class="kw">THEN</span>
+      <span class="kw">SELECT</span> * <span class="kw">INTO</span> g_kesh(p_id) <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> id = p_id;
+   <span class="kw">END IF</span>;
+   <span class="kw">RETURN</span> g_kesh(p_id);
+<span class="kw">END</span>;</code></pre>
+<p><b>Paket keshini qachon ishlatish kerak</b> (kitob mezonlari):</p>
+<ul>
+<li>hali 11g'dan oldingi versiyada ishlayapsiz. Yangi versiyalarda deyarli har doim funksiya natijalari keshi yaxshiroq;</li>
+<li>ma'lumot foydalanuvchiga kerak bo'lgan vaqt davomida o'zgarmaydi: kam o'zgaradigan kichik spravochniklar yoki boshlanishda olingan ma'lumot "surati" bilan ishlaydigan paketli skriptlar;</li>
+<li>serverda har bir sessiya uchun kesh nusxasini saqlashga yetarli xotira bor.</li>
+</ul>
+<p><b>Ishlatmang</b>, agar foydalanuvchi keshdan foydalanayotgan paytda ma'lumot o'zgarishi mumkin bo'lsa, yoki kesh hajmi ko'p foydalanuvchida xotira xatolariga olib keladigan darajada katta bo'lsa. Paket keshining ikki asosiy kamchiligi: u har bir sessiyada nusxalanadi va boshqa sessiya jadvalni o'zgartirsa, keshni yangilab bo'lmaydi.</p>
+
+<h4>Deterministik funksiyalarni keshlash</h4>
+<p><code>DETERMINISTIC</code> deb belgilangan funksiya (17-bob) bir xil kirishga doim bir xil natija qaytarishini e'lon qiladi. SQL so'rovi ichida chaqirilganda Oracle bitta <b>so'rov bajarilishi doirasida</b> natijalarni keshlashi va bir xil argumentlar uchun funksiyani qayta chaqirmasligi mumkin.</p>
+<pre><code><span class="kw">CREATE OR REPLACE FUNCTION</span> sekin_hisob (p <span class="kw">IN NUMBER</span>) <span class="kw">RETURN NUMBER</span>
+   <span class="kw">DETERMINISTIC</span>
+<span class="kw">IS</span> ...
+
+<span class="kw">SELECT</span> sekin_hisob(kategoriya_id) <span class="kw">FROM</span> kitoblar;  <span class="com">-- har bir noyob kategoriya uchun kamroq chaqiruv</span></code></pre>
+<p>Cheklovlari: bu kesh faqat SQL ichida va bitta so'rov doirasida ishlaydi; PL/SQL'dan to'g'ridan-to'g'ri chaqiruvda ishlamaydi; Oracle keshlashni kafolatlamaydi. Funksiya haqiqatan ham deterministik bo'lmasa (masalan, jadvaldan o'qisa), noto'g'ri natijalar olishingiz mumkin.</p>
+<div class="box tip"><b class="t">Maslahat</b>SQL'da funksiya chaqiruvlarini kamaytirishning yana bir usuli — <b>skalyar subso'rov keshlash</b>: <code>SELECT (SELECT sekin_hisob(k.kategoriya_id) FROM dual) FROM kitoblar k</code>. Oracle skalyar subso'rov natijalarini so'rov davomida keshlaydi.</div>
+
+<h4>Funksiya natijalari keshi (Oracle Database 11g)</h4>
+<p>11g'da qo'shilgan <b>funksiya natijalari keshi</b> (function result cache) eng kuchli keshlash mexanizmi. Funksiyaga <code>RESULT_CACHE</code> kalit so'zi qo'shiladi. Natija <b>SGA</b>da, ya'ni barcha sessiyalar uchun umumiy xotirada saqlanadi. Funksiya ishlatadigan jadvallar o'zgarganda kesh <b>avtomatik</b> bekor qilinadi.</p>
+<pre><code><span class="kw">CREATE OR REPLACE FUNCTION</span> kategoriya_nomi (p_id <span class="kw">IN NUMBER</span>)
+   <span class="kw">RETURN VARCHAR2</span>
+   <span class="kw">RESULT_CACHE</span>
+<span class="kw">IS</span>
+   l_nomi kategoriyalar.nomi%<span class="kw">TYPE</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">SELECT</span> nomi <span class="kw">INTO</span> l_nomi <span class="kw">FROM</span> kategoriyalar <span class="kw">WHERE</span> id = p_id;
+   <span class="kw">RETURN</span> l_nomi;
+<span class="kw">END</span>;
+/</code></pre>
+<p><b>Qanday ishlaydi:</b> funksiya chaqirilganda Oracle keshda shu argumentlar uchun natija bor-yo'qligini tekshiradi. Bo'lsa, funksiya tanasi bajarilmaydi. Bo'lmasa, funksiya bajariladi va natija keshga yoziladi. Boshqa sessiya xuddi shu argument bilan chaqirsa, u ham keshdan foydalanadi.</p>
+<p><b><code>RELIES_ON</code> bandi.</b> 11.1'da funksiya qaysi jadvallarga bog'liqligini <code>RELIES_ON (kategoriyalar)</code> bilan ko'rsatish kerak edi. 11.2'dan boshlab Oracle bog'liqliklarni o'zi aniqlaydi va bu band e'tiborsiz qoldiriladi.</p>
+<p><b>Paketdagi funksiyalar.</b> <code>RESULT_CACHE</code> spetsifikatsiyada ham, tanada ham yoziladi.</p>
+<p><b>Qachon ishlatish kerak:</b></p>
+<ul>
+<li>funksiya ko'p marta bir xil argumentlar bilan chaqiriladi (ko'p sessiyalardan ham);</li>
+<li>u o'qiydigan ma'lumot kamdan-kam o'zgaradi (o'qish yozishdan ancha ko'p);</li>
+<li>funksiya natijasi faqat argumentlarga va bazadagi ma'lumotlarga bog'liq.</li>
+</ul>
+<p><b>Qachon ishlatmaslik kerak:</b></p>
+<ul>
+<li>ma'lumot tez-tez o'zgarsa — kesh doim bekor qilinadi va qo'shimcha xarajat foydadan oshadi;</li>
+<li>natija sessiya holatiga bog'liq bo'lsa (paket o'zgaruvchilari, <code>SYSDATE</code>, NLS sozlamalari, <code>USER</code>, ilova konteksti). Bunday holda turli sessiyalar noto'g'ri natija olishi mumkin, chunki ular uchun bu "yashirin argument";</li>
+<li>funksiya yon ta'sirga ega bo'lsa (jadvalga yozsa, xabar yuborsa) — keshdan olinganda yon ta'sir bo'lmaydi.</li>
+</ul>
+<p>Yana kitob <b>virtual xususiy baza (VPD)</b> siyosati qo'llangan jadvalni o'qiydigan funksiyalar bilan ehtiyot bo'lishni aytadi (23-bob): turli foydalanuvchilar bir xil argument bilan turli natija olishi kerak, kesh esa buni hisobga olmasligi mumkin. Kitob shunday holatda boshqa foydalanuvchiga noto'g'ri ma'lumot berilishini misolda ko'rsatadi.</p>
+<p><b><code>RESULT_CACHE</code>ni umuman ishlatib bo'lmaydigan holatlar:</b></p>
+<ul>
+<li>funksiya anonim blokning e'lon qismida — u sxema darajasida yoki paketda bo'lishi kerak;</li>
+<li>pipelined jadval funksiyasi;</li>
+<li><code>OUT</code> yoki <code>IN OUT</code> parametrlar bor;</li>
+<li><code>IN</code> parametrlardan biri <code>BLOB</code>, <code>CLOB</code>, <code>NCLOB</code>, <code>REF CURSOR</code>, to'plam, yozuv yoki obyekt turida;</li>
+<li>qaytariladigan tur <code>BLOB</code>, <code>CLOB</code>, <code>NCLOB</code>, <code>REF CURSOR</code>, obyekt turi yoki shu turlarni o'z ichiga olgan to'plam/yozuv;</li>
+<li>11g'da invoker rights funksiyasi (<code>PLS-00999</code>). 12c'da bu cheklov olib tashlandi: Oracle foydalanuvchi nomini go'yo yashirin argument sifatida hisobga oladi;</li>
+<li>funksiya ma'lumotlar lug'ati jadvallari, vaqtinchalik jadvallar, ketma-ketliklar yoki nodeterministik SQL funksiyalariga murojaat qiladi.</li>
+</ul>
+<p><b>Ma'lumotlarni boshqarish va DBA uchun:</b></p>
+<table>
+<tr><th>Vosita</th><th>Vazifasi</th></tr>
+<tr><td><code>RESULT_CACHE_MAX_SIZE</code>, <code>RESULT_CACHE_MAX_RESULT</code></td><td>kesh hajmi va bitta natija uchun maksimal ulush</td></tr>
+<tr><td><code>DBMS_RESULT_CACHE</code></td><td><code>FLUSH</code> (tozalash), <code>MEMORY_REPORT</code>, <code>STATUS</code>, <code>INVALIDATE</code></td></tr>
+<tr><td><code>V$RESULT_CACHE_STATISTICS</code></td><td>topilgan va topilmagan natijalar soni, hajm</td></tr>
+<tr><td><code>V$RESULT_CACHE_OBJECTS</code></td><td>keshdagi obyektlar va ularning bog'liqliklari</td></tr>
+<tr><td><code>V$RESULT_CACHE_DEPENDENCY</code>, <code>V$RESULT_CACHE_MEMORY</code></td><td>bog'liqliklar va xotira bloklari</td></tr>
+</table>
+<p><b>Foydali tafsilotlar</b> (kitob bo'yicha):</p>
+<ul>
+<li>funksiya avval shu argumentlar bilan chaqirilganmi-yo'qligini tekshirganda Oracle <b><code>NULL</code>ni <code>NULL</code>ga teng</b> deb hisoblaydi: <code>NULL</code> bilan ikkinchi chaqiruv keshdan javob oladi;</li>
+<li>foydalanuvchilar hech qachon "iflos" ma'lumot ko'rmaydi: sessiya funksiya bog'liq jadvalni o'zgartirsa (hatto <code>COMMIT</code>siz), o'sha sessiya uchun kesh chetlab o'tiladi. Boshqa barcha foydalanuvchilar (11g R2'dan RAC'dagi boshqa instanslar ham) keshdan foydalanishda davom etadi;</li>
+<li>funksiya ushlanmagan istisno bilan tugasa, natija keshga yozilmaydi;</li>
+<li>kesh to'lganda Oracle eng uzoq vaqt ishlatilmagan (LRU) natijalarni chiqarib tashlaydi.</li>
+</ul>
+<p><b>11.2'dagi nozik bog'liqliklar.</b> 11.2'dan Oracle har bir keshlangan natija (argumentlar + natija) qaysi jadvallarga bog'liqligini alohida eslab qoladi. Jadval o'zgarganda butun kesh emas, faqat shu jadvalga bog'liq natijalar o'chiriladi (11.1'da butun kesh tozalanardi). Kitob argumentga qarab turli jadvalni o'qiydigan dinamik SQL'li funksiya misolida buni <code>V$RESULT_CACHE_DEPENDENCY</code> orqali ko'rsatadi.</p>
+
+<h4>Keshlash bo'yicha xulosa</h4>
+<table>
+<tr><th>Usul</th><th>Qayerda</th><th>Kimga ko'rinadi</th><th>Yangilanish</th><th>Eng mos holat</th></tr>
+<tr><td>Paket keshi</td><td>PGA/UGA</td><td>faqat joriy sessiya</td><td>qo'lda</td><td>statik ma'lumot, juda tez kirish</td></tr>
+<tr><td>Deterministik</td><td>so'rov ichida</td><td>bitta SQL bajarilishi</td><td>so'rov bilan tugaydi</td><td>SQL'dagi sof hisoblash funksiyalari</td></tr>
+<tr><td>Natijalar keshi</td><td>SGA</td><td>barcha sessiyalar</td><td>avtomatik</td><td>kam o'zgaradigan, ko'p o'qiladigan ma'lumot</td></tr>
+</table>
+
+<h3>Takroriy SQL uchun ommaviy ishlov berish</h3>
+<p>Bu bobning eng muhim mavzusi. PL/SQL kodida SQL operatori bajarilganda boshqaruv PL/SQL dvigatelidan <b>SQL dvigateliga</b> o'tadi va keyin qaytadi. Bu <b>kontekst almashinuvi</b> (context switch) deyiladi. Sikl ichida 100 000 ta qator uchun 100 000 ta <code>INSERT</code> — 100 000 ta almashinuv degani. <b>Ommaviy ishlov berish</b> (bulk processing) ko'p qatorni bitta almashinuvda yuboradi yoki oladi:</p>
+<ul>
+<li><b><code>BULK COLLECT</code></b> — ko'p qatorni bir martada to'plamga o'qish;</li>
+<li><b><code>FORALL</code></b> — to'plamdagi barcha elementlar uchun DML'ni bir martada bajarish.</li>
+</ul>
+<pre><code><span class="com">-- Sekin: qatorma-qator</span>
+<span class="kw">FOR</span> r <span class="kw">IN</span> (<span class="kw">SELECT</span> id, narx <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> kategoriya_id = 5) <span class="kw">LOOP</span>
+   <span class="kw">UPDATE</span> kitoblar <span class="kw">SET</span> narx = r.narx * 1.1 <span class="kw">WHERE</span> id = r.id;
+<span class="kw">END LOOP</span>;</code></pre>
+<p>Albatta, bu misolni bitta <code>UPDATE ... WHERE kategoriya_id = 5</code> bilan almashtirish eng yaxshi. Ommaviy ishlov berish sof SQL bilan qilib bo'lmaydigan murakkab mantiq bo'lganda kerak.</p>
+
+<h4>BULK COLLECT bilan tezkor so'rov</h4>
+<pre><code><span class="kw">DECLARE</span>
+   <span class="kw">TYPE</span> kitoblar_t <span class="kw">IS TABLE OF</span> kitoblar%<span class="kw">ROWTYPE</span>;
+   l_kitoblar kitoblar_t;
+<span class="kw">BEGIN</span>
+   <span class="kw">SELECT</span> * <span class="kw">BULK COLLECT INTO</span> l_kitoblar
+     <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> kategoriya_id = 5;
+
+   <span class="kw">FOR</span> i <span class="kw">IN</span> 1 .. l_kitoblar.<span class="kw">COUNT</span> <span class="kw">LOOP</span>      <span class="com">-- 1..COUNT — to'plam zich</span>
+      ...
+   <span class="kw">END LOOP</span>;
+<span class="kw">END</span>;</code></pre>
+<p>Qoidalar:</p>
+<ul>
+<li><code>BULK COLLECT</code> <code>SELECT INTO</code>, <code>FETCH INTO</code> va <code>RETURNING INTO</code> bilan ishlaydi;</li>
+<li>to'plam doim 1 dan boshlab zich to'ldiriladi. Oldingi tarkibi o'chiriladi;</li>
+<li>qator topilmasa, <code>NO_DATA_FOUND</code> <b>ko'tarilmaydi</b> — to'plam bo'sh qoladi. <code>COUNT = 0</code> ni tekshiring;</li>
+<li>bir nechta ustunni alohida to'plamlarga yoki yozuvlar to'plamiga o'qish mumkin.</li>
+</ul>
+<p><b>Qatorlar sonini <code>LIMIT</code> bilan cheklash.</b> Katta natijani bir martada to'plamga o'qish PGA xotirasini tugatishi mumkin. Aniq kursor va <code>LIMIT</code> bilan qismlarga bo'lib o'qing:</p>
+<pre><code><span class="kw">DECLARE</span>
+   <span class="kw">CURSOR</span> c <span class="kw">IS SELECT</span> * <span class="kw">FROM</span> ijara_tarixi;
+   <span class="kw">TYPE</span> qatorlar_t <span class="kw">IS TABLE OF</span> c%<span class="kw">ROWTYPE</span>;
+   l_qatorlar qatorlar_t;
+<span class="kw">BEGIN</span>
+   <span class="kw">OPEN</span> c;
+   <span class="kw">LOOP</span>
+      <span class="kw">FETCH</span> c <span class="kw">BULK COLLECT INTO</span> l_qatorlar <span class="kw">LIMIT</span> 500;
+      <span class="kw">EXIT WHEN</span> l_qatorlar.<span class="kw">COUNT</span> = 0;         <span class="com">-- c%NOTFOUND emas!</span>
+      <span class="kw">FOR</span> i <span class="kw">IN</span> 1 .. l_qatorlar.<span class="kw">COUNT</span> <span class="kw">LOOP</span>
+         qayta_ishla(l_qatorlar(i));
+      <span class="kw">END LOOP</span>;
+   <span class="kw">END LOOP</span>;
+   <span class="kw">CLOSE</span> c;
+<span class="kw">END</span>;</code></pre>
+<div class="box warn"><b class="t">Klassik xato</b><code>EXIT WHEN c%NOTFOUND</code>ni <code>FETCH</code>dan darhol keyin qo'ysangiz, oxirgi to'liq bo'lmagan qism (masalan, 500 tadan kam qolgan 237 ta qator) qayta ishlanmaydi. Chunki <code>%NOTFOUND</code> o'sha <code>FETCH</code>da <code>TRUE</code> bo'ladi. To'plam bo'shligini tekshiring yoki <code>EXIT</code>ni sikl oxiriga qo'ying.</div>
+<p><code>LIMIT</code> qiymati har qanday butun son ifodasi bo'lishi mumkin (aks holda <code>VALUE_ERROR</code>). Kitob misollarida 100 ishlatiladi. Qiymatni tezlik va sessiya xotirasi o'rtasidagi muvozanatga qarab tanlang: ko'p sessiya bir vaqtda katta to'plamlar bilan ishlasa, PGA almashinuvi unumdorlikni pasaytiradi. Agar faqat dastlabki N qator kerak bo'lsa, 12c'dan so'rovning o'zida <code>FETCH FIRST N ROWS ONLY</code> ishlatish mumkin.</p>
+<p><b>Ko'p ustunli <code>BULK COLLECT</code>.</b> Yozuvlar to'plami (<code>%ROWTYPE</code>) yoki har ustun uchun alohida to'plam. <b><code>RETURNING</code> bilan</b>: DML o'zgartirgan qatorlarning qiymatlarini to'plamga olish:</p>
+<pre><code><span class="kw">UPDATE</span> kitoblar <span class="kw">SET</span> narx = narx * 1.1 <span class="kw">WHERE</span> kategoriya_id = 5
+   <span class="kw">RETURNING</span> id, narx <span class="kw">BULK COLLECT INTO</span> l_idlar, l_narxlar;</code></pre>
+
+<h4>FORALL bilan tezkor DML</h4>
+<p><code>FORALL</code> sikl emas, bitta operator: u to'plamdagi barcha qiymatlarni bitta DML operatoriga bog'lab, SQL dvigateliga bir martada yuboradi.</p>
+<pre><code><span class="kw">DECLARE</span>
+   <span class="kw">TYPE</span> idlar_t   <span class="kw">IS TABLE OF</span> kitoblar.id%<span class="kw">TYPE</span>;
+   <span class="kw">TYPE</span> narxlar_t <span class="kw">IS TABLE OF</span> kitoblar.narx%<span class="kw">TYPE</span>;
+   l_idlar   idlar_t;
+   l_narxlar narxlar_t;
+<span class="kw">BEGIN</span>
+   <span class="kw">SELECT</span> id, narx <span class="kw">BULK COLLECT INTO</span> l_idlar, l_narxlar
+     <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> kategoriya_id = 5;
+
+   <span class="kw">FOR</span> i <span class="kw">IN</span> 1 .. l_idlar.<span class="kw">COUNT</span> <span class="kw">LOOP</span>
+      l_narxlar(i) := murakkab_narx_hisobi(l_idlar(i), l_narxlar(i));   <span class="com">-- PL/SQL mantiq</span>
+   <span class="kw">END LOOP</span>;
+
+   <span class="kw">FORALL</span> i <span class="kw">IN</span> 1 .. l_idlar.<span class="kw">COUNT</span>
+      <span class="kw">UPDATE</span> kitoblar <span class="kw">SET</span> narx = l_narxlar(i) <span class="kw">WHERE</span> id = l_idlar(i);
+<span class="kw">END</span>;</code></pre>
+<p><b><code>FORALL</code> qoidalari:</b></p>
+<ul>
+<li>tanasi — faqat <b>bitta</b> DML operatori (<code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>MERGE</code>) yoki dinamik SQL (<code>EXECUTE IMMEDIATE ... USING</code>);</li>
+<li>DML to'plam elementlariga indeks orqali murojaat qilishi kerak;</li>
+<li>indeks o'zgaruvchisi faqat to'plam indeksi sifatida ishlatiladi (uning ustida ifoda — masalan, <code>l_x(i+1)</code> — ruxsat etilmaydi);</li>
+<li>11g'gacha yozuvlar to'plami maydonlariga (<code>l_r(i).narx</code>) <code>FORALL</code> ichida murojaat qilib bo'lmasdi. 11g'dan bu cheklov olib tashlandi.</li>
+</ul>
+<p><b>Kursor atributlari.</b> <code>SQL%ROWCOUNT</code> — barcha bajarilishlarda o'zgargan qatorlar jami. <code>SQL%BULK_ROWCOUNT(i)</code> — i-element uchun o'zgargan qatorlar soni:</p>
+<pre><code><span class="kw">FOR</span> i <span class="kw">IN</span> 1 .. l_idlar.<span class="kw">COUNT</span> <span class="kw">LOOP</span>
+   <span class="kw">IF</span> <span class="kw">SQL</span>%BULK_ROWCOUNT(i) = 0 <span class="kw">THEN</span>
+      DBMS_OUTPUT.PUT_LINE(<span class="str">'Topilmadi: '</span> || l_idlar(i));
+   <span class="kw">END IF</span>;
+<span class="kw">END LOOP</span>;</code></pre>
+<p><b>Xato bo'lganda <code>ROLLBACK</code>.</b> Agar <code>FORALL</code> bajarilishida bir element xato bersa, standart bo'yicha <code>FORALL</code> to'xtaydi. O'sha xato bergan elementning o'zgarishi bekor qilinadi, <b>oldingi</b> elementlar o'zgarishlari esa saqlanib qoladi (bekor qilinmaydi). Qolgan elementlar bajarilmaydi.</p>
+<p><b><code>SAVE EXCEPTIONS</code></b> bilan davom etish. Bu band xatolarga qaramay barcha elementlarni bajarishni davom ettiradi. Oxirida <code>ORA-24381</code> istisnosi ko'tariladi, xatolar esa <code>SQL%BULK_EXCEPTIONS</code> to'plamida bo'ladi:</p>
+<pre><code><span class="kw">DECLARE</span>
+   e_ommaviy_xato <span class="kw">EXCEPTION</span>;
+   <span class="kw">PRAGMA EXCEPTION_INIT</span>(e_ommaviy_xato, -24381);
+<span class="kw">BEGIN</span>
+   <span class="kw">FORALL</span> i <span class="kw">IN</span> 1 .. l_idlar.<span class="kw">COUNT</span> <span class="kw">SAVE EXCEPTIONS</span>
+      <span class="kw">UPDATE</span> kitoblar <span class="kw">SET</span> narx = l_narxlar(i) <span class="kw">WHERE</span> id = l_idlar(i);
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN</span> e_ommaviy_xato <span class="kw">THEN</span>
+      <span class="kw">FOR</span> j <span class="kw">IN</span> 1 .. <span class="kw">SQL</span>%BULK_EXCEPTIONS.<span class="kw">COUNT</span> <span class="kw">LOOP</span>
+         jurnal.yoz(
+            <span class="str">'Element '</span> || <span class="kw">SQL</span>%BULK_EXCEPTIONS(j).ERROR_INDEX ||
+            <span class="str">': '</span> || <span class="kw">SQLERRM</span>(-<span class="kw">SQL</span>%BULK_EXCEPTIONS(j).ERROR_CODE));
+      <span class="kw">END LOOP</span>;
+<span class="kw">END</span>;</code></pre>
+<p>E'tibor bering: <code>ERROR_CODE</code> musbat son sifatida saqlanadi, shuning uchun <code>SQLERRM</code>ga minus bilan uzatiladi. <code>ERROR_INDEX</code> — <code>FORALL</code> indeksi qiymati (to'plam elementining indeksi).</p>
+<p><b>Siyrak to'plamlar bilan <code>FORALL</code> (10g).</b> <code>1 .. COUNT</code> faqat zich to'plamlarda ishlaydi. Agar to'plamda "teshiklar" bo'lsa (ba'zi elementlar o'chirilgan), <code>ORA-22160</code> xatosi chiqadi. 10g'dan ikkita band qo'shilgan:</p>
+<ul>
+<li><b><code>INDICES OF to'plam</code></b> — faqat mavjud indekslar bo'yicha yuradi;</li>
+<li><b><code>VALUES OF indekslar_to'plami</code></b> — boshqa to'plam qiymatlarini indeks sifatida ishlatadi. Masalan, faqat tanlangan elementlarni qayta ishlash uchun.</li>
+</ul>
+<pre><code>l_idlar.<span class="kw">DELETE</span>(3);                     <span class="com">-- to'plam siyrak bo'ldi</span>
+<span class="kw">FORALL</span> i <span class="kw">IN INDICES OF</span> l_idlar
+   <span class="kw">DELETE FROM</span> kitoblar <span class="kw">WHERE</span> id = l_idlar(i);
+
+<span class="com">-- Faqat qimmat kitoblarni: indekslar to'plami (PLS_INTEGER qiymatlar)</span>
+<span class="kw">FORALL</span> i <span class="kw">IN VALUES OF</span> l_qimmatlar_indeksi
+   <span class="kw">INSERT INTO</span> qimmat_kitoblar <span class="kw">VALUES</span> (l_idlar(i), l_narxlar(i));</code></pre>
+<p>Kitobdagi to'liq misol <code>BULK COLLECT</code>, PL/SQL'da filtrlash, <code>VALUES OF</code> bilan bir nechta <code>FORALL</code> va <code>SAVE EXCEPTIONS</code>ni birlashtiradi. Bu sikl ichidagi qatorma-qator DML'ni ommaviy usulga aylantirishning shabloni. Kitob o'lchovlariga ko'ra bunday qayta yozish ko'pincha bir necha o'n baravar tezlashtiradi.</p>
+
+<h3>Pipelined jadval funksiyalari bilan unumdorlikni oshirish</h3>
+<p>17-bobda pipelined funksiyalarning asoslari ko'rib chiqilgan edi. Bu bo'limda ular ma'lumot yuklash (ETL) va boshqa og'ir jarayonlarni tezlashtirish vositasi sifatida ko'riladi. Asosiy afzallik: natija qatorlari <b>hosil bo'lishi bilanoq</b> iste'molchiga uzatiladi. Butun natijani xotirada yig'ish kerak emas, va funksiya parallel bajarilishi mumkin.</p>
+
+<h4>Qatorma-qator INSERT'larni pipelined funksiya asosidagi yuklashga almashtirish</h4>
+<p>Odatiy ETL jarayoni: tashqi (staging) jadvaldan qatorlarni o'qish, PL/SQL'da murakkab o'zgartirishlar qilish va maqsad jadvalga yozish. Kitob uch yondashuvni solishtiradi:</p>
+<ol>
+<li><b>Qatorma-qator</b> — kursorli sikl ichida <code>INSERT</code>. Eng sekin.</li>
+<li><b>Ommaviy</b> — <code>BULK COLLECT ... LIMIT</code> + <code>FORALL INSERT</code>. Ancha tez.</li>
+<li><b>Pipelined funksiya</b> — <code>INSERT /*+ APPEND */ INTO maqsad SELECT * FROM TABLE(ozgartir(CURSOR(SELECT * FROM manba)))</code>. O'zgartirish mantiqi funksiyada, yozish esa bitta SQL operatorida. Bu to'g'ridan-to'g'ri yo'l yuklash (direct-path) va parallellikdan foydalanish imkonini beradi.</li>
+</ol>
+<pre><code><span class="kw">CREATE OR REPLACE PACKAGE</span> etl_pkg <span class="kw">IS</span>
+   <span class="kw">TYPE</span> manba_rc <span class="kw">IS REF CURSOR RETURN</span> manba_jadval%<span class="kw">ROWTYPE</span>;
+   <span class="kw">TYPE</span> maqsad_t  <span class="kw">IS TABLE OF</span> maqsad_jadval%<span class="kw">ROWTYPE</span>;
+
+   <span class="kw">FUNCTION</span> ozgartir (p_kursor <span class="kw">IN</span> manba_rc)
+      <span class="kw">RETURN</span> maqsad_t <span class="kw">PIPELINED</span>
+      <span class="kw">PARALLEL_ENABLE</span> (<span class="kw">PARTITION</span> p_kursor <span class="kw">BY ANY</span>);
+<span class="kw">END</span>;
+/
+<span class="kw">CREATE OR REPLACE PACKAGE BODY</span> etl_pkg <span class="kw">IS</span>
+   <span class="kw">FUNCTION</span> ozgartir (p_kursor <span class="kw">IN</span> manba_rc)
+      <span class="kw">RETURN</span> maqsad_t <span class="kw">PIPELINED</span>
+      <span class="kw">PARALLEL_ENABLE</span> (<span class="kw">PARTITION</span> p_kursor <span class="kw">BY ANY</span>)
+   <span class="kw">IS</span>
+      <span class="kw">TYPE</span> manba_t <span class="kw">IS TABLE OF</span> manba_jadval%<span class="kw">ROWTYPE</span>;
+      l_kirish manba_t;
+      l_chiqish maqsad_jadval%<span class="kw">ROWTYPE</span>;
+   <span class="kw">BEGIN</span>
+      <span class="kw">LOOP</span>
+         <span class="kw">FETCH</span> p_kursor <span class="kw">BULK COLLECT INTO</span> l_kirish <span class="kw">LIMIT</span> 100;  <span class="com">-- ichida ham ommaviy o'qish</span>
+         <span class="kw">EXIT WHEN</span> l_kirish.<span class="kw">COUNT</span> = 0;
+         <span class="kw">FOR</span> i <span class="kw">IN</span> 1 .. l_kirish.<span class="kw">COUNT</span> <span class="kw">LOOP</span>
+            l_chiqish.id   := l_kirish(i).id;
+            l_chiqish.nomi := <span class="kw">INITCAP</span>(<span class="kw">TRIM</span>(l_kirish(i).nomi));
+            ...
+            <span class="kw">PIPE ROW</span> (l_chiqish);
+         <span class="kw">END LOOP</span>;
+      <span class="kw">END LOOP</span>;
+      <span class="kw">CLOSE</span> p_kursor;
+      <span class="kw">RETURN</span>;
+   <span class="kw">END</span>;
+<span class="kw">END</span>;
+/
+<span class="kw">ALTER SESSION ENABLE PARALLEL DML</span>;
+<span class="kw">INSERT</span> <span class="com">/*+ APPEND PARALLEL(maqsad_jadval, 4) */</span> <span class="kw">INTO</span> maqsad_jadval
+<span class="kw">SELECT</span> * <span class="kw">FROM TABLE</span>(etl_pkg.ozgartir(<span class="kw">CURSOR</span>(<span class="kw">SELECT</span> <span class="com">/*+ PARALLEL(m, 4) */</span> * <span class="kw">FROM</span> manba_jadval m)));</code></pre>
+<p>Kitobdagi o'lchovlar parallel pipelined variant eng tez ekanini ko'rsatadi. Ommaviy variant ham qatorma-qatordan bir necha barobar tez.</p>
+
+<h4>MERGE operatsiyalarini pipelined funksiyalar bilan sozlash</h4>
+<p>Xuddi shu yondashuv <code>MERGE</code> uchun ham ishlaydi: <code>MERGE INTO maqsad USING TABLE(funksiya(CURSOR(...)))</code>. Ma'lumotni qatorma-qator "bor bo'lsa yangila, yo'q bo'lsa qo'sh" mantiqi bilan yuklash (PL/SQL'da <code>UPDATE</code>, keyin <code>SQL%ROWCOUNT = 0</code> bo'lsa <code>INSERT</code>) eng sekin variant. Bitta <code>MERGE</code> esa to'plam sifatida ishlaydi va parallellashtirilishi mumkin.</p>
+
+<h4>Parallel pipelined funksiyalar bilan asinxron ma'lumot chiqarish</h4>
+<p>Pipelined funksiyalar ma'lumotni <b>fayllarga chiqarish</b> (unloading) uchun ham ishlatiladi. Funksiya ichida <code>UTL_FILE</code> bilan faylga yoziladi (22-bob). Parallel bajarilganda har bir parallel jarayon o'z fayliga yozadi, funksiya esa faqat statistika qatorlarini (fayl nomi, yozilgan qatorlar soni, jarayon ID) qaytaradi. Shu tariqa katta jadvalni bir necha faylga bir vaqtda chiqarish mumkin. Kitob ta'kidlaydi: asl "eski" chiqarish protsedurasida DML yo'q, shuning uchun uning butun mantig'ini (kursordan o'qish va <code>UTL_FILE</code>) pipelined funksiyaga ko'chirish mumkin. Har bir parallel chaqiruv sessiya ID'si (<code>SYS_CONTEXT('USERENV','SID')</code>) qo'shilgan noyob fayl nomini yaratadi. Pipelined funksiya bu yerda asinxron "ajratish" (fork) mexanizmi vazifasini bajaradi.</p>
+
+<h4>Parallel pipelined funksiyalarda bo'lish va oqim bandlarining unumdorlikka ta'siri</h4>
+<p><code>PARALLEL_ENABLE</code> bandida kirish kursori parallel jarayonlarga qanday bo'linishini belgilaysiz:</p>
+<table>
+<tr><th>Band</th><th>Ma'nosi</th></tr>
+<tr><td><code>PARTITION p BY ANY</code></td><td>qatorlar istalgan tarzda taqsimlanadi — eng tez, agar mantiq qatorlar guruhiga bog'liq bo'lmasa</td></tr>
+<tr><td><code>PARTITION p BY HASH (ustun)</code></td><td>bir xil ustun qiymatli qatorlar bir jarayonga tushadi</td></tr>
+<tr><td><code>PARTITION p BY RANGE (ustun)</code></td><td>oraliqlar bo'yicha</td></tr>
+<tr><td><code>CLUSTER p BY (ustun)</code></td><td>jarayon ichida qatorlar ustun bo'yicha guruhlangan holda keladi</td></tr>
+<tr><td><code>ORDER p BY (ustun)</code></td><td>jarayon ichida tartiblangan holda keladi</td></tr>
+</table>
+<p>Masalan, bitta mijozning barcha buyurtmalarini birga, lekin sana tartibida qayta ishlash kerak bo'lsa — <code>HASH</code> + <code>ORDER</code>. Barcha savdo ma'lumotlarini hodisalar tartibida — <code>RANGE</code> + <code>ORDER</code>.</p>
+<p>Kitob o'lchovlari (1 million qator, parallellik darajasi 4):</p>
+<table>
+<tr><th>Bo'lish</th><th>Oqim</th><th>Vaqt (s)</th></tr>
+<tr><td><code>ANY</code></td><td>—</td><td>5.37</td></tr>
+<tr><td><code>ANY</code></td><td><code>ORDER</code></td><td>8.06</td></tr>
+<tr><td><code>ANY</code></td><td><code>CLUSTER</code></td><td>9.58</td></tr>
+<tr><td><code>HASH</code></td><td>—</td><td>7.48</td></tr>
+<tr><td><code>HASH</code></td><td><code>ORDER</code></td><td>7.84</td></tr>
+<tr><td><code>HASH</code></td><td><code>CLUSTER</code></td><td>8.10</td></tr>
+<tr><td><code>RANGE</code></td><td>—</td><td>9.84</td></tr>
+<tr><td><code>RANGE</code></td><td><code>ORDER</code></td><td>10.59</td></tr>
+<tr><td><code>RANGE</code></td><td><code>CLUSTER</code></td><td>10.90</td></tr>
+</table>
+<p>Xulosalar: <code>ANY</code> eng tez, <code>HASH</code> unga yaqin. <code>RANGE</code> ancha sekin, chunki manba ma'lumot jarayonlarga bo'linishdan oldin tartiblanishi kerak. Ajablanarlisi, jarayon ichida <code>ORDER</code> barcha holatlarda <code>CLUSTER</code>dan tezroq bo'lgan (garchi klasterlash butun to'plamni tartiblashni talab qilmasa ham). Natijalar sizda farq qilishi mumkin.</p>
+<p><b>Notekis taqsimlangan ma'lumotlar.</b> <code>ANY</code> va <code>HASH</code> ma'lumotni jarayonlar orasida ancha teng taqsimlaydi. <code>RANGE</code> esa, ayniqsa bo'lish ustunidagi qiymatlar notekis bo'lsa, bitta jarayonga juda katta ulush berishi va parallellik foydasini yo'qqa chiqarishi mumkin.</p>
+<div class="box warn"><b class="t">Ogohlantirish</b>Kitob misollarida kursor <code>CURSOR(SELECT ...)</code> orqali uzatiladi. <code>OPEN ... FOR</code> bilan ochilgan REF CURSOR o'zgaruvchisini uzatish ham mumkin, lekin parallel pipelined funksiyalarda bu 5349930-xato (bug) tufayli <code>ORA-01008: not all variables bound</code> bilan parallel jarayon kutilmaganda tugashiga olib kelishi mumkin.</div>
+
+<h4>Pipelined funksiyalar va xarajatlarga asoslangan optimallashtiruvchi</h4>
+<p>Optimallashtiruvchi (CBO) <code>TABLE(funksiya)</code> qancha qator qaytarishini bilmaydi. Standart taxmin bloklar hajmiga bog'liq (8K blokda 8168 qator). Bu so'rov rejalarini buzishi mumkin — masalan, funksiya 10 ta qator qaytarsa ham, CBO uni katta jadval deb hisoblab, noto'g'ri birlashtirish usulini tanlaydi. Kitob kardinallikni bildirish usullarini ko'rsatadi:</p>
+<ul>
+<li><b><code>CARDINALITY</code> ishorasi</b> (hujjatlashtirilmagan): <code>SELECT /*+ CARDINALITY(t, 100) */ ... FROM TABLE(f) t</code>;</li>
+<li><b><code>OPT_ESTIMATE</code> ishorasi</b> (hujjatlashtirilmagan, ichki);</li>
+<li><b>Dinamik namuna olish</b> (<code>DYNAMIC_SAMPLING</code> ishorasi, 11.1.0.7'dan pipelined funksiyalar uchun ishlaydi) — optimallashtiruvchi funksiyani qisman bajarib, qatorlar sonini baholaydi;</li>
+<li><b>Kengaytiriladigan optimallashtiruvchi</b> (Extensible Optimizer) — <code>ODCIStatsTableFunction</code> interfeysini amalga oshiruvchi obyekt turi va <code>ASSOCIATE STATISTICS</code> bilan funksiyaga uning argumentlariga qarab aniq kardinallikni hisoblaydigan "statistika funksiyasi" biriktiriladi. Bu eng to'g'ri, lekin eng murakkab usul.</li>
+</ul>
+<div class="box note"><b class="t">Bugungi kun uchun</b>12c'dagi moslashuvchan statistika (adaptive/dynamic statistics) va 12.2'dagi "statistics feedback" ham bu muammoni qisman hal qiladi. Hujjatlashtirilmagan ishoralardan ishlab chiqarishda ehtiyotkorlik bilan foydalaning.</div>
+
+<h4>Murakkab ma'lumot yuklashlarini pipelined funksiyalar bilan sozlash</h4>
+<p>Kitob murakkabroq holatni ko'rib chiqadi: bitta manba qatoridan <b>bir nechta</b> maqsad jadvaliga yozish kerak (masalan, buyurtma sarlavhasi va uning qatorlari). Yechim — shartli ko'p jadvalli insert (kitobda <code>INSERT FIRST</code>, muqobil sifatida <code>INSERT ALL</code>) bilan pipelined funksiyani birlashtirish. Funksiya har bir chiqish qatorida "qaysi jadvalga" belgisini va barcha kerakli ustunlarni (umumiy "keng" yozuv turi) qaytaradi. Insert operatori esa belgiga qarab qatorlarni tegishli jadvallarga taqsimlaydi:</p>
+<pre><code><span class="kw">INSERT ALL</span>
+   <span class="kw">WHEN</span> qator_turi = <span class="str">'B'</span> <span class="kw">THEN INTO</span> buyurtmalar (id, mijoz, sana) <span class="kw">VALUES</span> (id, mijoz, sana)
+   <span class="kw">WHEN</span> qator_turi = <span class="str">'Q'</span> <span class="kw">THEN INTO</span> buyurtma_qatorlari (buyurtma_id, kitob_id, soni)
+                              <span class="kw">VALUES</span> (id, kitob_id, soni)
+<span class="kw">SELECT</span> * <span class="kw">FROM TABLE</span>(yuklash_pkg.ajrat(<span class="kw">CURSOR</span>(<span class="kw">SELECT</span> * <span class="kw">FROM</span> xom_buyurtmalar)));</code></pre>
+<p>Bu ko'p jadvalli yuklashni bitta to'plamli operatsiyaga aylantiradi va yana parallel ishlashi mumkin.</p>
+
+<h4>Pipelined funksiyalar haqida yakuniy so'z</h4>
+<p>Pipelined funksiyalar "SQL bilan qilib bo'lmaydigan PL/SQL mantig'ini SQL tezligida bajarish" uchun eng yaxshi vositalardan biri. Ammo ular har doim ham kerak emas. Agar o'zgartirishni sof SQL (analitik funksiyalar, <code>CASE</code>, <code>MODEL</code>, muntazam ifodalar) bilan qilish mumkin bo'lsa, odatda sof SQL eng tez.</p>
+
+<h3>Maxsus optimallashtirish usullari</h3>
+
+<h4>NOCOPY parametr rejimi ishorasidan foydalanish</h4>
+<p>17-bobda ko'rilganidek, <code>OUT</code> va <code>IN OUT</code> parametrlar standart bo'yicha <b>qiymat bo'yicha</b> uzatiladi: kirishda nusxa olinadi, chiqishda qaytarib ko'chiriladi. Katta to'plamlar yoki LOB'lar uchun bu juda qimmat. <code>NOCOPY</code> kompilyatorga parametrni <b>havola bo'yicha</b> uzatishni taklif qiladi:</p>
+<pre><code><span class="kw">PROCEDURE</span> qayta_ishla (p_kitoblar <span class="kw">IN OUT NOCOPY</span> kitoblar_t);</code></pre>
+<p>Kitob sinovi: 100 000 elementli ichma-ich jadval bilan protsedura 1000 marta chaqirilgan. 10g'da <code>NOCOPY</code>siz 20.49 s, bilan 12.32 s. 11g'da esa 13.12 s va 12.82 s — farq juda kichraygan. Muallif xulosasi: 11g'dan oldin <code>NOCOPY</code> sezilarli yutuq beradi, 11g'da PL/SQL dvigateli umumiy sozlangani tufayli bu ustunlik ancha kamaygan. Shuning uchun uni faqat parametr uzatish bilan bog'liq aniq unumdorlik muammosi bo'lganda ishlating.</p>
+<p><b>Cheklovlar va xavflar:</b></p>
+<ul>
+<li>bu faqat <b>ishora</b> — Oracle uni ba'zi holatlarda e'tiborsiz qoldiradi: haqiqiy parametr to'plam elementi bo'lsa, <code>NOT NULL</code> yoki diapazon cheklovli bo'lsa, tur aylantirish kerak bo'lsa, masofaviy chaqiruv bo'lsa va hokazo;</li>
+<li><b>istisno holatida yon ta'sir</b>: havola bo'yicha uzatilganda dastur parametrni o'zgartira boshlab, keyin istisno bilan tugasa, chaqiruvchidagi o'zgaruvchi <b>qisman o'zgargan</b> bo'lib qoladi. Qiymat bo'yicha uzatishda esa asl qiymat saqlanardi;</li>
+<li>bir xil o'zgaruvchi bir nechta parametr sifatida uzatilsa (aliasing), natija kutilmagan bo'lishi mumkin.</li>
+</ul>
+<p>Kitobda boshqacha fikr ham keltirilgan: PL/SQL mahsulot menejeri Bryn Llewellyn <code>NOCOPY</code>ni kengroq ishlatishni tavsiya qiladi. Uning fikricha, qisman o'zgargan ma'lumot tuzilmasi faqat kutilmagan xatoda paydo bo'ladi, bunday holda esa odatda ishlov to'xtatiladi, xato yoziladi va istisno yuqoriga uzatiladi — to'plam holati endi muhim emas.</p>
+
+<h4>To'g'ri ma'lumot turidan foydalanish</h4>
+<ul>
+<li><b>Butun sonli hisob-kitoblar uchun</b> <code>NUMBER</code> o'rniga <code>PLS_INTEGER</code> ishlating. U apparat arifmetikasidan foydalanadi va ancha tez (9-bob).</li>
+<li><b><code>SIMPLE_INTEGER</code></b> (11g) — NULL bo'lmaydi va to'lib ketishni tekshirmaydi. Native kompilyatsiyada ayniqsa tez.</li>
+<li><b>Haqiqiy sonlar uchun</b> <code>BINARY_DOUBLE</code>/<code>BINARY_FLOAT</code>. Ilmiy va muhandislik hisob-kitoblarida <code>NUMBER</code>dan ancha tez, lekin pul hisoblari uchun yaramaydi (ikkilik yaxlitlash xatolari).</li>
+<li><b>Tur aylantirishlardan qoching</b>. Yashirin aylantirish (masalan, <code>VARCHAR2</code>ni <code>NUMBER</code> bilan solishtirish) ham vaqt oladi, ham SQL'da indekslarni o'chirib qo'yadi.</li>
+<li><b>Cheklovli subtiplar</b> (<code>POSITIVE</code>, <code>NATURAL</code>) har o'zlashtirishda tekshiruv qiladi va biroz sekinroq.</li>
+</ul>
+
+<h4>SQL'dagi funksiyalar unumdorligini optimallashtirish (12.1 va yuqori)</h4>
+<p>SQL'dan PL/SQL funksiyasini chaqirish ham kontekst almashinuvini talab qiladi. 12c ikki yechim beradi:</p>
+<ul>
+<li><b><code>WITH FUNCTION</code></b> — funksiyani so'rovning o'zida e'lon qilish (17-bob). Almashinuv xarajati kamayadi;</li>
+<li><b><code>PRAGMA UDF</code></b> — saqlangan funksiyani "asosan SQL'dan chaqiriladi" deb belgilash. Kompilyator uni SQL'dan chaqiruv uchun optimallashtiradi:</li>
+</ul>
+<pre><code><span class="kw">CREATE OR REPLACE FUNCTION</span> soliq_bilan (p_narx <span class="kw">IN NUMBER</span>) <span class="kw">RETURN NUMBER</span>
+<span class="kw">IS</span>
+   <span class="kw">PRAGMA UDF</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">RETURN</span> p_narx * 1.12;
+<span class="kw">END</span>;
+/</code></pre>
+<p>Kitob o'lchovlariga ko'ra ikkala usul ham SQL'dan chaqiruvni sezilarli tezlashtiradi. Ammo <code>PRAGMA UDF</code> bilan belgilangan funksiya PL/SQL'dan chaqirilganda biroz sekinroq bo'lishi mumkin.</p>
+<div class="box note"><b class="t">Bugungi kun uchun</b>21c'dan <b>SQL Macros</b> (<code>SQL_MACRO</code>) bor. Funksiya qaytaradigan SQL matni so'rovga kompilyatsiya vaqtida joylashtiriladi, shuning uchun kontekst almashinuvi umuman bo'lmaydi. 23ai'da esa ba'zi oddiy PL/SQL funksiyalarini optimallashtiruvchi avtomatik SQL ifodalariga aylantira oladi (automatic SQL transpiler).</div>
+
+<h3>Unumdorlikka umumiy nazar</h3>
+<p>Muallifning yakuniy maslahatlari:</p>
+<ul>
+<li>Avval <b>SQL</b>ni optimallashtiring: imkoni bo'lsa, PL/SQL sikli o'rniga bitta SQL operatorini yozing.</li>
+<li>Sikl ichida SQL bo'lsa — <b><code>BULK COLLECT</code> va <code>FORALL</code></b>.</li>
+<li>Takroriy o'qishlar uchun — <b>keshlash</b>, ayniqsa funksiya natijalari keshi.</li>
+<li>Murakkab ETL uchun — <b>pipelined funksiyalar</b> va parallellik.</li>
+<li>Optimallashtiruvchi kompilyatorni standart (2) yoki yuqori darajada qoldiring. Hisob-kitoblarga og'ir kodda native kompilyatsiyani ko'rib chiqing (24-bob).</li>
+<li>O'lchang — taxmin qilmang. Profilerlar va vaqt o'lchash vositalaridan foydalaning.</li>
+<li>Kodning o'qilishi va qo'llab-quvvatlanishini kichik unumdorlik yutug'i uchun qurbon qilmang.</li>
+</ul>
+
+<div class="summary"><h4>Bob xulosasi</h4>
+<ul>
+<li>Avval SQL'ni sozlang. PL/SQL tor joylarini <code>DBMS_PROFILER</code>/<code>DBMS_HPROF</code> bilan toping, vaqtni <code>DBMS_UTILITY.GET_CPU_TIME</code> bilan o'lchang.</li>
+<li>Optimallashtiruvchi kompilyator (<code>PLSQL_OPTIMIZE_LEVEL</code> 2–3, <code>PRAGMA INLINE</code>) va kursorli <code>FOR</code> siklining avtomatik 100 qatorli o'qishi.</li>
+<li>Keshlash: paket keshi (sessiya), <code>DETERMINISTIC</code> (so'rov), <code>RESULT_CACHE</code> (barcha sessiyalar, avtomatik bekor qilinadi).</li>
+<li><code>BULK COLLECT</code> (<code>LIMIT</code> bilan) va <code>FORALL</code> (<code>SAVE EXCEPTIONS</code>, <code>INDICES OF</code>, <code>VALUES OF</code>, <code>SQL%BULK_ROWCOUNT</code>) — kontekst almashinuvini keskin kamaytiradi.</li>
+<li>Pipelined va parallel funksiyalar — ETL, <code>MERGE</code>, ma'lumot chiqarish va ko'p jadvalli yuklashlar uchun. CBO'ga kardinallikni bildiring.</li>
+<li><code>NOCOPY</code>, to'g'ri ma'lumot turlari (<code>PLS_INTEGER</code>, <code>SIMPLE_INTEGER</code>, <code>BINARY_DOUBLE</code>), 12c <code>WITH FUNCTION</code> va <code>PRAGMA UDF</code>.</li>
+</ul></div>
+</section>
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/site.js"></script>
+</body>
+</html>

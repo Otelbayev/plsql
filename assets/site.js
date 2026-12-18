@@ -19,27 +19,27 @@
       ["ch12", "12. To'plamlar (collections)", true],
       ["ch13", "13. Boshqa ma'lumot turlari", true]]},
     { name: "IV qism. PL/SQL ichida SQL", items: [
-      ["ch14", "14. DML va tranzaksiyalarni boshqarish", false],
-      ["ch15", "15. Ma'lumotlarni olish", false],
-      ["ch16", "16. Dinamik SQL va dinamik PL/SQL", false]]},
+      ["ch14", "14. DML va tranzaksiyalarni boshqarish", true],
+      ["ch15", "15. Ma'lumotlarni olish", true],
+      ["ch16", "16. Dinamik SQL va dinamik PL/SQL", true]]},
     { name: "V qism. Ilova qurish", items: [
-      ["ch17", "17. Protseduralar, funksiyalar, parametrlar", false],
-      ["ch18", "18. Paketlar", false],
-      ["ch19", "19. Triggerlar", false],
-      ["ch20", "20. PL/SQL kodini boshqarish", false],
-      ["ch21", "21. Unumdorlikni optimallashtirish", false],
-      ["ch22", "22. Kiritish/chiqarish (I/O)", false]]},
+      ["ch17", "17. Protseduralar, funksiyalar, parametrlar", true],
+      ["ch18", "18. Paketlar", true],
+      ["ch19", "19. Triggerlar", true],
+      ["ch20", "20. PL/SQL kodini boshqarish", true],
+      ["ch21", "21. Unumdorlikni optimallashtirish", true],
+      ["ch22", "22. Kiritish/chiqarish (I/O)", true]]},
     { name: "VI qism. Ilg'or mavzular", items: [
-      ["ch23", "23. Ilova xavfsizligi", false],
-      ["ch24", "24. PL/SQL arxitekturasi", false],
-      ["ch25", "25. Globallashtirish va lokalizatsiya", false],
-      ["ch26", "26. Obyektga yo'naltirilgan imkoniyatlar", false],
-      ["ch27", "27. PL/SQL'dan Java chaqirish", false],
-      ["ch28", "28. Tashqi protseduralar", false]]},
+      ["ch23", "23. Ilova xavfsizligi", true],
+      ["ch24", "24. PL/SQL arxitekturasi", true],
+      ["ch25", "25. Globallashtirish va lokalizatsiya", true],
+      ["ch26", "26. Obyektga yo'naltirilgan imkoniyatlar", true],
+      ["ch27", "27. PL/SQL'dan Java chaqirish", true],
+      ["ch28", "28. Tashqi protseduralar", true]]},
     { name: "Ilovalar", items: [
-      ["appa", "A. Muntazam ifoda belgilari", false],
-      ["appb", "B. Son formatlash modellari", false],
-      ["appc", "C. Sana formatlash modellari", false]]}
+      ["appa", "A. Muntazam ifoda belgilari", true],
+      ["appb", "B. Son formatlash modellari", true],
+      ["appc", "C. Sana formatlash modellari", true]]}
   ];
   window.PLSQL_PARTS = PARTS;
 

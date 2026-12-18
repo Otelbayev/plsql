@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>16-bob. Dinamik SQL va dinamik PL/SQL</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ch16">
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<section class="chapter">
+<div class="chapter-label">IV qism · 16-bob</div>
+<h2>Dinamik SQL va dinamik PL/SQL</h2>
+<p><b>Dinamik SQL</b> — matni dastur bajarilayotganda satr sifatida yig'iladigan va keyin bajariladigan SQL. Statik SQL'da jadval nomlari, ustunlar va <code>WHERE</code> shartining tuzilmasi kompilyatsiya vaqtida ma'lum; dinamik SQL'da esa ular bajarilish vaqtida aniqlanadi. Dinamik SQL kerak bo'ladigan holatlar:</p>
+<ul>
+<li><b>DDL va tizim buyruqlari</b> — PL/SQL'da <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>, <code>TRUNCATE</code>, <code>GRANT</code>, <code>ALTER SESSION</code>ni faqat dinamik bajarish mumkin.</li>
+<li><b>Moslashuvchan so'rovlar</b> — foydalanuvchi tanlagan filtrlar, saralash ustunlari, jadval nomlari.</li>
+<li><b>Umumiy utilitlar</b> — istalgan jadval bilan ishlaydigan dasturlar (masalan, jadvalni CSV'ga eksport qilish).</li>
+<li><b>Kompilyatsiya vaqtida mavjud bo'lmagan obyektlar</b>ga murojaat.</li>
+<li><b>Dinamik PL/SQL</b> — bajarilish vaqtida PL/SQL blokini yig'ib, ishga tushirish.</li>
+</ul>
+<p>Oracle dinamik SQL uchun ikki mexanizm beradi: <b>NDS</b> (Native Dynamic SQL — tilning o'ziga o'rnatilgan, 8i'dan) va eski, lekin kuchli <b><code>DBMS_SQL</code></b> paketi. Bugungi kunda deyarli barcha holatlarda NDS ishlatiladi.</p>
+
+<h3>NDS operatorlari</h3>
+<h4>EXECUTE IMMEDIATE operatori</h4>
+<p>NDS'ning asosiy operatori — satrni darhol bajaradi:</p>
+<pre><code><span class="kw">EXECUTE IMMEDIATE</span> sql_satri
+   [ [<span class="kw">BULK COLLECT</span>] <span class="kw">INTO</span> {o'zgaruvchi[, ...] | yozuv} ]
+   [ <span class="kw">USING</span> [<span class="kw">IN</span> | <span class="kw">OUT</span> | <span class="kw">IN OUT</span>] argument [, ...] ]
+   [ {<span class="kw">RETURNING</span> | <span class="kw">RETURN</span>} [<span class="kw">BULK COLLECT</span>] <span class="kw">INTO</span> o'zgaruvchi[, ...] ];</code></pre>
+<ul>
+<li><code>sql_satri</code> — SQL operatori yoki PL/SQL bloki matni. SQL oxirida <b>nuqtali vergul qo'yilmaydi</b>; PL/SQL blokida esa qo'yiladi (<code>BEGIN ... END;</code>).</li>
+<li><code>INTO</code> — bitta qatorli so'rov natijasi uchun.</li>
+<li><code>USING</code> — bog'lanuvchi o'zgaruvchilar (placeholder) qiymatlari.</li>
+<li><code>RETURNING INTO</code> — DML'ning <code>RETURNING</code> bandi natijalari uchun.</li>
+</ul>
+<p>Misollar:</p>
+<pre><code><span class="com">-- DDL:</span>
+<span class="kw">EXECUTE IMMEDIATE</span> <span class="str">'CREATE INDEX kitoblar_muallif_i ON kitoblar (muallif)'</span>;
+<span class="kw">EXECUTE IMMEDIATE</span> <span class="str">'TRUNCATE TABLE vaqtinchalik_hisobot'</span>;
+<span class="kw">EXECUTE IMMEDIATE</span> <span class="str">'ALTER SESSION SET NLS_DATE_FORMAT = ''DD.MM.YYYY'''</span>;
+
+<span class="com">-- Bitta qiymatli so'rov:</span>
+<span class="kw">EXECUTE IMMEDIATE</span> <span class="str">'SELECT COUNT(*) FROM '</span> || p_jadval <span class="kw">INTO</span> l_soni;
+
+<span class="com">-- Bog'lanuvchi o'zgaruvchilar bilan DML:</span>
+<span class="kw">EXECUTE IMMEDIATE</span>
+   <span class="str">'UPDATE kitoblar SET sahifalar = :yangi WHERE id = :id'</span>
+   <span class="kw">USING</span> l_sahifalar, l_id;
+
+<span class="com">-- RETURNING bilan:</span>
+<span class="kw">EXECUTE IMMEDIATE</span>
+   <span class="str">'UPDATE kitoblar SET sahifalar = sahifalar + 10 WHERE id = :id RETURNING sahifalar INTO :s'</span>
+   <span class="kw">USING</span> l_id <span class="kw">RETURNING INTO</span> l_yangi;
+
+<span class="com">-- Ko'p qator — BULK COLLECT bilan:</span>
+<span class="kw">EXECUTE IMMEDIATE</span> <span class="str">'SELECT nomi FROM kitoblar WHERE muallif = :m'</span>
+   <span class="kw">BULK COLLECT INTO</span> l_nomlar <span class="kw">USING</span> p_muallif;</code></pre>
+<p>DML'dan keyin <code>SQL%ROWCOUNT</code> va boshqa yashirin kursor atributlari odatdagidek ishlaydi. Bitta qatorli <code>INTO</code> uchun <code>NO_DATA_FOUND</code> va <code>TOO_MANY_ROWS</code> statik SQL'dagidek ko'tariladi.</p>
+<p>Kitob yana bir qulay misol keltiradi: istalgan jadval uchun qatorlar sonini hisoblovchi umumiy funksiya:</p>
+<pre><code><span class="kw">FUNCTION</span> qatorlar_soni (p_jadval <span class="kw">IN VARCHAR2</span>, p_shart <span class="kw">IN VARCHAR2</span> := <span class="kw">NULL</span>)
+   <span class="kw">RETURN PLS_INTEGER</span>
+   <span class="kw">AUTHID CURRENT_USER</span>
+<span class="kw">IS</span>
+   l_soni <span class="kw">PLS_INTEGER</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">EXECUTE IMMEDIATE</span>
+      <span class="str">'SELECT COUNT(*) FROM '</span> || DBMS_ASSERT.SQL_OBJECT_NAME(p_jadval)
+      || <span class="kw">CASE WHEN</span> p_shart <span class="kw">IS NOT NULL THEN</span> <span class="str">' WHERE '</span> || p_shart <span class="kw">END</span>
+      <span class="kw">INTO</span> l_soni;
+   <span class="kw">RETURN</span> l_soni;
+<span class="kw">END</span>;</code></pre>
+<p>(Erkin <code>p_shart</code> satri — SQL inyeksiyasi uchun ochiq eshik; pastda bu haqda batafsil.)</p>
+
+<h4>OPEN FOR operatori</h4>
+<p>Ko'p qatorli dinamik so'rov uchun kursor o'zgaruvchisi (15-bob) bilan <code>OPEN FOR</code> ishlatiladi:</p>
+<pre><code><span class="kw">OPEN</span> kursor_ozgaruvchisi <span class="kw">FOR</span> sql_satri [<span class="kw">USING</span> argument [, ...]];</code></pre>
+<p>Keyin odatdagidek <code>FETCH</code> va <code>CLOSE</code>:</p>
+<pre><code><span class="kw">PROCEDURE</span> jadvalni_chiqar (p_jadval <span class="kw">IN VARCHAR2</span>, p_ustun <span class="kw">IN VARCHAR2</span>, p_muallif <span class="kw">IN VARCHAR2</span>)
+<span class="kw">IS</span>
+   l_rc     <span class="kw">SYS_REFCURSOR</span>;
+   l_qiymat <span class="kw">VARCHAR2</span>(4000);
+<span class="kw">BEGIN</span>
+   <span class="kw">OPEN</span> l_rc <span class="kw">FOR</span>
+      <span class="str">'SELECT '</span> || DBMS_ASSERT.SIMPLE_SQL_NAME(p_ustun)
+      || <span class="str">' FROM '</span> || DBMS_ASSERT.SQL_OBJECT_NAME(p_jadval)
+      || <span class="str">' WHERE muallif = :m'</span>
+      <span class="kw">USING</span> p_muallif;
+   <span class="kw">LOOP</span>
+      <span class="kw">FETCH</span> l_rc <span class="kw">INTO</span> l_qiymat;
+      <span class="kw">EXIT WHEN</span> l_rc%<span class="kw">NOTFOUND</span>;
+      DBMS_OUTPUT.PUT_LINE(l_qiymat);
+   <span class="kw">END LOOP</span>;
+   <span class="kw">CLOSE</span> l_rc;
+<span class="kw">END</span>;</code></pre>
+<p><b>O'qish variantlari.</b> Dinamik kursordan <code>FETCH</code> qilish mumkin:</p>
+<ul>
+<li>alohida o'zgaruvchilarga;</li>
+<li>yozuvga — agar so'rov tuzilmasi oldindan ma'lum bo'lsa (masalan, <code>jadval%ROWTYPE</code> va <code>SELECT *</code>);</li>
+<li><code>BULK COLLECT INTO</code> bilan to'plamlarga (<code>LIMIT</code> bilan).</li>
+</ul>
+<p>Kitob bu yerda "bir xil tuzilmali turli jadvallar" uchun umumiy yechimni ko'rsatadi: masalan, har yil uchun alohida arxiv jadvali (<code>kitoblar_2012</code>, <code>kitoblar_2013</code>...) bo'lsa, bitta protsedura jadval nomini dinamik tanlab, natijani <code>kitoblar%ROWTYPE</code> yozuviga o'qiy oladi. <code>FETCH INTO</code> ro'yxati so'rovga mos kelmasa — bajarilish vaqtida xato.</p>
+<p><b>USING bandi va OPEN FOR.</b> <code>OPEN FOR</code>da bog'lanuvchi o'zgaruvchilar faqat <code>IN</code> rejimida bo'ladi. Qiymatlar <code>OPEN</code> paytida baholanadi.</p>
+
+<h4>To'rtta dinamik SQL usuli haqida</h4>
+<p>Klassik tasnif bo'yicha dinamik SQL to'rt "usul"ga bo'linadi — ular tuzilmaning qanchalik oldindan ma'lumligiga qarab farqlanadi:</p>
+<table>
+<tr><th>Usul</th><th>Operator turi</th><th>Bog'lanuvchi o'zgaruvchilar</th><th>NDS'da</th></tr>
+<tr><td><b>1-usul</b></td><td>so'rov bo'lmagan (DDL, DML) operator</td><td>yo'q</td><td><code>EXECUTE IMMEDIATE</code> (<code>USING</code>siz)</td></tr>
+<tr><td><b>2-usul</b></td><td>so'rov bo'lmagan operator</td><td>soni <b>ma'lum</b></td><td><code>EXECUTE IMMEDIATE ... USING</code></td></tr>
+<tr><td><b>3-usul</b></td><td>so'rov: tanlanadigan ustunlar va bog'lanuvchilar soni ma'lum</td><td>ma'lum</td><td><code>EXECUTE IMMEDIATE ... INTO ... USING</code> yoki <code>OPEN FOR ... USING</code></td></tr>
+<tr><td><b>4-usul</b></td><td>tanlanadigan ustunlar soni yoki bog'lanuvchilar soni kompilyatsiya vaqtida <b>noma'lum</b></td><td>noma'lum</td><td>NDS bilan qiyin — odatda <code>DBMS_SQL</code></td></tr>
+</table>
+<p>1–3-usullar uchun NDS ideal. 4-usul — haqiqiy "umumiy" vositalar (masalan, istalgan so'rovni bajarib, natijani jadval shaklida chiqaruvchi dastur) — <code>DBMS_SQL</code> paketi talab qiladi. NDS bilan 4-usulni faqat dinamik PL/SQL blokini yig'ish orqali "aylanib o'tish" mumkin, bu esa murakkab.</p>
+
+<h3>O'zgaruvchilarni bog'lash</h3>
+<p>Dinamik SQL satriga qiymatlar ikki usulda kiritilishi mumkin: <b>birlashtirish</b> (concatenation) — qiymatni satrning bir qismi qilish, yoki <b>bog'lash</b> (binding) — satrda <code>:nom</code> joy-belgisini (placeholder) qoldirib, qiymatni <code>USING</code> orqali berish.</p>
+<pre><code><span class="com">-- Birlashtirish (yomon):</span>
+<span class="kw">EXECUTE IMMEDIATE</span> <span class="str">'DELETE FROM kitoblar WHERE id = '</span> || l_id;
+
+<span class="com">-- Bog'lash (yaxshi):</span>
+<span class="kw">EXECUTE IMMEDIATE</span> <span class="str">'DELETE FROM kitoblar WHERE id = :id'</span> <span class="kw">USING</span> l_id;</code></pre>
+<p>Nimani bog'lash mumkin: faqat <b>qiymatlarni</b> — literallar, o'zgaruvchilar, ifodalar natijalari o'rnida turadiganlarni. Nimani bog'lab bo'lmaydi: jadval, ustun, sxema nomlari, SQL kalit so'zlari, operatorlar. Ular birlashtirish bilan kiritiladi (va tekshirilishi kerak). DDL operatorlarida bog'lanuvchi o'zgaruvchilarni umuman ishlatib bo'lmaydi.</p>
+
+<h4>Argument rejimlari</h4>
+<p><code>USING</code>dagi argumentlar <code>IN</code> (standart), <code>OUT</code> yoki <code>IN OUT</code> bo'lishi mumkin:</p>
+<ul>
+<li>SQL operatorlari uchun — odatda <code>IN</code>; <code>RETURNING</code> qiymatlari uchun <code>RETURNING INTO</code> bandi (yoki <code>USING OUT</code>) ishlatiladi;</li>
+<li>dinamik PL/SQL bloklari uchun — chaqirilgan protseduraning parametr rejimlariga mos ravishda <code>OUT</code> va <code>IN OUT</code> ham.</li>
+</ul>
+<pre><code><span class="kw">DECLARE</span>
+   l_jami <span class="kw">NUMBER</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">EXECUTE IMMEDIATE</span>
+      <span class="str">'BEGIN hisobla_pkg.jami(:muallif, :natija); END;'</span>
+      <span class="kw">USING IN</span> <span class="str">'Alisher Navoiy'</span>, <span class="kw">OUT</span> l_jami;
+   DBMS_OUTPUT.PUT_LINE(l_jami);
+<span class="kw">END</span>;</code></pre>
+<p><code>OUT</code> yoki <code>IN OUT</code> argument sifatida literal yoki ifoda emas, faqat o'zgaruvchi berilishi mumkin.</p>
+
+<h4>Takrorlanuvchi joy-belgilar</h4>
+<p>Agar bitta joy-belgi nomi satrda bir necha marta uchrasa, uning qanday bog'lanishi <b>SQL yoki PL/SQL</b> ekaniga bog'liq:</p>
+<ul>
+<li><b>Dinamik SQL</b>da joy-belgilar <b>pozitsiya</b> bo'yicha bog'lanadi — nomlari ahamiyatsiz. Har bir joy-belgi uchun <code>USING</code>da alohida argument kerak, hatto nomlar bir xil bo'lsa ham.</li>
+<li><b>Dinamik PL/SQL</b> blokida esa joy-belgilar <b>nomi</b> bo'yicha bog'lanadi: har bir noyob nom uchun bitta argument.</li>
+</ul>
+<pre><code><span class="com">-- SQL: :x ikki marta — ikki argument</span>
+<span class="kw">EXECUTE IMMEDIATE</span>
+   <span class="str">'UPDATE kitoblar SET sahifalar = :x WHERE sahifalar &lt; :x'</span>
+   <span class="kw">USING</span> l_min, l_min;
+
+<span class="com">-- PL/SQL: :x ikki marta — bitta argument</span>
+<span class="kw">EXECUTE IMMEDIATE</span>
+   <span class="str">'BEGIN hisobla(:x, :x); END;'</span>
+   <span class="kw">USING</span> l_qiymat;</code></pre>
+
+<h4>NULL qiymatlarni uzatish</h4>
+<p><code>USING</code>da to'g'ridan-to'g'ri <code>NULL</code> literalini berib bo'lmaydi — kompilyatsiya xatosi (<code>PLS-00457</code>), chunki <code>NULL</code>ning turi yo'q. Yechimlar:</p>
+<pre><code><span class="com">-- 1. Turi aniq bo'lgan ifoda:</span>
+<span class="kw">EXECUTE IMMEDIATE</span> <span class="str">'UPDATE kitoblar SET muallif = :m WHERE id = :id'</span>
+   <span class="kw">USING TO_CHAR</span>(<span class="kw">NULL</span>), l_id;
+
+<span class="com">-- 2. Qiymatsiz (NULL) o'zgaruvchi:</span>
+<span class="kw">DECLARE</span>
+   l_bosh <span class="kw">VARCHAR2</span>(1);    <span class="com">-- e'londa NULL</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">EXECUTE IMMEDIATE</span> <span class="str">'UPDATE kitoblar SET muallif = :m WHERE id = :id'</span>
+      <span class="kw">USING</span> l_bosh, l_id;
+<span class="kw">END</span>;</code></pre>
+
+<h3>Obyektlar va to'plamlar bilan ishlash</h3>
+<p>NDS sxema darajasidagi obyekt turlari va to'plamlar bilan ham ishlaydi: ularni <code>USING</code> orqali bog'lash, <code>INTO</code> bilan o'qish mumkin. Kitob bu yerda "sirk" ma'lumotlari bilan misol keltiradi; biz kutubxona misolida ko'ramiz — istalgan jadvalga to'plamdagi barcha ID'lar bo'yicha so'rov:</p>
+<pre><code><span class="kw">CREATE OR REPLACE TYPE</span> idlar_nt <span class="kw">IS TABLE OF NUMBER</span>;
+/
+<span class="kw">CREATE OR REPLACE PROCEDURE</span> nomlarni_chiqar (p_jadval <span class="kw">IN VARCHAR2</span>, p_idlar <span class="kw">IN</span> idlar_nt)
+   <span class="kw">AUTHID CURRENT_USER</span>
+<span class="kw">IS</span>
+   l_rc   <span class="kw">SYS_REFCURSOR</span>;
+   l_nomi <span class="kw">VARCHAR2</span>(4000);
+<span class="kw">BEGIN</span>
+   <span class="kw">OPEN</span> l_rc <span class="kw">FOR</span>
+      <span class="str">'SELECT nomi FROM '</span> || DBMS_ASSERT.SQL_OBJECT_NAME(p_jadval)
+      || <span class="str">' WHERE id IN (SELECT COLUMN_VALUE FROM TABLE(:idlar))'</span>
+      <span class="kw">USING</span> p_idlar;                    <span class="com">-- butun to'plam bitta bog'lanuvchi sifatida</span>
+   <span class="kw">LOOP</span>
+      <span class="kw">FETCH</span> l_rc <span class="kw">INTO</span> l_nomi;
+      <span class="kw">EXIT WHEN</span> l_rc%<span class="kw">NOTFOUND</span>;
+      DBMS_OUTPUT.PUT_LINE(l_nomi);
+   <span class="kw">END LOOP</span>;
+   <span class="kw">CLOSE</span> l_rc;
+<span class="kw">END</span>;
+/</code></pre>
+<p>Qoida: dinamik SQL ichida faqat <b>SQL turlari</b> (sxema darajasidagi) bog'lanishi mumkin. 12c'gacha PL/SQL'ga xos turlarni (<code>BOOLEAN</code>, assotsiativ massivlar, paket yozuvlari) dinamik SQL'ga bog'lab bo'lmasdi; 12c'dan boshlab paketda e'lon qilingan ba'zi PL/SQL turlarini ham bog'lash mumkin bo'ldi (dinamik PL/SQL bloklariga va <code>TABLE()</code> bilan so'rovlarga).</p>
+
+<h3>Dinamik PL/SQL</h3>
+<p>Dinamik PL/SQL — bajarilish vaqtida yig'iladigan va bajariladigan anonim PL/SQL bloki. Bu juda kuchli imkoniyat: chaqiriladigan protsedura nomini, o'zgaruvchilarni va hatto mantiqni dinamik tanlash mumkin.</p>
+
+<h4>Dinamik PL/SQL bloklarini yaratish</h4>
+<p>Qoidalar:</p>
+<ul>
+<li>Satr to'liq, to'g'ri PL/SQL bloki bo'lishi kerak: <code>BEGIN ... END;</code> yoki <code>DECLARE ... BEGIN ... END;</code> — oxirida <b>nuqtali vergul bilan</b>.</li>
+<li>Dinamik blok alohida, eng tashqi anonim blok sifatida bajariladi. U chaqiruvchi blokning lokal o'zgaruvchilarini <b>ko'rmaydi</b>: ma'lumot faqat bog'lanuvchi o'zgaruvchilar yoki paket darajasidagi (global) elementlar orqali almashinadi.</li>
+<li>Dinamik blokdagi xatolar chaqiruvchi blokka tarqaladi va odatdagidek ushlanishi mumkin.</li>
+</ul>
+<pre><code><span class="kw">DECLARE</span>
+   l_lokal <span class="kw">NUMBER</span> := 10;
+<span class="kw">BEGIN</span>
+   <span class="kw">EXECUTE IMMEDIATE</span> <span class="str">'BEGIN DBMS_OUTPUT.PUT_LINE(l_lokal); END;'</span>;
+   <span class="com">-- XATO: PLS-00201: identifier 'L_LOKAL' must be declared</span>
+
+   <span class="kw">EXECUTE IMMEDIATE</span> <span class="str">'BEGIN DBMS_OUTPUT.PUT_LINE(:v); END;'</span> <span class="kw">USING</span> l_lokal;
+   <span class="com">-- to'g'ri: bog'lanuvchi o'zgaruvchi orqali</span>
+<span class="kw">END</span>;</code></pre>
+
+<h4>Takrorlanuvchi kodni dinamik bloklar bilan almashtirish</h4>
+<p>Kitob bu imkoniyatning nafis qo'llanilishini ko'rsatadi. Tasavvur qiling, kod bir nechta o'xshash protseduradan birini shartga qarab chaqiradi:</p>
+<pre><code><span class="kw">PROCEDURE</span> hisobotni_ishga_tushir (p_kod <span class="kw">IN PLS_INTEGER</span>, p_sana <span class="kw">IN DATE</span>)
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">IF</span>    p_kod = 1 <span class="kw">THEN</span> hisobot_pkg.hisobot_1(p_sana);
+   <span class="kw">ELSIF</span> p_kod = 2 <span class="kw">THEN</span> hisobot_pkg.hisobot_2(p_sana);
+   ...
+   <span class="kw">ELSIF</span> p_kod = 50 <span class="kw">THEN</span> hisobot_pkg.hisobot_50(p_sana);
+   <span class="kw">END IF</span>;
+<span class="kw">END</span>;</code></pre>
+<p>Yangi hisobot qo'shilganda bu kodni har safar o'zgartirish kerak. Dinamik PL/SQL bilan butun <code>IF</code> zanjiri bitta operatorga aylanadi:</p>
+<pre><code><span class="kw">PROCEDURE</span> hisobotni_ishga_tushir (p_kod <span class="kw">IN PLS_INTEGER</span>, p_sana <span class="kw">IN DATE</span>)
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">EXECUTE IMMEDIATE</span>
+      <span class="str">'BEGIN hisobot_pkg.hisobot_'</span> || p_kod || <span class="str">'(:sana); END;'</span>
+      <span class="kw">USING</span> p_sana;
+<span class="kw">END</span>;</code></pre>
+<p>Bu yerda <code>p_kod</code> — <code>PLS_INTEGER</code>, ya'ni u faqat raqam bo'la oladi va inyeksiya xavfi yo'q. Kamchiliklari ham bor: kompilyator chaqiriladigan protsedura mavjudligini tekshira olmaydi, bog'liqliklar (<code>USER_DEPENDENCIES</code>) ko'rinmaydi va xatolar faqat bajarilish vaqtida chiqadi.</p>
+
+<h3>NDS bo'yicha tavsiyalar</h3>
+<h4>Umumiy dasturlar uchun chaqiruvchi huquqlaridan foydalaning</h4>
+<p>Standart bo'yicha saqlangan dastur <b>egasining huquqlari</b> (definer rights) bilan ishlaydi: undagi SQL dastur egasining sxemasida bajariladi. Agar siz "istalgan jadvalni tozalash" kabi umumiy utilitni bitta sxemada yaratib, boshqa foydalanuvchilarga bersangiz, u <b>sizning</b> sxemangizdagi jadvallar bilan ishlaydi — chaqiruvchining jadvallari bilan emas. Bundan tashqari, u chaqiruvchiga sizning imtiyozlaringizni beradi — bu xavfsizlik teshigi.</p>
+<p>Yechim — <code>AUTHID CURRENT_USER</code> (chaqiruvchi huquqlari, 24-bob):</p>
+<pre><code><span class="kw">CREATE OR REPLACE PROCEDURE</span> jadvalni_tozala (p_jadval <span class="kw">IN VARCHAR2</span>)
+   <span class="kw">AUTHID CURRENT_USER</span>
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">EXECUTE IMMEDIATE</span> <span class="str">'TRUNCATE TABLE '</span> || DBMS_ASSERT.SQL_OBJECT_NAME(p_jadval);
+<span class="kw">END</span>;</code></pre>
+<p>Endi dinamik SQL chaqiruvchi foydalanuvchining sxemasida va uning imtiyozlari bilan bajariladi.</p>
+
+<h4>Dinamik xatolarni oldindan ko'ring va ularga ishlov bering</h4>
+<p>Dinamik SQL xatolari kompilyatsiya vaqtida emas, bajarilish vaqtida chiqadi. Va ular ko'pincha tushunarsiz: <code>ORA-00942: table or view does not exist</code> — qaysi jadval? Qaysi SQL? Kitob tavsiyasi: dinamik SQL bajariladigan har bir joyda <b>satrni yodda tuting va xato bo'lsa uni jurnalga yozing</b>:</p>
+<pre><code><span class="kw">PROCEDURE</span> dinamik_bajar (p_sql <span class="kw">IN VARCHAR2</span>)
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">EXECUTE IMMEDIATE</span> p_sql;
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN OTHERS THEN</span>
+      jurnal_pkg.yoz(<span class="kw">SQLCODE</span>, <span class="str">'Dinamik SQL xatosi: '</span> || <span class="kw">SQLERRM</span>
+                             || <span class="kw">CHR</span>(10) || <span class="str">'SQL: '</span> || p_sql);
+      <span class="kw">RAISE</span>;
+<span class="kw">END</span>;</code></pre>
+<p>Barcha dinamik SQL'ni bitta shunday yordamchi dastur orqali o'tkazish — yaxshi amaliyot: bitta joyda jurnal, tekshiruv va disk raskadrovka (debug) rejimi.</p>
+
+<h4>Birlashtirish o'rniga bog'lashdan foydalaning</h4>
+<p>Qiymatlarni doim bog'lang. Sabablari:</p>
+<ul>
+<li><b>Unumdorlik.</b> Birlashtirilgan qiymatlar bilan har bir SQL matni noyob bo'ladi (<code>... WHERE id = 1</code>, <code>... WHERE id = 2</code>...) — Oracle har birini qayta tahlil qiladi (qattiq tahlil — hard parse), umumiy hovuzni to'ldiradi va qulflar uchun raqobat yaratadi. Bog'langan SQL bitta matn bo'lib qoladi va qayta ishlatiladi.</li>
+<li><b>Xavfsizlik.</b> Bog'langan qiymat hech qachon SQL kodi sifatida talqin qilinmaydi — SQL inyeksiyasi imkonsiz.</li>
+<li><b>Soddalik.</b> Qo'shtirnoqlarni ikkilantirish, sana formatlari va o'nlik ajratuvchilari bilan bosh qotirish kerak emas: <code>'... WHERE sana = TO_DATE(''' || TO_CHAR(l_sana, ...) || ''', ...)'</code> o'rniga <code>'... WHERE sana = :s' USING l_sana</code>.</li>
+</ul>
+<p>Istisno: kitob ta'kidlaganidek, ba'zi kam uchraydigan hollarda (masalan, juda notekis taqsimlangan ma'lumotlar uchun optimallashtiruvchiga aniq qiymatni ko'rsatish) birlashtirish yaxshiroq reja berishi mumkin. Lekin bu ongli, o'lchab ko'rilgan qaror bo'lishi kerak.</p>
+
+<h4>Kod inyeksiyasi xavfini kamaytiring</h4>
+<p><b>SQL inyeksiyasi</b> — foydalanuvchi kiritgan ma'lumot SQL matniga birlashtirilib, uning ma'nosini o'zgartirishi. Klassik misol:</p>
+<pre><code><span class="kw">FUNCTION</span> kitob_soni (p_muallif <span class="kw">IN VARCHAR2</span>) <span class="kw">RETURN NUMBER</span> <span class="kw">IS</span>
+   l_n <span class="kw">NUMBER</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">EXECUTE IMMEDIATE</span>
+      <span class="str">'SELECT COUNT(*) FROM kitoblar WHERE muallif = '''</span> || p_muallif || <span class="str">''''</span>
+      <span class="kw">INTO</span> l_n;
+   <span class="kw">RETURN</span> l_n;
+<span class="kw">END</span>;
+
+<span class="com">-- Hujumchi beradi:  x' OR '1'='1</span>
+<span class="com">-- Natijaviy SQL:    ... WHERE muallif = 'x' OR '1'='1'   → barcha qatorlar</span></code></pre>
+<p>Dinamik PL/SQL bloklarida xavf yanada katta: hujumchi butun operatorlarni qo'shib yuborishi mumkin (<code>...; DELETE FROM ...; ...</code>), ayniqsa dastur egasi huquqlari bilan ishlasa.</p>
+<p>Himoya choralari (kitob tavsiyalari):</p>
+<ul>
+<li><b>Iloji boricha bog'lang.</b> Bu eng samarali himoya.</li>
+<li><b>Bog'lab bo'lmaydigan qismlarni tekshiring.</b> Jadval va ustun nomlari uchun Oracle <b><code>DBMS_ASSERT</code></b> paketini beradi:
+<ul>
+<li><code>SIMPLE_SQL_NAME(s)</code> — oddiy SQL nomi ekanini tekshiradi;</li>
+<li><code>QUALIFIED_SQL_NAME(s)</code> — <code>sxema.obyekt@link</code> shaklidagi nom;</li>
+<li><code>SQL_OBJECT_NAME(s)</code> — shunday obyekt mavjudligini tekshiradi;</li>
+<li><code>SCHEMA_NAME(s)</code> — mavjud sxema;</li>
+<li><code>ENQUOTE_NAME(s)</code>, <code>ENQUOTE_LITERAL(s)</code> — nomni qo'shtirnoqqa, literalni apostrofga to'g'ri o'raydi.</li>
+</ul>
+Tekshiruv muvaffaqiyatsiz bo'lsa, ular istisno ko'taradi.</li>
+<li><b>Ruxsat etilgan qiymatlar ro'yxati</b> (whitelist) — masalan, saralash ustuni faqat <code>'NOMI'</code>, <code>'MUALLIF'</code>, <code>'SAHIFALAR'</code>dan biri bo'lishi mumkin; boshqa qiymat kelsa — xato.</li>
+<li><b>Imtiyozlarni minimallashtiring</b> — dinamik SQL bajaruvchi sxema faqat kerakli huquqlarga ega bo'lsin; umumiy utilitlar uchun <code>AUTHID CURRENT_USER</code>.</li>
+<li><b>Dinamik PL/SQL'dan imkon qadar qoching</b> — foydalanuvchi kiritgan ma'lumot dinamik blokka hech qachon to'g'ridan-to'g'ri tushmasin.</li>
+</ul>
+<pre><code><span class="com">-- Xavfsiz variant:</span>
+<span class="kw">EXECUTE IMMEDIATE</span> <span class="str">'SELECT COUNT(*) FROM kitoblar WHERE muallif = :m'</span>
+   <span class="kw">INTO</span> l_n <span class="kw">USING</span> p_muallif;</code></pre>
+
+<h3>DBMS_SQL qachon kerak</h3>
+<p>NDS sodda va tez, lekin <code>DBMS_SQL</code> paketi hali ham ba'zi vazifalar uchun yagona yoki eng yaxshi yechim. <code>DBMS_SQL</code> bilan ishlash bosqichlari aniq: kursorni ochish (<code>OPEN_CURSOR</code>), tahlil (<code>PARSE</code>), bog'lash (<code>BIND_VARIABLE</code>), ustunlarni aniqlash (<code>DEFINE_COLUMN</code>), bajarish (<code>EXECUTE</code>), o'qish (<code>FETCH_ROWS</code>, <code>COLUMN_VALUE</code>), yopish (<code>CLOSE_CURSOR</code>).</p>
+
+<h4>So'rov ustunlari haqida ma'lumot olish</h4>
+<p><code>DBMS_SQL.DESCRIBE_COLUMNS</code> (va kengaytirilgan <code>DESCRIBE_COLUMNS2</code>, <code>DESCRIBE_COLUMNS3</code>) tahlil qilingan so'rovning ustunlari — soni, nomlari, turlari, uzunliklari — haqida ma'lumot beradi. NDS'da bunday imkoniyat yo'q:</p>
+<pre><code><span class="kw">DECLARE</span>
+   l_kursor  <span class="kw">INTEGER</span> := DBMS_SQL.OPEN_CURSOR;
+   l_soni    <span class="kw">INTEGER</span>;
+   l_ustunlar DBMS_SQL.DESC_TAB2;
+<span class="kw">BEGIN</span>
+   DBMS_SQL.PARSE(l_kursor, <span class="str">'SELECT * FROM kitoblar'</span>, DBMS_SQL.NATIVE);
+   DBMS_SQL.DESCRIBE_COLUMNS2(l_kursor, l_soni, l_ustunlar);
+   <span class="kw">FOR</span> i <span class="kw">IN</span> 1 .. l_soni <span class="kw">LOOP</span>
+      DBMS_OUTPUT.PUT_LINE(l_ustunlar(i).col_name || <span class="str">' (tur kodi '</span>
+                           || l_ustunlar(i).col_type || <span class="str">')'</span>);
+   <span class="kw">END LOOP</span>;
+   DBMS_SQL.CLOSE_CURSOR(l_kursor);
+<span class="kw">END</span>;</code></pre>
+
+<h4>4-usul dinamik SQL talablarini qondirish</h4>
+<p>Haqiqiy 4-usul vazifasi: so'rov matni (va ustunlar soni) faqat bajarilish vaqtida ma'lum. Masalan, kitob istalgan jadvalning ixtiyoriy ustunlarini istalgan <code>WHERE</code> sharti bilan chiqaradigan umumiy "jadval ko'rsatgich" protsedurasini quradi. Uning mantig'i:</p>
+<ol>
+<li>so'rovni yig'ib, <code>PARSE</code> qilish;</li>
+<li><code>DESCRIBE_COLUMNS</code> bilan ustunlar soni va turlarini aniqlash;</li>
+<li>har bir ustun uchun sikl ichida <code>DEFINE_COLUMN</code> (masalan, hammasini <code>VARCHAR2</code> sifatida);</li>
+<li><code>EXECUTE</code>, keyin <code>FETCH_ROWS</code> sikli va har bir ustun uchun <code>COLUMN_VALUE</code>;</li>
+<li>natijani formatlab chiqarish va kursorni yopish.</li>
+</ol>
+<pre><code><span class="kw">PROCEDURE</span> sorovni_chiqar (p_sql <span class="kw">IN VARCHAR2</span>)
+<span class="kw">IS</span>
+   l_k     <span class="kw">INTEGER</span> := DBMS_SQL.OPEN_CURSOR;
+   l_soni  <span class="kw">INTEGER</span>;
+   l_desc  DBMS_SQL.DESC_TAB2;
+   l_qiymat <span class="kw">VARCHAR2</span>(4000);
+   l_qator <span class="kw">VARCHAR2</span>(32767);
+   l_dummy <span class="kw">INTEGER</span>;
+<span class="kw">BEGIN</span>
+   DBMS_SQL.PARSE(l_k, p_sql, DBMS_SQL.NATIVE);
+   DBMS_SQL.DESCRIBE_COLUMNS2(l_k, l_soni, l_desc);
+   <span class="kw">FOR</span> i <span class="kw">IN</span> 1 .. l_soni <span class="kw">LOOP</span>
+      DBMS_SQL.DEFINE_COLUMN(l_k, i, l_qiymat, 4000);
+   <span class="kw">END LOOP</span>;
+   l_dummy := DBMS_SQL.EXECUTE(l_k);
+   <span class="kw">WHILE</span> DBMS_SQL.FETCH_ROWS(l_k) &gt; 0 <span class="kw">LOOP</span>
+      l_qator := <span class="kw">NULL</span>;
+      <span class="kw">FOR</span> i <span class="kw">IN</span> 1 .. l_soni <span class="kw">LOOP</span>
+         DBMS_SQL.COLUMN_VALUE(l_k, i, l_qiymat);
+         l_qator := l_qator || <span class="kw">CASE WHEN</span> i &gt; 1 <span class="kw">THEN</span> <span class="str">' | '</span> <span class="kw">END</span> || l_qiymat;
+      <span class="kw">END LOOP</span>;
+      DBMS_OUTPUT.PUT_LINE(l_qator);
+   <span class="kw">END LOOP</span>;
+   DBMS_SQL.CLOSE_CURSOR(l_k);
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN OTHERS THEN</span>
+      <span class="kw">IF</span> DBMS_SQL.IS_OPEN(l_k) <span class="kw">THEN</span> DBMS_SQL.CLOSE_CURSOR(l_k); <span class="kw">END IF</span>;
+      <span class="kw">RAISE</span>;
+<span class="kw">END</span>;</code></pre>
+<p>(Bu yerda ham <code>p_sql</code> ishonchli manbadan kelishi kerak — bu ichki vosita, foydalanuvchi kiritishi uchun emas.) Xuddi shunday, bog'lanuvchi o'zgaruvchilar soni noma'lum bo'lsa ham <code>DBMS_SQL.BIND_VARIABLE</code>ni sikl ichida chaqirish mumkin — NDS'ning <code>USING</code> bandi esa qat'iy ro'yxat talab qiladi.</p>
+
+<h4>Dinamik kursorlarni tahlil qilishni kamaytirish</h4>
+<p><code>DBMS_SQL</code>ning yana bir afzalligi: kursorni bir marta <code>PARSE</code> qilib, keyin uni turli bog'lanuvchi qiymatlar bilan ko'p marta <code>EXECUTE</code> qilish mumkin. NDS'da har bir <code>EXECUTE IMMEDIATE</code> (Oracle ichki keshlashiga qaramay) kamida "yumshoq" tahlilni talab qilishi mumkin. Agar bir xil dinamik SQL juda ko'p marta bajarilsa, kursorni ochiq saqlash (masalan, paket o'zgaruvchisida) va qayta ishlatish sezilarli tezlik beradi. Kitob ta'kidlaydiki, zamonaviy versiyalarda PL/SQL NDS kursorlarini ham keshlaydi, shuning uchun farqni o'lchab ko'ring.</p>
+
+<h4>Oracle Database 11g'ning yangi dinamik SQL imkoniyatlari</h4>
+<p>11g NDS va <code>DBMS_SQL</code>ni bir-biriga yaqinlashtirdi:</p>
+<ul>
+<li><b><code>CLOB</code> satrlar.</b> <code>EXECUTE IMMEDIATE</code> va <code>DBMS_SQL.PARSE</code> endi 32K dan uzun SQL'ni <code>CLOB</code> sifatida qabul qiladi (avval <code>DBMS_SQL</code>da satrlar massivi ishlatilardi).</li>
+<li><b><code>DBMS_SQL.TO_REFCURSOR</code></b> — <code>DBMS_SQL</code> kursorini kursor o'zgaruvchisiga aylantiradi. Ya'ni murakkab bog'lashni (noma'lum sondagi o'zgaruvchilar) <code>DBMS_SQL</code> bilan bajarib, keyin natijani oddiy <code>FETCH</code>/<code>BULK COLLECT</code> bilan o'qish yoki mijozga REF CURSOR sifatida qaytarish mumkin.</li>
+<li><b><code>DBMS_SQL.TO_CURSOR_NUMBER</code></b> — teskari yo'nalish: <code>OPEN FOR</code> bilan ochilgan kursorni <code>DBMS_SQL</code> kursoriga aylantiradi. Bu, masalan, ustunlar soni noma'lum bo'lgan REF CURSOR'ni <code>DESCRIBE_COLUMNS</code> bilan tahlil qilish imkonini beradi.</li>
+<li><b>Foydalanuvchi aniqlagan turlarni bog'lash</b> — <code>DBMS_SQL</code> endi obyekt va to'plam turlari bilan ham ishlaydi.</li>
+</ul>
+<pre><code><span class="kw">DECLARE</span>
+   l_k  <span class="kw">INTEGER</span> := DBMS_SQL.OPEN_CURSOR;
+   l_rc <span class="kw">SYS_REFCURSOR</span>;
+   l_dummy <span class="kw">INTEGER</span>;
+<span class="kw">BEGIN</span>
+   DBMS_SQL.PARSE(l_k, <span class="str">'SELECT nomi FROM kitoblar WHERE muallif = :m'</span>, DBMS_SQL.NATIVE);
+   DBMS_SQL.BIND_VARIABLE(l_k, <span class="str">':m'</span>, <span class="str">'Alisher Navoiy'</span>);
+   l_dummy := DBMS_SQL.EXECUTE(l_k);
+   l_rc := DBMS_SQL.TO_REFCURSOR(l_k);     <span class="com">-- endi l_k ishlatilmaydi</span>
+   <span class="com">-- l_rc dan odatdagidek FETCH qilinadi yoki mijozga qaytariladi</span>
+<span class="kw">END</span>;</code></pre>
+
+<h4>DBMS_SQL uchun kuchaytirilgan xavfsizlik</h4>
+<p>11g <code>DBMS_SQL</code>ga muhim himoya choralarini qo'shdi:</p>
+<ul>
+<li><b>Kursor raqamini taxmin qilishdan himoya.</b> Avval <code>DBMS_SQL</code> kursor raqamlari kichik, ketma-ket butun sonlar edi — zararli kod boshqa birovning ochiq kursorini "topib" ishlatishi mumkin edi. 11g'dan raqamlar tasodifiy va katta; noto'g'ri raqam bilan murojaat <code>ORA-29471: DBMS_SQL access denied</code> xatosini beradi va shundan keyin sessiyada <code>DBMS_SQL</code>dan foydalanish bloklanadi.</li>
+<li><b>Imtiyozlar tekshiruvi.</b> Kursor tahlil qilingandan keyin uni bajarayotgan foydalanuvchi va uning roli (yoki huquqlar konteksti) o'zgarmagan bo'lishi kerak. Ya'ni bir foydalanuvchi huquqlari bilan <code>PARSE</code> qilingan kursorni boshqa huquqlar kontekstida <code>EXECUTE</code> qilib bo'lmaydi.</li>
+<li>Ushbu tekshiruvlar darajasini <code>DBMS_SQL.OPEN_CURSOR(security_level =&gt; ...)</code> parametri bilan boshqarish mumkin (0, 1, 2).</li>
+</ul>
+
+<div class="box note"><b class="t">Bugungi kun uchun</b>12c'da <code>DBMS_SQL.RETURN_RESULT</code> (yashirin natija to'plamlari) qo'shildi. Shuningdek, 12c'dan dinamik SQL'da PL/SQL turlarini bog'lash imkoniyatlari kengaydi. Xavfsizlik bo'yicha qoida o'zgarmagan: <b>qiymatlarni bog'lang, nomlarni <code>DBMS_ASSERT</code> bilan tekshiring</b> — bu bugungi kunda ham SQL inyeksiyasiga qarshi asosiy himoya.</div>
+
+<div class="summary"><h4>Bob xulosasi</h4>
+<ul>
+<li>Dinamik SQL bajarilish vaqtida yig'iladi; DDL uchun majburiy. Asosiy vosita — NDS: <code>EXECUTE IMMEDIATE</code> (<code>INTO</code>, <code>BULK COLLECT</code>, <code>USING</code>, <code>RETURNING</code>) va <code>OPEN ... FOR</code>.</li>
+<li>To'rt usul: 1–3 NDS bilan oson; 4-usul (noma'lum ustunlar/bog'lanuvchilar soni) — <code>DBMS_SQL</code>.</li>
+<li>Qiymatlarni bog'lang (<code>:nom</code> + <code>USING</code>): unumdorlik, xavfsizlik, soddalik. Nomlarni bog'lab bo'lmaydi — ularni <code>DBMS_ASSERT</code> yoki whitelist bilan tekshiring.</li>
+<li>SQL'da joy-belgilar pozitsiya bo'yicha, PL/SQL blokida nom bo'yicha bog'lanadi. <code>NULL</code> literalini to'g'ridan-to'g'ri berib bo'lmaydi.</li>
+<li>Dinamik PL/SQL bloki lokal o'zgaruvchilarni ko'rmaydi; takrorlanuvchi <code>IF</code> zanjirlarini almashtirishi mumkin.</li>
+<li>Umumiy utilitlar uchun <code>AUTHID CURRENT_USER</code>; dinamik SQL xatolarini SQL matni bilan birga jurnalga yozing.</li>
+<li><code>DBMS_SQL</code>: <code>DESCRIBE_COLUMNS</code>, bir marta tahlil — ko'p marta bajarish, 11g'dan <code>TO_REFCURSOR</code>/<code>TO_CURSOR_NUMBER</code> va kuchaytirilgan xavfsizlik.</li>
+</ul></div>
+</section>
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/site.js"></script>
+</body>
+</html>

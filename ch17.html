@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>17-bob. Protseduralar, funksiyalar va parametrlar</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ch17">
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<section class="chapter">
+<div class="chapter-label">V qism · 17-bob</div>
+<h2>Protseduralar, funksiyalar va parametrlar</h2>
+<p>V qism PL/SQL ilovalarini <b>tuzish</b> haqida: kodni qayta ishlatiladigan, tushunarli va boshqariladigan qismlarga bo'lish. Bu bob asosiy qurilish bloklari — protseduralar va funksiyalar, ularning parametrlari, lokal (ichki) modullar, ortiqcha yuklash (overloading), oldindan e'lon qilish va ilg'or mavzular — SQL ichidan funksiya chaqirish, jadval funksiyalari, deterministik funksiyalar va 12c'ning yashirin natija to'plamlarini ko'rib chiqadi.</p>
+
+<h3>Modulli kod</h3>
+<p><b>Modullashtirish</b> — katta kod bloklarini aniq vazifali, nomlangan kichik qismlarga ajratish. PL/SQL'da modullar:</p>
+<ul>
+<li><b>Protsedura</b> — bir yoki bir nechta amalni bajaradigan, mustaqil operator sifatida chaqiriladigan dastur;</li>
+<li><b>Funksiya</b> — qiymat qaytaradigan va ifoda ichida ishlatiladigan dastur;</li>
+<li><b>Ma'lumotlar bazasi triggeri</b> — hodisa yuz berganda avtomatik ishga tushadigan dastur (19-bob);</li>
+<li><b>Paket</b> — protseduralar, funksiyalar, turlar va o'zgaruvchilarning nomli to'plami (18-bob);</li>
+<li><b>Obyekt turi</b> yoki uning nusxasi — atributlar va metodlarni birlashtiradi (26-bob).</li>
+</ul>
+<p>Modulli kodning afzalliklari: <b>qayta ishlatish</b> (bir marta yozib, ko'p joyda chaqirish), <b>boshqarish osonligi</b> (xato bitta joyda tuzatiladi), <b>o'qilishi</b> (yuqori darajadagi kod "nima" qilinayotganini, modullar esa "qanday" qilinishini ko'rsatadi) va <b>ishonchlilik</b> (kichik modullarni sinash oson). Muallifning asosiy maslahati: bajariladigan bo'limi 50–60 qatordan oshmasin — undan uzun bo'lsa, lokal modullarga bo'ling.</p>
+
+<h3>Protseduralar</h3>
+<p><b>Protsedura</b> — bir yoki bir nechta amalni bajaradigan va mustaqil PL/SQL operatori sifatida chaqiriladigan modul. Umumiy sintaksis:</p>
+<pre><code>[<span class="kw">CREATE</span> [<span class="kw">OR REPLACE</span>]]
+<span class="kw">PROCEDURE</span> nom [ ( parametr [, parametr ...] ) ]
+   [<span class="kw">AUTHID</span> { <span class="kw">DEFINER</span> | <span class="kw">CURRENT_USER</span> }]
+   [<span class="kw">ACCESSIBLE BY</span> ( ... )]              <span class="com">-- 12c</span>
+{ <span class="kw">IS</span> | <span class="kw">AS</span> }
+   [e'lonlar]
+<span class="kw">BEGIN</span>
+   bajariladigan operatorlar
+[<span class="kw">EXCEPTION</span>
+   istisno ishlovchilari]
+<span class="kw">END</span> [nom];</code></pre>
+<ul>
+<li><code>CREATE OR REPLACE</code> — protsedurani bazada saqlash (sxema darajasida). Lokal protsedura (boshqa blok ichida) uchun <code>CREATE</code> yozilmaydi.</li>
+<li><code>AUTHID</code> — kimning huquqlari bilan ishlaydi (24-bob).</li>
+<li><code>IS</code> va <code>AS</code> — sinonim.</li>
+</ul>
+<pre><code><span class="kw">CREATE OR REPLACE PROCEDURE</span> kitob_qosh (
+   p_nomi      <span class="kw">IN</span> kitoblar.nomi%<span class="kw">TYPE</span>,
+   p_muallif   <span class="kw">IN</span> kitoblar.muallif%<span class="kw">TYPE</span>,
+   p_sahifalar <span class="kw">IN</span> kitoblar.sahifalar%<span class="kw">TYPE</span> <span class="kw">DEFAULT NULL</span>,
+   p_id        <span class="kw">OUT</span> kitoblar.id%<span class="kw">TYPE</span>
+)
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">INSERT INTO</span> kitoblar (id, nomi, muallif, sahifalar)
+   <span class="kw">VALUES</span> (kitoblar_seq.<span class="kw">NEXTVAL</span>, p_nomi, p_muallif, p_sahifalar)
+   <span class="kw">RETURNING</span> id <span class="kw">INTO</span> p_id;
+<span class="kw">END</span> kitob_qosh;
+/</code></pre>
+
+<h4>Protsedurani chaqirish</h4>
+<p>Protsedura mustaqil operator sifatida chaqiriladi — ifoda ichida emas:</p>
+<pre><code><span class="kw">BEGIN</span>
+   kitob_qosh(<span class="str">'Kecha va kunduz'</span>, <span class="str">'Cho''lpon'</span>, 320, l_id);
+   kutubxona_pkg.hisobot_tayyorla;              <span class="com">-- parametrsiz — qavslarsiz ham bo'ladi</span>
+   kutubxona_pkg.hisobot_tayyorla();            <span class="com">-- yoki bo'sh qavslar bilan</span>
+<span class="kw">END</span>;
+
+<span class="com">-- SQL*Plus'da:</span>
+<span class="kw">EXEC</span> kutubxona_pkg.hisobot_tayyorla
+<span class="kw">CALL</span> kutubxona_pkg.hisobot_tayyorla();       <span class="com">-- SQL CALL: qavslar majburiy</span></code></pre>
+
+<h4>Protsedura sarlavhasi</h4>
+<p>Sarlavha — <code>IS</code>/<code>AS</code>gacha bo'lgan qism: nom, parametrlar ro'yxati va <code>AUTHID</code> kabi bandlar. U dasturning <b>shartnomasi</b>: chaqiruvchi faqat shuni bilishi kerak. Paketlarda sarlavha spetsifikatsiyaga yoziladi, tanasi esa paket tanasida (18-bob).</p>
+
+<h4>Protsedura tanasi</h4>
+<p>Tana — <code>IS</code>dan keyingi barcha narsa: e'lonlar, bajariladigan bo'lim va istisno bo'limi. Bajariladigan bo'limda kamida bitta operator bo'lishi kerak — "hech narsa qilmaydigan" protsedura uchun <code>NULL;</code> yoziladi.</p>
+
+<h4>END yorlig'i</h4>
+<p><code>END</code>dan keyin dastur nomini yozish ixtiyoriy, lekin tavsiya etiladi: u uzun kodda qaysi blok tugayotganini ko'rsatadi va kompilyator nom mos kelishini tekshiradi.</p>
+
+<h4>RETURN operatori</h4>
+<p>Protsedurada <code>RETURN;</code> (qiymatsiz) dasturni darhol tugatib, boshqaruvni chaqiruvchiga qaytaradi. Kitob tavsiyasi: protsedurada <code>RETURN</code>dan qoching — dasturning bitta kirish va bitta chiqish nuqtasi bo'lsin, aks holda mantiqni kuzatish qiyinlashadi. Ichma-ich <code>IF</code>lar o'rniga mantiqni lokal modullarga ajrating.</p>
+
+<h3>Funksiyalar</h3>
+<p><b>Funksiya</b> — qiymat qaytaradigan modul. Protseduradan farqli o'laroq, funksiya chaqiruvi mustaqil operator emas — u <b>ifoda</b> o'rnida ishlatiladi: o'zlashtirishda, shartda, boshqa funksiya argumentida, SQL so'rovida.</p>
+
+<h4>Funksiya tuzilmasi</h4>
+<pre><code>[<span class="kw">CREATE</span> [<span class="kw">OR REPLACE</span>]]
+<span class="kw">FUNCTION</span> nom [ ( parametrlar ) ]
+   <span class="kw">RETURN</span> qaytariladigan_tur
+   [<span class="kw">AUTHID</span> { <span class="kw">DEFINER</span> | <span class="kw">CURRENT_USER</span> }]
+   [<span class="kw">DETERMINISTIC</span>]
+   [<span class="kw">PARALLEL_ENABLE</span> ...]
+   [<span class="kw">PIPELINED</span>]
+   [<span class="kw">RESULT_CACHE</span> ...]
+{ <span class="kw">IS</span> | <span class="kw">AS</span> }
+   [e'lonlar]
+<span class="kw">BEGIN</span>
+   operatorlar
+   <span class="kw">RETURN</span> ifoda;
+[<span class="kw">EXCEPTION</span>
+   ishlovchilar]
+<span class="kw">END</span> [nom];</code></pre>
+<pre><code><span class="kw">CREATE OR REPLACE FUNCTION</span> muallif_kitoblari_soni (p_muallif <span class="kw">IN VARCHAR2</span>)
+   <span class="kw">RETURN PLS_INTEGER</span>
+<span class="kw">IS</span>
+   l_soni <span class="kw">PLS_INTEGER</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">SELECT</span> <span class="kw">COUNT</span>(*) <span class="kw">INTO</span> l_soni <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> muallif = p_muallif;
+   <span class="kw">RETURN</span> l_soni;
+<span class="kw">END</span> muallif_kitoblari_soni;
+/</code></pre>
+
+<h4>Qaytariladigan ma'lumot turi</h4>
+<p>Funksiya deyarli istalgan PL/SQL turini qaytarishi mumkin: skalyar turlar, <code>BOOLEAN</code>, yozuv (<code>%ROWTYPE</code> yoki dasturchi turi), to'plam, obyekt turi, REF CURSOR, LOB, <code>XMLType</code>. <code>RETURN</code> bandida tur <b>uzunliksiz</b> yoziladi: <code>RETURN VARCHAR2</code>, <code>RETURN VARCHAR2(100)</code> emas. Cheklovni kerak bo'lsa subtip yoki <code>%TYPE</code> bilan bering: <code>RETURN kitoblar.nomi%TYPE</code>.</p>
+<p>Agar funksiya SQL'da chaqirilishi kerak bo'lsa, u faqat SQL turlarini qaytarishi mumkin (23ai'gacha <code>BOOLEAN</code> emas, PL/SQL yozuvlari emas).</p>
+
+<h4>END yorlig'i</h4>
+<p>Protseduradagi kabi: <code>END nom;</code> — ixtiyoriy, lekin foydali.</p>
+
+<h4>Funksiyani chaqirish</h4>
+<pre><code>l_soni := muallif_kitoblari_soni(<span class="str">'Alisher Navoiy'</span>);
+
+<span class="kw">IF</span> muallif_kitoblari_soni(p_muallif) &gt; 10 <span class="kw">THEN</span> ...
+
+DBMS_OUTPUT.PUT_LINE(muallif_kitoblari_soni(<span class="str">'Bobur'</span>));
+
+<span class="kw">SELECT</span> muallif, muallif_kitoblari_soni(muallif) <span class="kw">FROM</span> mualliflar;     <span class="com">-- SQL ichida</span>
+
+l_nomi := kitob_api.kitob(10).nomi;      <span class="com">-- yozuv qaytaradigan funksiyadan maydon</span></code></pre>
+<p>Funksiya qaytargan qiymatni e'tiborsiz qoldirib bo'lmaydi: <code>muallif_kitoblari_soni('X');</code> mustaqil operator sifatida — kompilyatsiya xatosi.</p>
+
+<h4>Parametrsiz funksiyalar</h4>
+<p>Parametrsiz funksiya qavslarsiz chaqiriladi, xuddi o'zgaruvchi kabi: <code>l_sana := SYSDATE;</code>, <code>IF kutubxona_pkg.ish_kunimi THEN</code>. Bo'sh qavslar ham mumkin: <code>ish_kunimi()</code>. SQL ichida esa (ko'pchilik versiyalarda) qavslarsiz yozish kerak yoki bo'sh qavslar ham ishlaydi — chalkashlik bo'lmasligi uchun izchil bo'ling.</p>
+
+<h4>Funksiya sarlavhasi</h4>
+<p>Sarlavha — nom, parametrlar, <code>RETURN</code> turi va qo'shimcha bandlar (<code>DETERMINISTIC</code>, <code>PIPELINED</code>, <code>RESULT_CACHE</code>, <code>PARALLEL_ENABLE</code>). Bu bandlar keyingi bo'limlarda va 21-bobda yoritiladi.</p>
+
+<h4>Funksiya tanasi</h4>
+<p>Protseduradagi kabi: e'lonlar, bajariladigan bo'lim (kamida bitta <code>RETURN</code> bilan), istisnolar.</p>
+
+<h4>RETURN operatori</h4>
+<p>Funksiyada <code>RETURN ifoda;</code> qiymatni qaytaradi va funksiyani tugatadi. Qoidalar va tavsiyalar:</p>
+<ul>
+<li>Bajariladigan bo'limda kamida bitta <code>RETURN</code> bo'lishi shart (kompilyator ogohlantiradi).</li>
+<li>Agar funksiya oxiriga <code>RETURN</code>siz yetib kelsa — bajarilish vaqtida <code>ORA-06503: PL/SQL: Function returned without value</code>. Bu ko'pincha istisno ishlovchisida <code>RETURN</code> unutilganda bo'ladi.</li>
+<li>Ifoda <code>RETURN</code> turiga aylantirilishi mumkin bo'lishi kerak.</li>
+<li><b>Bitta <code>RETURN</code></b> — kitob tavsiyasi: bajariladigan bo'limning oxirgi operatori sifatida bitta <code>RETURN</code> qo'ying, natijani lokal o'zgaruvchida yig'ing. Istisno bo'limida ham kerak bo'lsa <code>RETURN</code> (yoki <code>RAISE</code>) qo'ying.</li>
+<li>Funksiya <code>OUT</code> yoki <code>IN OUT</code> parametrlarga ega bo'lishi mumkin, lekin bu yomon amaliyot: funksiya faqat <b>bitta</b> qiymat qaytarishi kerak. Bir nechta qiymat kerak bo'lsa — yozuv qaytaring yoki protsedura yozing. Bundan tashqari, <code>OUT</code> parametrli funksiyani SQL'da chaqirib bo'lmaydi.</li>
+</ul>
+<pre><code><span class="kw">FUNCTION</span> baho_matni (p_ball <span class="kw">IN NUMBER</span>) <span class="kw">RETURN VARCHAR2</span>
+<span class="kw">IS</span>
+   l_natija <span class="kw">VARCHAR2</span>(20);
+<span class="kw">BEGIN</span>
+   l_natija := <span class="kw">CASE</span>
+                  <span class="kw">WHEN</span> p_ball &gt;= 86 <span class="kw">THEN</span> <span class="str">'a''lo'</span>
+                  <span class="kw">WHEN</span> p_ball &gt;= 71 <span class="kw">THEN</span> <span class="str">'yaxshi'</span>
+                  <span class="kw">WHEN</span> p_ball &gt;= 56 <span class="kw">THEN</span> <span class="str">'qoniqarli'</span>
+                  <span class="kw">ELSE</span> <span class="str">'qoniqarsiz'</span>
+               <span class="kw">END</span>;
+   <span class="kw">RETURN</span> l_natija;      <span class="com">-- yagona chiqish nuqtasi</span>
+<span class="kw">END</span>;</code></pre>
+
+<h3>Parametrlar</h3>
+<p>Parametrlar — modul va uni chaqiruvchi o'rtasidagi ma'lumot almashinuvi kanali. Yaxshi parametrlar ro'yxati modulning qayta ishlatilishi va tushunarliligini belgilaydi. Muallif maslahati: global o'zgaruvchilarni ichkarida o'qish o'rniga ma'lumotni parametr orqali bering — shunda modulning barcha bog'liqliklari sarlavhasida ko'rinib turadi.</p>
+
+<h4>Parametrlarni aniqlash</h4>
+<pre><code>parametr_nomi [<span class="kw">IN</span> | <span class="kw">OUT</span> | <span class="kw">IN OUT</span>] [<span class="kw">NOCOPY</span>] tur [{:= | <span class="kw">DEFAULT</span>} standart_qiymat]</code></pre>
+<p>Parametr turi <b>uzunlik va aniqliksiz</b> yoziladi: <code>VARCHAR2</code>, <code>NUMBER</code>, <code>VARCHAR2(10)</code> yoki <code>NUMBER(5,2)</code> emas. Cheklov haqiqiy argumentdan "meros" qilinadi. Agar cheklov kerak bo'lsa, <code>%TYPE</code> yoki subtipdan foydalaning (<code>p_kod IN kitoblar.isbn%TYPE</code>) — bu tavsiya etilgan usul.</p>
+
+<h4>Haqiqiy va formal parametrlar</h4>
+<ul>
+<li><b>Formal parametr</b> — modul sarlavhasida e'lon qilingan nom (<code>p_muallif</code>). U modul ichida o'zgaruvchi kabi ishlatiladi.</li>
+<li><b>Haqiqiy parametr</b> (argument) — chaqiruvda beriladigan qiymat yoki o'zgaruvchi (<code>'Bobur'</code>, <code>l_ism</code>).</li>
+</ul>
+<p>Chaqiruvda Oracle haqiqiy parametrlarni formal parametrlar bilan bog'laydi (pozitsiya yoki nom bo'yicha) va turlarni moslashtiradi.</p>
+
+<h4>Parametr rejimlari</h4>
+<table>
+<tr><th>Rejim</th><th>Ma'nosi</th><th>Modul ichida</th><th>Haqiqiy parametr</th></tr>
+<tr><td><code>IN</code> (standart)</td><td>faqat kirish</td><td>faqat o'qiladi (konstanta kabi); unga qiymat berib bo'lmaydi</td><td>literal, ifoda, o'zgaruvchi</td></tr>
+<tr><td><code>OUT</code></td><td>faqat chiqish</td><td>yozish mumkin; boshida NULL (kirish qiymati yo'qotiladi)</td><td>faqat o'zgaruvchi</td></tr>
+<tr><td><code>IN OUT</code></td><td>kirish va chiqish</td><td>o'qish va yozish mumkin</td><td>faqat o'zgaruvchi</td></tr>
+</table>
+<p>Muhim nozik jihatlar:</p>
+<ul>
+<li><b><code>OUT</code> parametr modul boshida NULL</b> (yoki agar u yozuv/to'plam bo'lsa — bo'sh/NULL) bo'ladi, chaqiruvchi bergan qiymatdan qat'i nazar. Uni o'qishdan oldin qiymat bering.</li>
+<li><b><code>OUT</code> va <code>IN OUT</code> qiymatlari faqat muvaffaqiyatli tugaganda</b> chaqiruvchiga qaytariladi. Modul ishlov berilmagan istisno bilan tugasa, chaqiruvchining o'zgaruvchisi o'zgarmaydi (standart <b>nusxalash orqali uzatish</b> sababli; <code>NOCOPY</code> bilan bu kafolatlanmaydi).</li>
+<li><code>IN</code> parametr — <b>havola</b> orqali, <code>OUT</code>/<code>IN OUT</code> — standart bo'yicha <b>qiymat</b> (nusxa) orqali uzatiladi.</li>
+<li><code>OUT</code> parametr <code>NOT NULL</code> subtipda (masalan, <code>NATURALN</code>) bo'lsa, unga qiymat berilishi kerak.</li>
+</ul>
+<pre><code><span class="kw">PROCEDURE</span> statistika (
+   p_muallif <span class="kw">IN</span>     <span class="kw">VARCHAR2</span>,
+   p_soni    <span class="kw">OUT</span>    <span class="kw">PLS_INTEGER</span>,
+   p_jami    <span class="kw">IN OUT NUMBER</span>      <span class="com">-- oldingi qiymatga qo'shib boramiz</span>
+)
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">SELECT</span> <span class="kw">COUNT</span>(*), p_jami + <span class="kw">NVL</span>(<span class="kw">SUM</span>(sahifalar), 0)
+     <span class="kw">INTO</span> p_soni, p_jami
+     <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> muallif = p_muallif;
+<span class="kw">END</span>;</code></pre>
+
+<h4>PL/SQL'da haqiqiy va formal parametrlarni aniq bog'lash</h4>
+<p>Ikki bog'lash usuli bor:</p>
+<p><b>Pozitsion yozuv</b> — argumentlar sarlavhadagi tartibda: <code>kitob_qosh('Xamsa', 'Navoiy', 900, l_id);</code></p>
+<p><b>Nomli yozuv</b> — <code>formal =&gt; haqiqiy</code>, tartib ahamiyatsiz:</p>
+<pre><code>kitob_qosh(p_muallif  =&gt; <span class="str">'Alisher Navoiy'</span>,
+           p_nomi     =&gt; <span class="str">'Xamsa'</span>,
+           p_id       =&gt; l_id);           <span class="com">-- p_sahifalar o'tkazib yuborildi — standart qiymat</span></code></pre>
+<p><b>Aralash</b> — avval pozitsion, keyin nomli (aksincha emas): <code>kitob_qosh('Xamsa', 'Navoiy', p_id =&gt; l_id);</code></p>
+<p>Nomli yozuvning afzalliklari:</p>
+<ul>
+<li><b>O'z-o'zini hujjatlashtirish</b> — chaqiruvdan qaysi qiymat nima ekani ko'rinadi: <code>hisobla(p_soliq_bilan =&gt; TRUE)</code> va <code>hisobla(TRUE)</code>ni solishtiring.</li>
+<li><b>Moslashuvchanlik</b> — istalgan standart qiymatli parametrni o'tkazib yuborish mumkin, faqat oxirgilarini emas.</li>
+<li><b>O'zgarishlarga chidamlilik</b> — sarlavhada parametrlar tartibi o'zgarsa ham chaqiruvlar buzilmaydi.</li>
+</ul>
+<p>Kamchiligi — formal parametr nomini o'zgartirsangiz, nomli chaqiruvlar buziladi. 11g'dan boshlab nomli va aralash yozuvni SQL ichidagi funksiya chaqiruvlarida ham ishlatish mumkin.</p>
+
+<h4>NOCOPY parametr rejimi kvalifikatori</h4>
+<p>Standart bo'yicha <code>OUT</code> va <code>IN OUT</code> parametrlar nusxalanadi: kirishda haqiqiy qiymat formal parametrga, chiqishda esa orqaga ko'chiriladi. Katta to'plamlar yoki LOB'lar uchun bu sezilarli vaqt va xotira talab qiladi. <code>NOCOPY</code> kompilyatorga parametrni <b>havola</b> orqali uzatishni <b>tavsiya</b> qiladi:</p>
+<pre><code><span class="kw">PROCEDURE</span> saralash (p_royxat <span class="kw">IN OUT NOCOPY</span> ismlar_nt);</code></pre>
+<p>Diqqat qilish kerak bo'lgan jihatlar:</p>
+<ul>
+<li>Bu <b>maslahat</b>, buyruq emas — ba'zi hollarda kompilyator uni e'tiborsiz qoldiradi: haqiqiy parametr assotsiativ massiv elementi bo'lsa, <code>NOT NULL</code> yoki diapazon cheklovi bo'lsa, turlar aylantirishni talab qilsa, masofaviy chaqiruvda va hokazo.</li>
+<li><b>Istisno semantikasi o'zgaradi:</b> modul ichida parametrga kiritilgan o'zgarishlar darhol chaqiruvchining o'zgaruvchisida aks etadi. Modul xato bilan tugasa, chaqiruvchi <b>qisman o'zgargan</b> ma'lumot bilan qoladi.</li>
+<li><b>Aliasing:</b> agar bir o'zgaruvchi ikki parametrga yoki parametr va global o'zgaruvchi sifatida uzatilsa, natija oldindan aytib bo'lmaydigan bo'lishi mumkin.</li>
+</ul>
+<p>Kitob <code>NOCOPY</code> bilan katta to'plamlarni uzatishda sezilarli tezlanishni ko'rsatadi; kichik skalyar qiymatlar uchun foyda yo'q.</p>
+
+<h4>Standart qiymatlar</h4>
+<p><code>IN</code> parametrlariga standart qiymat berish mumkin — <code>DEFAULT</code> yoki <code>:=</code> bilan. Unda chaqiruvda bu argumentni tashlab ketish mumkin:</p>
+<pre><code><span class="kw">PROCEDURE</span> hisobot (
+   p_sana    <span class="kw">IN DATE</span>     <span class="kw">DEFAULT</span> <span class="kw">TRUNC</span>(<span class="kw">SYSDATE</span>),
+   p_format  <span class="kw">IN VARCHAR2</span> <span class="kw">DEFAULT</span> <span class="str">'PDF'</span>,
+   p_til     <span class="kw">IN VARCHAR2</span> := <span class="str">'uz'</span>
+);
+
+hisobot;                                 <span class="com">-- hammasi standart</span>
+hisobot(<span class="kw">DATE</span> <span class="str">'2014-03-01'</span>);              <span class="com">-- faqat birinchisi</span>
+hisobot(p_til =&gt; <span class="str">'ru'</span>);                  <span class="com">-- nomli yozuv bilan o'rtadagilarni tashlab</span></code></pre>
+<p>Standart qiymat istalgan ifoda bo'lishi mumkin (funksiya chaqiruvi ham) — u har bir chaqiruvda hisoblanadi. Standart qiymatli parametrlarni ro'yxat oxiriga qo'ying — shunda pozitsion chaqiruvlarda ham ularni tashlab ketish oson. <code>OUT</code> va <code>IN OUT</code> parametrlarga standart qiymat berib bo'lmaydi.</p>
+<p>Standart qiymatlar yangi parametr qo'shishning xavfsiz usuli: yangi parametrni standart qiymat bilan ro'yxat oxiriga qo'shsangiz, mavjud chaqiruvlarni o'zgartirish shart emas.</p>
+
+<h3>Lokal yoki ichma-ich modullar</h3>
+<p><b>Lokal modul</b> — boshqa PL/SQL blokining e'lon bo'limida aniqlangan protsedura yoki funksiya. U faqat shu blok ichida ko'rinadi:</p>
+<pre><code><span class="kw">PROCEDURE</span> oylik_hisobot (p_oy <span class="kw">IN DATE</span>)
+<span class="kw">IS</span>
+   l_jami <span class="kw">NUMBER</span> := 0;
+
+   <span class="kw">FUNCTION</span> oy_boshi <span class="kw">RETURN DATE</span> <span class="kw">IS</span>
+   <span class="kw">BEGIN</span>
+      <span class="kw">RETURN TRUNC</span>(p_oy, <span class="str">'MM'</span>);           <span class="com">-- tashqi parametrni ko'radi</span>
+   <span class="kw">END</span>;
+
+   <span class="kw">PROCEDURE</span> qator_chiqar (p_matn <span class="kw">IN VARCHAR2</span>, p_qiymat <span class="kw">IN NUMBER</span>) <span class="kw">IS</span>
+   <span class="kw">BEGIN</span>
+      DBMS_OUTPUT.PUT_LINE(<span class="kw">RPAD</span>(p_matn, 30, <span class="str">'.'</span>) || <span class="kw">TO_CHAR</span>(p_qiymat, <span class="str">'999G999'</span>));
+   <span class="kw">END</span>;
+<span class="kw">BEGIN</span>
+   qator_chiqar(<span class="str">'Berilgan kitoblar'</span>, berilganlar_soni(oy_boshi));
+   qator_chiqar(<span class="str">'Qaytarilgan kitoblar'</span>, qaytarilganlar_soni(oy_boshi));
+<span class="kw">END</span>;</code></pre>
+<p>Lokal modullar e'lon bo'limining <b>oxirida</b>, barcha o'zgaruvchi, kursor va tur e'lonlaridan keyin bo'lishi kerak.</p>
+
+<h4>Lokal modullashtirishning afzalliklari</h4>
+<p><b>1. Takrorlanuvchi kodni kamaytirish.</b> Bitta dastur ichida bir necha marta takrorlanadigan mantiq (masalan, bir xil formatlash yoki hisob) lokal modulga chiqariladi. Agar u boshqa dasturlarda kerak bo'lmasa, uni paketga chiqarish shart emas — lokal modul yetarli.</p>
+<p><b>2. O'qilishni yaxshilash.</b> Kitobning eng muhim g'oyalaridan biri: uzun bajariladigan bo'limni bir necha nomli lokal modul chaqiruviga aylantiring. Natijada asosiy bo'lim "mazmun" kabi o'qiladi:</p>
+<pre><code><span class="kw">BEGIN</span>
+   malumotlarni_tekshir;
+   eski_yozuvlarni_arxivla;
+   yangi_hisobni_tuz;
+   natijani_yubor;
+<span class="kw">END</span>;</code></pre>
+<p>Har bir modul mustaqil o'qiladi va sinovdan o'tadi. Kitob buni "yuqoridan pastga" (top-down) loyihalash deb ataydi: avval asosiy bo'limni modullar nomlari bilan yozasiz, keyin har birini to'ldirasiz.</p>
+
+<h4>Lokal modullarning ko'rinish doirasi</h4>
+<p>Lokal modul faqat u e'lon qilingan blok ichida ko'rinadi — tashqaridan chaqirib bo'lmaydi. U esa o'z navbatida tashqi blokning barcha elementlarini (parametrlar, o'zgaruvchilar, oldin e'lon qilingan boshqa lokal modullarni) ko'radi. Bu qulay, lekin xavfli: lokal modul global o'zgaruvchilarni "yashirincha" o'zgartirsa, kod tushunarsiz bo'ladi. Tavsiya: lokal modulga ham ma'lumotni parametrlar orqali bering.</p>
+
+<h4>Ichma-ich ostdasturlar bilan kodni chiroyli qilish</h4>
+<p>Kitob ushbu bo'limda haqiqiy hayotdagi uzun, chalkash protsedurani lokal modullar yordamida qanday "tozalash" mumkinligini ko'rsatadi. Asosiy tamoyillar:</p>
+<ul>
+<li>har bir lokal modulning nomi uning vazifasini aniq aytsin (fe'l bilan boshlansin: <code>hisobla_</code>, <code>tekshir_</code>, <code>yoz_</code>);</li>
+<li>bajariladigan bo'lim bir ekranga sig'sin;</li>
+<li>bir xil darajadagi abstraksiyalar aralashmasin — yuqori darajadagi qadamlar va SQL tafsilotlari bitta joyda bo'lmasin.</li>
+</ul>
+
+<h3>Ostdasturlarni ortiqcha yuklash (overloading)</h3>
+<p><b>Ortiqcha yuklash</b> — bir xil nomli, lekin parametrlari farq qiladigan bir nechta dastur. Oracle chaqiruvdagi argumentlarga qarab qaysi birini chaqirishni o'zi aniqlaydi. Masalan, <code>TO_CHAR</code> — ortiqcha yuklangan: u sonlar, sanalar va satrlar uchun turli versiyalarga ega. Ortiqcha yuklash faqat <b>paketlarda</b> yoki <b>lokal modullar</b> orasida mumkin (sxema darajasidagi mustaqil dasturlarda emas — sxemada bitta nom faqat bitta obyekt bo'la oladi).</p>
+<pre><code><span class="kw">CREATE OR REPLACE PACKAGE</span> chiqar <span class="kw">IS</span>
+   <span class="kw">PROCEDURE</span> l (p <span class="kw">IN VARCHAR2</span>);
+   <span class="kw">PROCEDURE</span> l (p <span class="kw">IN NUMBER</span>);
+   <span class="kw">PROCEDURE</span> l (p <span class="kw">IN DATE</span>);
+   <span class="kw">PROCEDURE</span> l (p <span class="kw">IN BOOLEAN</span>);
+   <span class="kw">PROCEDURE</span> l (p_belgi <span class="kw">IN VARCHAR2</span>, p_qiymat <span class="kw">IN VARCHAR2</span>);
+<span class="kw">END</span>;
+/
+<span class="kw">BEGIN</span>
+   chiqar.l(<span class="str">'Salom'</span>);
+   chiqar.l(42);
+   chiqar.l(<span class="kw">SYSDATE</span>);
+   chiqar.l(<span class="kw">TRUE</span>);                     <span class="com">-- DBMS_OUTPUT.PUT_LINE buni qila olmaydi!</span>
+   chiqar.l(<span class="str">'Muallif'</span>, <span class="str">'Navoiy'</span>);
+<span class="kw">END</span>;</code></pre>
+
+<h4>Ortiqcha yuklashning afzalliklari</h4>
+<p>Kitob ortiqcha yuklashning uch asosiy ssenariysini ajratadi:</p>
+<ul>
+<li><b>Har xil turdagi ma'lumot uchun bitta amal</b> ("turli turlar, bir xil harakat") — yuqoridagi <code>chiqar.l</code> kabi: foydalanuvchi qaysi tur uchun qaysi nomni ishlatishni eslab qolishi shart emas.</li>
+<li><b>Bir xil maqsad, turli argumentlar to'plami</b> — masalan, kitobni ID bo'yicha yoki ISBN bo'yicha qidiruvchi ikkita <code>kitob_ol</code> funksiyasi.</li>
+<li><b>Bir xil argumentlar, turli natija turi yoki xatti-harakat</b> — masalan, protsedura va funksiya versiyalari: <code>soni(p_muallif)</code> funksiyasi qiymat qaytaradi, <code>soni(p_muallif, p_natija OUT)</code> protsedurasi esa natijani parametr orqali beradi. Kitob bu yerda "standart qiymatli parametr" va ortiqcha yuklash orasidagi tanlovni ham muhokama qiladi.</li>
+</ul>
+<p>Asosiy foyda — <b>foydalanish qulayligi</b>: dasturchi API'dan qanchalik oson foydalansa, uni shunchalik ko'p ishlatadi va kamroq xato qiladi.</p>
+
+<h4>Ortiqcha yuklash cheklovlari</h4>
+<p>Oracle dasturlarni ajrata olishi kerak. Ortiqcha yuklash quyidagi hollarda <b>mumkin emas</b>:</p>
+<ul>
+<li>dasturlar faqat parametr <b>nomlari</b> bilan farq qilsa;</li>
+<li>faqat parametr <b>rejimi</b> (<code>IN</code>/<code>OUT</code>) bilan farq qilsa;</li>
+<li>funksiyalar faqat <b>qaytariladigan tur</b> bilan farq qilsa;</li>
+<li>parametr turlari bir xil "oila"ga mansub bo'lsa (masalan, <code>CHAR</code> va <code>VARCHAR2</code>, <code>INTEGER</code> va <code>REAL</code> — ikkalasi ham <code>NUMBER</code> subtipi) — e'lon qilish mumkin, lekin chaqiruv noaniqlik xatosi (<code>PLS-00307: too many declarations ... match this call</code>) beradi.</li>
+</ul>
+<p>Noaniqlikni nomli yozuv bilan hal qilish mumkin, agar parametr nomlari farq qilsa: <code>kitob_ol(p_id =&gt; 10)</code> va <code>kitob_ol(p_isbn =&gt; '978...')</code>.</p>
+
+<h4>Sonli turlar bilan ortiqcha yuklash</h4>
+<p>10g'dan boshlab <code>NUMBER</code>, <code>PLS_INTEGER</code>, <code>BINARY_FLOAT</code> va <code>BINARY_DOUBLE</code> parametrli versiyalarni ortiqcha yuklash mumkin. Oracle argument turiga eng mos versiyani tanlaydi. Literal argument bilan nima bo'lishiga e'tibor bering: <code>hisobla(1)</code> — <code>1</code> literali <code>PLS_INTEGER</code> versiyasini tanlashi mumkin; <code>hisobla(1.5)</code> — <code>NUMBER</code>; <code>hisobla(1.5f)</code> — <code>BINARY_FLOAT</code>. Tanlov tartibi: <code>PLS_INTEGER</code>, <code>NUMBER</code>, <code>BINARY_FLOAT</code>, <code>BINARY_DOUBLE</code> — Oracle aniq moslik bo'lmasa, birinchi aylantirilishi mumkin bo'lgan versiyani tanlaydi. Kutilmagan natijalardan qochish uchun argument turini aniq ko'rsating.</p>
+
+<h3>Oldindan e'lon qilish (forward declarations)</h3>
+<p>PL/SQL'da element ishlatilishidan <b>oldin</b> e'lon qilinishi kerak. Lokal modullar bir-birini chaqirsa (masalan, ikkita o'zaro rekursiv modul), birinchisi ikkinchisini hali "ko'rmaydi". Yechim — <b>oldindan e'lon qilish</b>: modul sarlavhasini tanasiz e'lon qilish:</p>
+<pre><code><span class="kw">PROCEDURE</span> tashqi
+<span class="kw">IS</span>
+   <span class="kw">FUNCTION</span> juftmi (n <span class="kw">IN NATURAL</span>) <span class="kw">RETURN BOOLEAN</span>;     <span class="com">-- oldindan e'lon</span>
+
+   <span class="kw">FUNCTION</span> toqmi (n <span class="kw">IN NATURAL</span>) <span class="kw">RETURN BOOLEAN</span> <span class="kw">IS</span>
+   <span class="kw">BEGIN</span>
+      <span class="kw">RETURN CASE WHEN</span> n = 0 <span class="kw">THEN FALSE ELSE</span> juftmi(n - 1) <span class="kw">END</span>;
+   <span class="kw">END</span>;
+
+   <span class="kw">FUNCTION</span> juftmi (n <span class="kw">IN NATURAL</span>) <span class="kw">RETURN BOOLEAN</span> <span class="kw">IS</span>       <span class="com">-- to'liq ta'rif</span>
+   <span class="kw">BEGIN</span>
+      <span class="kw">RETURN CASE WHEN</span> n = 0 <span class="kw">THEN TRUE ELSE</span> toqmi(n - 1) <span class="kw">END</span>;
+   <span class="kw">END</span>;
+<span class="kw">BEGIN</span>
+   ...
+<span class="kw">END</span>;</code></pre>
+<p>Qoidalar: oldindan e'lon faqat lokal modullar uchun kerak (paketda spetsifikatsiya xuddi shu vazifani bajaradi); o'zgaruvchilar va kursorlarni oldindan e'lon qilib bo'lmaydi; to'liq ta'rif keyinroq, o'sha e'lon bo'limida bo'lishi kerak. Paket tanasida esa spetsifikatsiyada e'lon qilinmagan xususiy dasturlarni oldindan e'lon qilish mumkin.</p>
+
+<h3>Ilg'or mavzular</h3>
+<h4>SQL ichidan funksiyani chaqirish</h4>
+<p>O'zingiz yozgan funksiyalarni SQL'da ishlatish mumkin — <code>SELECT</code> ro'yxatida, <code>WHERE</code>, <code>ORDER BY</code>, <code>GROUP BY</code>, <code>VALUES</code> va <code>SET</code> bandlarida:</p>
+<pre><code><span class="kw">SELECT</span> nomi, baho_matni(reyting) <span class="kw">AS</span> baho
+  <span class="kw">FROM</span> kitoblar
+ <span class="kw">WHERE</span> muallif_kitoblari_soni(muallif) &gt; 3;</code></pre>
+<p>Bu murakkab biznes-qoidalarni SQL'da qayta ishlatish imkonini beradi. Ammo funksiya SQL'da chaqirilishi uchun talablar bor:</p>
+<ul>
+<li>sxema darajasida yoki paket spetsifikatsiyasida e'lon qilingan bo'lishi (lokal emas);</li>
+<li>faqat <code>IN</code> parametrlari; parametrlar va qaytariladigan tur — SQL turlari;</li>
+<li>parametrlar pozitsion yoki (11g'dan) nomli yozuvda beriladi.</li>
+</ul>
+<p><b>Yon ta'sirlarga cheklovlar</b> (purity — "toza"lik darajasi):</p>
+<ul>
+<li><code>SELECT</code>da chaqirilgan funksiya bazani o'zgartira olmaydi (<code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> — <code>ORA-14551</code>), agar u avtonom tranzaksiya bo'lmasa;</li>
+<li>DML ichida chaqirilgan funksiya shu DML o'zgartirayotgan jadvalni o'qiy olmaydi yoki o'zgartira olmaydi (mutatsiya xatosi — <code>ORA-04091</code>);</li>
+<li><code>COMMIT</code>/<code>ROLLBACK</code>, DDL bajarib bo'lmaydi;</li>
+<li>paralel so'rovda chaqiriladigan funksiya paket o'zgaruvchilarini o'zgartirmasligi kerak.</li>
+</ul>
+<p>Eski versiyalarda bu "tozalik" paketlar uchun <code>PRAGMA RESTRICT_REFERENCES</code> bilan e'lon qilinardi (<code>WNDS</code>, <code>RNDS</code>, <code>WNPS</code>, <code>RNPS</code>). Hozir Oracle buni bajarilish vaqtida o'zi tekshiradi va pragma deyarli kerak emas.</p>
+<p><b>O'qish izchilligi tuzog'i.</b> SQL so'rovi izchil "surat"ni ko'radi, lekin uning ichida chaqirilgan funksiyadagi so'rovlar <b>alohida</b> so'rovlar — ular o'z boshlanish vaqtidagi ma'lumotni ko'radi. Uzoq so'rov davomida boshqa sessiyalar ma'lumotni o'zgartirsa, funksiya natijalari so'rovning qolgan qismiga mos kelmasligi mumkin. Shuningdek, funksiyaning necha marta chaqirilishi kafolatlanmagan.</p>
+<p><b>Unumdorlik.</b> SQL va PL/SQL dvigatellari orasida har bir chaqiruv uchun "kontekst almashinuvi" bo'ladi. Million qatorli so'rovda million marta funksiya chaqirilishi sezilarli sekinlashtirishi mumkin. Yechimlar: mantiqni sof SQL'da yozish, <code>DETERMINISTIC</code> va <code>RESULT_CACHE</code> (21-bob), skalyar subso'rov keshlashi (<code>(SELECT f(x) FROM dual)</code>), 12c'dan esa <code>PRAGMA UDF</code> va <code>WITH FUNCTION</code> bandi.</p>
+<pre><code><span class="com">-- 12c: funksiyani so'rovning o'zida aniqlash</span>
+<span class="kw">WITH</span>
+   <span class="kw">FUNCTION</span> baho (p <span class="kw">NUMBER</span>) <span class="kw">RETURN VARCHAR2</span> <span class="kw">IS</span>
+   <span class="kw">BEGIN</span>
+      <span class="kw">RETURN CASE WHEN</span> p &gt;= 4.5 <span class="kw">THEN</span> <span class="str">'zo''r'</span> <span class="kw">ELSE</span> <span class="str">'oddiy'</span> <span class="kw">END</span>;
+   <span class="kw">END</span>;
+<span class="kw">SELECT</span> nomi, baho(reyting) <span class="kw">FROM</span> kitoblar
+/</code></pre>
+
+<h4>Jadval funksiyalari</h4>
+<p><b>Jadval funksiyasi</b> (table function) — to'plam qaytaradigan va SQL'ning <code>FROM</code> bandida jadval kabi ishlatiladigan funksiya:</p>
+<pre><code><span class="kw">SELECT</span> * <span class="kw">FROM TABLE</span>(mening_funksiyam(argumentlar));</code></pre>
+<p>U istalgan murakkab PL/SQL mantiqini SQL so'roviga "ma'lumot manbai" qiladi: hisob-kitob natijalari, fayldan o'qilgan ma'lumot, boshqa tizimlardan olingan qatorlar va hokazo.</p>
+<p><b>Oddiy jadval funksiyasi:</b></p>
+<pre><code><span class="kw">CREATE OR REPLACE TYPE</span> kitob_ot <span class="kw">IS OBJECT</span> (nomi <span class="kw">VARCHAR2</span>(200), muallif <span class="kw">VARCHAR2</span>(200));
+/
+<span class="kw">CREATE OR REPLACE TYPE</span> kitob_nt <span class="kw">IS TABLE OF</span> kitob_ot;
+/
+<span class="kw">CREATE OR REPLACE FUNCTION</span> mashhur_kitoblar (p_soni <span class="kw">IN PLS_INTEGER</span>)
+   <span class="kw">RETURN</span> kitob_nt
+<span class="kw">IS</span>
+   l_natija kitob_nt := kitob_nt();
+<span class="kw">BEGIN</span>
+   <span class="kw">FOR</span> r <span class="kw">IN</span> (<span class="kw">SELECT</span> nomi, muallif <span class="kw">FROM</span> kitoblar <span class="kw">ORDER BY</span> oqilgan_soni <span class="kw">DESC</span>
+             <span class="kw">FETCH FIRST</span> p_soni <span class="kw">ROWS ONLY</span>)
+   <span class="kw">LOOP</span>
+      l_natija.<span class="kw">EXTEND</span>;
+      l_natija(l_natija.<span class="kw">LAST</span>) := kitob_ot(r.nomi, r.muallif);
+   <span class="kw">END LOOP</span>;
+   <span class="kw">RETURN</span> l_natija;
+<span class="kw">END</span>;
+/
+<span class="kw">SELECT</span> * <span class="kw">FROM TABLE</span>(mashhur_kitoblar(10));</code></pre>
+<p>Qaytariladigan to'plam turi sxema darajasida (yoki 12c'dan paketda) e'lon qilingan bo'lishi kerak. Element turi obyekt bo'lsa, natijaning ustunlari — obyekt atributlari.</p>
+<p><b>Kursor o'zgaruvchisini jadval funksiyasiga uzatish.</b> Funksiya REF CURSOR parametrini qabul qilsa, unga SQL'da <code>CURSOR(...)</code> ifodasi beriladi. Shunday qilib bir nechta jadval funksiyasini zanjir qilib ulash mumkin — ma'lumotlarni o'zgartirish "quvuri" (ETL):</p>
+<pre><code><span class="kw">SELECT</span> * <span class="kw">FROM TABLE</span>(tozala(<span class="kw">CURSOR</span>(<span class="kw">SELECT</span> * <span class="kw">FROM TABLE</span>(yukla(<span class="str">'fayl.csv'</span>)))));</code></pre>
+<p><b>Quvurli (pipelined) jadval funksiyalari.</b> Oddiy jadval funksiyasi butun to'plamni xotirada yig'ib, keyin qaytaradi — katta hajmda bu xotira va vaqt talab qiladi, birinchi qator esa faqat hammasi tayyor bo'lgandan keyin keladi. <code>PIPELINED</code> funksiya har bir qatorni <code>PIPE ROW</code> bilan darhol chaqiruvchiga yuboradi:</p>
+<pre><code><span class="kw">CREATE OR REPLACE FUNCTION</span> sonlar (p_n <span class="kw">IN PLS_INTEGER</span>)
+   <span class="kw">RETURN</span> sonlar_nt <span class="kw">PIPELINED</span>
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">FOR</span> i <span class="kw">IN</span> 1 .. p_n <span class="kw">LOOP</span>
+      <span class="kw">PIPE ROW</span> (i);
+   <span class="kw">END LOOP</span>;
+   <span class="kw">RETURN</span>;                 <span class="com">-- qiymatsiz RETURN</span>
+<span class="kw">END</span>;
+/
+<span class="kw">SELECT</span> * <span class="kw">FROM TABLE</span>(sonlar(5));</code></pre>
+<p>Afzalliklari: xotira tejaladi (PGA'da butun to'plam saqlanmaydi), birinchi qatorlar tezroq keladi, so'rov kerakli qatorlarni olgach (<code>ROWNUM</code> bilan) funksiya to'xtatilishi mumkin (<code>NO_DATA_NEEDED</code> istisnosi). Kitob o'lchovlari katta hajmlarda xotira sarfining keskin kamayishini ko'rsatadi.</p>
+<p><b>Paralel bajarish.</b> <code>PARALLEL_ENABLE (PARTITION p_rc BY ANY | HASH(ustun) | RANGE(ustun))</code> bandi bilan REF CURSOR qabul qiluvchi quvurli funksiyani Oracle paralel jarayonlarda bajara oladi — katta ma'lumot oqimlarini qayta ishlash uchun juda kuchli. Kirish kursori qanday bo'linishi <code>PARTITION ... BY</code> bandida, har bir bo'lakdagi tartib esa <code>ORDER</code>/<code>CLUSTER</code> bandida beriladi.</p>
+<p><b>Jadval funksiyalari ichida DML.</b> Quvurli funksiya ichida DML (masalan, xatolarni jurnalga yozish) faqat avtonom tranzaksiya orqali mumkin.</p>
+
+<h4>Deterministik funksiyalar</h4>
+<p>Funksiya <b>deterministik</b> — bir xil argumentlar bilan har doim bir xil natija qaytaradi va yon ta'sirlari yo'q (bazani o'qimaydi, o'zgartirmaydi, paket holatiga bog'liq emas). Masalan, <code>UPPER</code>, matematik hisob-kitoblar. Buni <code>DETERMINISTIC</code> kalit so'zi bilan e'lon qilasiz:</p>
+<pre><code><span class="kw">CREATE OR REPLACE FUNCTION</span> lotin_kichik (p <span class="kw">IN VARCHAR2</span>) <span class="kw">RETURN VARCHAR2</span>
+   <span class="kw">DETERMINISTIC</span>
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">RETURN</span> <span class="kw">LOWER</span>(<span class="kw">TRANSLATE</span>(p, <span class="str">'ʻʼ'''</span>, <span class="str">''''''''</span>));
+<span class="kw">END</span>;</code></pre>
+<p>Bu nima beradi:</p>
+<ul>
+<li>funksiyaga asoslangan indeks (<code>CREATE INDEX ... ON kitoblar (lotin_kichik(nomi))</code>) yoki materiallashtirilgan ko'rinishlarda ishlatish uchun <b>majburiy</b>;</li>
+<li>10g R2'dan boshlab SQL so'rovi doirasida Oracle bir xil argumentli chaqiruvlar natijasini <b>keshlashi</b> va funksiyani kamroq chaqirishi mumkin (lekin kafolatlanmaydi va faqat bitta so'rov/fetch doirasida).</li>
+</ul>
+<p>Diqqat: Oracle sizning "deterministik" degan da'voingizni <b>tekshirmaydi</b>. Agar funksiya aslida bazadan o'qisa yoki <code>SYSDATE</code>ga bog'liq bo'lsa, funksiyaga asoslangan indeks noto'g'ri natijalar berishi mumkin. Va PL/SQL kodi ichida (SQL emas) deterministik chaqiruvlar keshlanmaydi. Seanslararo keshlash uchun <code>RESULT_CACHE</code> (21-bob) ishlatiladi.</p>
+
+<h4>Yashirin kursor natijalari (Oracle Database 12c)</h4>
+<p>Boshqa ma'lumotlar bazalaridan (SQL Server, Sybase) ko'chib kelgan dasturchilar uchun qulay imkoniyat: protsedura ichida kursorni ochib, uni <code>OUT</code> parametrsiz, to'g'ridan-to'g'ri mijozga qaytarish:</p>
+<pre><code><span class="kw">CREATE OR REPLACE PROCEDURE</span> muallif_malumoti (p_muallif <span class="kw">IN VARCHAR2</span>)
+<span class="kw">IS</span>
+   l_kitoblar <span class="kw">SYS_REFCURSOR</span>;
+   l_mukofot  <span class="kw">SYS_REFCURSOR</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">OPEN</span> l_kitoblar <span class="kw">FOR SELECT</span> nomi, yil <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> muallif = p_muallif;
+   DBMS_SQL.RETURN_RESULT(l_kitoblar);
+
+   <span class="kw">OPEN</span> l_mukofot <span class="kw">FOR SELECT</span> nomi, yil <span class="kw">FROM</span> mukofotlar <span class="kw">WHERE</span> muallif = p_muallif;
+   DBMS_SQL.RETURN_RESULT(l_mukofot);
+<span class="kw">END</span>;
+/
+<span class="com">-- SQL*Plus yoki SQL Developer'da:</span>
+<span class="kw">EXEC</span> muallif_malumoti(<span class="str">'Alisher Navoiy'</span>)
+<span class="com">-- ikkala natija to'plami avtomatik chiqariladi</span></code></pre>
+<p>Mijoz (JDBC, ODP.NET, python-oracledb) natija to'plamlarini ketma-ket oladi. PL/SQL'dan chaqirilganda esa ularni <code>DBMS_SQL.GET_NEXT_RESULT</code> bilan olish mumkin.</p>
+
+<h3>Oldinga, modullashtiring!</h3>
+<p>Kitob bobni shunday da'vat bilan yakunlaydi: modullashtirish — yaxshi PL/SQL kodining asosi. Har bir yangi talabni yozishdan oldin o'ylang: bu mantiq allaqachon mavjudmi? Uni qayerda qayta ishlatish mumkin? Kichik, aniq nomlangan, bitta vazifali dasturlar yozing; ma'lumotni parametrlar orqali uzating; uzun bajariladigan bo'limlarni lokal modullarga bo'ling; umumiy kodni paketlarga joylashtiring (keyingi bob).</p>
+
+<div class="summary"><h4>Bob xulosasi</h4>
+<ul>
+<li>Protsedura — operator sifatida chaqiriladi; funksiya — qiymat qaytaradi va ifodada ishlatiladi. Funksiya oxirida doim <code>RETURN</code> bo'lsin (aks holda ORA-06503).</li>
+<li>Parametrlar: <code>IN</code> (standart, faqat o'qish), <code>OUT</code> (boshida NULL), <code>IN OUT</code>. Turi uzunliksiz; <code>%TYPE</code>dan foydalaning.</li>
+<li>Nomli yozuv (<code>=&gt;</code>) — o'qilishi va moslashuvchanlik uchun; standart qiymatlar — yangi parametrlarni xavfsiz qo'shish uchun.</li>
+<li><code>NOCOPY</code> — katta parametrlarni havola orqali uzatish maslahati; istisnoda qisman o'zgarishlar qolishi mumkin.</li>
+<li>Lokal modullar takrorlanishni kamaytiradi va asosiy bo'limni o'qiladigan qiladi; ortiqcha yuklash — paket va lokal modullarda; o'zaro chaqiruvlar uchun oldindan e'lon qilish.</li>
+<li>SQL'da funksiyalar: faqat <code>IN</code>, SQL turlari, yon ta'sirlarsiz; kontekst almashinuvi xarajatini hisobga oling (12c: <code>WITH FUNCTION</code>, <code>PRAGMA UDF</code>).</li>
+<li>Jadval funksiyalari (<code>TABLE()</code>), quvurli (<code>PIPELINED</code> + <code>PIPE ROW</code>) va paralel; <code>DETERMINISTIC</code>; 12c'da <code>DBMS_SQL.RETURN_RESULT</code>.</li>
+</ul></div>
+</section>
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/site.js"></script>
+</body>
+</html>

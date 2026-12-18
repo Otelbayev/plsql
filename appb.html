@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B ilova. Son formatlash modellari</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="appb">
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<section class="chapter">
+<div class="chapter-label">Ilovalar · B</div>
+<h2>Son formatlash modellari</h2>
+<p>Son formatlari <code>TO_CHAR</code> va <code>TO_NUMBER</code> funksiyalarida ishlatiladi (9-bob). <code>TO_CHAR</code>da format sonning satrga qanday aylanishini aniq belgilaydi: qaysi tinish belgilari, ishora qayerda va hokazo. <code>TO_NUMBER</code>da esa u sonni ifodalovchi satr qanday talqin qilinishini ko'rsatadi.</p>
+<p>Format niqobi quyidagi jadvaldagi bir yoki bir necha elementdan tuziladi. "Prefiks" deb belgilangan elementlar faqat niqob <b>boshida</b>, "Suffiks" deb belgilanganlari faqat <b>oxirida</b> bo'lishi mumkin. Ko'p elementlar sondan satrga aylantirish nuqtai nazaridan tavsiflangan, lekin ularning aksariyati teskari yo'nalishda ham ishlaydi.</p>
+
+<h3>Son formati elementlari</h3>
+<table>
+<tr><th>Element</th><th>Tavsif</th><th>Misol</th></tr>
+<tr><td><code>$</code></td><td>Prefiks: son oldiga dollar belgisi (mahalliy valyuta uchun <code>L</code>, ISO uchun <code>C</code>)</td><td><code>TO_CHAR(12.5, '$99.99')</code> → <code>' $12.50'</code></td></tr>
+<tr><td><code>,</code> (vergul)</td><td>natijaga vergul qo'yadi — guruh ajratuvchisi sifatida (NLS'ga sezgir muqobili <code>G</code>)</td><td><code>'9,999'</code></td></tr>
+<tr><td><code>.</code> (nuqta)</td><td>natijaga nuqta qo'yadi — kasr ajratuvchisi sifatida (NLS'ga sezgir muqobili <code>D</code>)</td><td><code>'99.99'</code></td></tr>
+<tr><td><code>0</code></td><td>muhim raqam. Bosh nollar nol sifatida ko'rsatiladi</td><td><code>TO_CHAR(7, '000')</code> → <code>' 007'</code></td></tr>
+<tr><td><code>9</code></td><td>muhim raqam. Bosh nollar bo'shliq sifatida ko'rsatiladi</td><td><code>TO_CHAR(7, '999')</code> → <code>'   7'</code></td></tr>
+<tr><td><code>B</code></td><td>Prefiks: nol qiymatni bo'shliq sifatida qaytaradi, hatto <code>0</code> elementi ishlatilgan bo'lsa ham</td><td><code>TO_CHAR(0, 'B999')</code> → bo'shliqlar</td></tr>
+<tr><td><code>C</code></td><td>ISO valyuta belgisi o'rni (<code>NLS_ISO_CURRENCY</code>)</td><td><code>'C999'</code> → <code>'UZS100'</code></td></tr>
+<tr><td><code>D</code></td><td>kasr ajratuvchisi o'rni. Chapdagi elementlar butun qismni, o'ngdagilari kasr qismni formatlaydi. Belgini <code>NLS_NUMERIC_CHARACTERS</code> belgilaydi</td><td><code>'999D99'</code></td></tr>
+<tr><td><code>EEEE</code></td><td>Suffiks: ilmiy ko'rinish</td><td><code>TO_CHAR(12345, 'FM9.99EEEE')</code> → <code>'1.23E+04'</code></td></tr>
+<tr><td><code>FM</code></td><td>Prefiks: natijadagi bosh va oxirgi bo'shliqlarni olib tashlaydi</td><td><code>TO_CHAR(7, 'FM999')</code> → <code>'7'</code></td></tr>
+<tr><td><code>G</code></td><td>guruh ajratuvchisi o'rni (minglarni ajratish: 6,754 yoki 6.754 yoki 6 754). Belgini <code>NLS_NUMERIC_CHARACTERS</code> belgilaydi</td><td><code>'9G999G999'</code></td></tr>
+<tr><td><code>L</code></td><td>mahalliy valyuta belgisi o'rni (<code>NLS_CURRENCY</code>)</td><td><code>'L999G999'</code></td></tr>
+<tr><td><code>MI</code></td><td>Suffiks: manfiy son ortidan minus. Musbat songa ortidan bo'shliq</td><td><code>TO_CHAR(-5, '99MI')</code> → <code>' 5-'</code></td></tr>
+<tr><td><code>PR</code></td><td>Suffiks: manfiy qiymatni burchakli qavslarga oladi. Musbatga boshi va oxiridan bo'shliq</td><td><code>TO_CHAR(-5, '99PR')</code> → <code>' &lt;5&gt;'</code></td></tr>
+<tr><td><code>RN</code> yoki <code>rn</code></td><td>Rim raqamlari (katta yoki kichik harflar). Faqat 1 dan 3999 gacha butun sonlar</td><td><code>TO_CHAR(2024, 'RN')</code> → <code>'MMXXIV'</code> (bosh bo'shliqlar bilan)</td></tr>
+<tr><td><code>S</code></td><td>Prefiks (yoki suffiks): musbat songa <code>+</code>, manfiyga <code>-</code></td><td><code>TO_CHAR(5, 'S9')</code> → <code>'+5'</code></td></tr>
+<tr><td><code>TM</code></td><td>Prefiks: "matn minimumi" — sonni eng kam belgilar bilan qaytaradi. Undan keyin bitta <code>9</code> (oddiy ko'rinish, standart) yoki bitta <code>E</code> (ilmiy ko'rinish)</td><td><code>TO_CHAR(0.5, 'TM9')</code> → <code>'.5'</code></td></tr>
+<tr><td><code>U</code></td><td>ikkilamchi valyuta belgisi o'rni (<code>NLS_DUAL_CURRENCY</code>, ko'pincha €)</td><td><code>'U999'</code></td></tr>
+<tr><td><code>V</code></td><td><code>V</code> chapidagi sonni 10<sup>n</sup> ga ko'paytiradi, bu yerda <i>n</i> — <code>V</code>dan keyingi <code>9</code>lar soni</td><td><code>TO_CHAR(12.34, '99V99')</code> → <code>' 1234'</code></td></tr>
+<tr><td><code>X</code></td><td>o'n oltilik ko'rinish. Oldidan <code>0</code>lar (bosh nollar) yoki <code>FM</code> qo'yish mumkin, boshqa elementlar bilan birga ishlatilmaydi</td><td><code>TO_CHAR(255, 'FMXX')</code> → <code>'FF'</code></td></tr>
+</table>
+<p>Ba'zan ikki element bir xil (yoki bir xilga o'xshash) ishni bajaradi: <code>$</code>, <code>,</code>, <code>.</code> va mos ravishda <code>L</code>, <code>G</code>, <code>D</code>. Harfli elementlar joriy NLS sozlamalarini hisobga oladi va tilga mos belgilarni qaytaradi. Masalan, ko'p Yevropa tillarida kasr ajratuvchisi vergul. <code>$</code>, vergul va nuqta esa AQShga yo'naltirilgan va doim aynan shu uch belgini qaytaradi. Shuning uchun, alohida sabab bo'lmasa, NLS'ga sezgir <code>L</code>, <code>G</code>, <code>D</code> elementlarini ishlating.</p>
+<pre><code><span class="com">-- O'zbekistonda odatda minglar bo'shliq bilan, kasr vergul bilan ajratiladi</span>
+<span class="kw">SELECT</span> <span class="kw">TO_CHAR</span>(1234567.5, <span class="str">'FM999G999G999D00'</span>,
+               <span class="str">'NLS_NUMERIC_CHARACTERS = '', '''</span>)   <span class="com">-- '1 234 567,50'</span>
+  <span class="kw">FROM</span> dual;
+
+<span class="kw">SELECT</span> <span class="kw">TO_NUMBER</span>(<span class="str">'1 234 567,50'</span>, <span class="str">'999G999G999D00'</span>,
+                 <span class="str">'NLS_NUMERIC_CHARACTERS = '', '''</span>)   <span class="com">-- 1234567.5</span>
+  <span class="kw">FROM</span> dual;</code></pre>
+
+<h3>Valyuta birliklarini belgilash</h3>
+<p>Jadvalda valyuta belgisi uchun to'rtta element bor: <code>$</code>, <code>L</code>, <code>C</code> va <code>U</code>. Ularning farqi:</p>
+<ul>
+<li><b><code>$</code></b> — AQShga yo'naltirilgan, doim dollar belgisini qaytaradi.</li>
+<li><b><code>L</code></b> — joriy <code>NLS_CURRENCY</code> sozlamasini hisobga oladi. Masalan, <code>NLS_TERRITORY</code> Buyuk Britaniyaga o'rnatilsa, <code>NLS_CURRENCY</code> standart bo'yicha £ bo'ladi va <code>L</code> shu belgini qaytaradi.</li>
+<li><b><code>C</code></b> — <code>L</code>ga o'xshash, lekin <code>NLS_ISO_CURRENCY</code> bo'yicha ISO valyuta kodini qaytaradi: Buyuk Britaniya uchun GBP, AQSh uchun USD, O'zbekiston uchun UZS.</li>
+<li><b><code>U</code></b> — yevroni qo'llab-quvvatlash uchun qo'shilgan. <code>NLS_DUAL_CURRENCY</code> belgisini qaytaradi. Yevro ishlatiladigan mamlakatlarda bu standart bo'yicha €.</li>
+</ul>
+<p>Joriy <code>NLS_CURRENCY</code> va <code>NLS_ISO_CURRENCY</code> qiymatlarini <code>NLS_SESSION_PARAMETERS</code> yoki <code>V$NLS_PARAMETERS</code> ko'rinishlarida ko'rish mumkin.</p>
+<pre><code><span class="kw">SELECT</span> parameter, value
+  <span class="kw">FROM</span> nls_session_parameters
+ <span class="kw">WHERE</span> parameter <span class="kw">IN</span> (<span class="str">'NLS_CURRENCY'</span>, <span class="str">'NLS_ISO_CURRENCY'</span>,
+                     <span class="str">'NLS_DUAL_CURRENCY'</span>, <span class="str">'NLS_NUMERIC_CHARACTERS'</span>);
+
+<span class="com">-- Funksiya ichida NLS parametrini vaqtincha berish</span>
+<span class="kw">SELECT</span> <span class="kw">TO_CHAR</span>(150000, <span class="str">'FML999G999'</span>,
+               <span class="str">'NLS_CURRENCY = ''UZS '' NLS_NUMERIC_CHARACTERS = '', '''</span>)
+  <span class="kw">FROM</span> dual;   <span class="com">-- 'UZS 150 000'</span></code></pre>
+<div class="box tip"><b class="t">Maslahat</b>Pul summalarini ilovada ko'rsatishda formatlashni imkon qadar ko'rsatish qatlamiga (UI) qoldiring, bazada esa sonlarni <code>NUMBER</code> sifatida saqlang. Agar formatlash PL/SQL'da kerak bo'lsa, NLS parametrlarini sessiyaga tayanmay, <code>TO_CHAR</code>ning uchinchi argumentida aniq bering. Shunda natija mijoz sozlamalariga bog'liq bo'lmaydi.</div>
+
+<div class="summary"><h4>Ilova xulosasi</h4>
+<ul>
+<li>Raqamlar: <code>9</code> (bosh nollar o'rniga bo'shliq) va <code>0</code> (bosh nollar ko'rinadi). <code>FM</code> bo'shliqlarni olib tashlaydi.</li>
+<li>Ajratuvchilar: <code>G</code>/<code>D</code> (NLS'ga sezgir) yoki <code>,</code>/<code>.</code> (doim bir xil).</li>
+<li>Ishora: <code>S</code>, <code>MI</code>, <code>PR</code>. Boshqalar: <code>EEEE</code>, <code>RN</code>, <code>TM</code>, <code>V</code>, <code>X</code>, <code>B</code>.</li>
+<li>Valyuta: <code>$</code> (doim dollar), <code>L</code> (<code>NLS_CURRENCY</code>), <code>C</code> (ISO kod), <code>U</code> (ikkilamchi valyuta).</li>
+</ul></div>
+</section>
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/site.js"></script>
+</body>
+</html>

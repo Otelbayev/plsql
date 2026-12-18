@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>25-bob. PL/SQL'da globallashtirish va lokalizatsiya</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ch25">
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<section class="chapter">
+<div class="chapter-label">VI qism · 25-bob</div>
+<h2>PL/SQL'da globallashtirish va lokalizatsiya</h2>
+<p>Bugungi ilovalar ko'pincha turli tillarda, turli mamlakatlarda va turli vaqt mintaqalarida ishlaydi. O'zbekistonda ham bu dolzarb: bitta tizimda o'zbek (lotin va kirill), rus va ingliz tillaridagi ma'lumotlar uchraydi. Bu bob Oracle va PL/SQL'ning ko'p tilli ilovalarni qurish imkoniyatlarini ko'rib chiqadi: Unicode, belgilar semantikasi, saralash, ko'p tilli qidiruv, sana va vaqt, valyuta.</p>
+<p>Muallif globallashtirishni ilova loyihasining <b>boshidan</b> hisobga olishni tavsiya qiladi. Keyinchalik qo'shish ancha qimmatga tushadi: belgilar to'plamini o'zgartirish, ustun hajmlarini qayta ko'rib chiqish va kodni qayta yozish kerak bo'ladi.</p>
+
+<h3>Umumiy nazar va atamalar</h3>
+<table>
+<tr><th>Atama</th><th>Ma'nosi</th></tr>
+<tr><td><b>Globallashtirish</b> (globalization, G11N)</td><td>ilovani turli tillar va madaniyatlar uchun ishlab chiqish jarayoni (internatsionalizatsiya + lokalizatsiya)</td></tr>
+<tr><td><b>Internatsionalizatsiya</b> (I18N)</td><td>ilovani tilga bog'liq qismlar koddan ajratilgan holda loyihalash, ya'ni uni har qanday tilga moslashtirish mumkin bo'lsin</td></tr>
+<tr><td><b>Lokalizatsiya</b> (L10N)</td><td>ilovani muayyan til va hududga moslashtirish: tarjima, sana formatlari, valyuta</td></tr>
+<tr><td><b>Lokal</b> (locale)</td><td>til va hudud kombinatsiyasi: masalan, o'zbek tili + O'zbekiston</td></tr>
+<tr><td><b>Belgilar to'plami</b> (character set)</td><td>belgilar va ularning raqamli kodlari jadvali</td></tr>
+<tr><td><b>Kodlash</b> (encoding)</td><td>belgi kodlarini baytlarda ifodalash usuli</td></tr>
+</table>
+<p>Kitob bob davomida bir nechta tildagi (ingliz, yapon, nemis va boshqa) kitoblar ma'lumotlari bilan misol keltiradi. Biz o'zbek, rus va ingliz tillaridan foydalanamiz.</p>
+
+<h3>Unicode asoslari</h3>
+<p>Ilgari har bir til guruhi o'z belgilar to'plamidan foydalanardi: G'arbiy Yevropa uchun ISO-8859-1 (WE8ISO8859P1), kirill uchun Windows-1251 (CL8MSWIN1251) va hokazo. Muammo shundaki, bitta bazada bir nechta tildagi ma'lumotlarni saqlab bo'lmasdi. <b>Unicode</b> esa dunyodagi deyarli barcha yozuv tizimlarining belgilarini bitta standartga birlashtiradi: har bir belgiga noyob raqam (<b>kod nuqtasi</b>, masalan U+0027) beriladi.</p>
+<p>Oracle qo'llab-quvvatlaydigan Unicode belgilar to'plamlari:</p>
+<table>
+<tr><th>Belgilar to'plami</th><th>Kodlash</th><th>Izoh</th></tr>
+<tr><td><code>AL32UTF8</code></td><td>UTF-8</td><td>baza belgilar to'plami uchun <b>tavsiya etiladi</b>; eng so'nggi Unicode versiyasi</td></tr>
+<tr><td><code>UTF8</code></td><td>CESU-8</td><td>eski, Unicode 3.0'da to'xtagan; yangi bazalar uchun ishlatmang</td></tr>
+<tr><td><code>AL16UTF16</code></td><td>UTF-16</td><td>milliy belgilar to'plami uchun standart</td></tr>
+<tr><td><code>UTFE</code></td><td>UTF-EBCDIC</td><td>EBCDIC tizimlari uchun</td></tr>
+</table>
+<p>Bazaning ikkita belgilar to'plami bor: <b>baza belgilar to'plami</b> (<code>CHAR</code>, <code>VARCHAR2</code>, <code>CLOB</code>, SQL va PL/SQL kodi uchun) va <b>milliy belgilar to'plami</b> (<code>NCHAR</code>, <code>NVARCHAR2</code>, <code>NCLOB</code> uchun). Ular baza yaratilganda belgilanadi. Ularni keyin o'zgartirish murakkab jarayon (migratsiya).</p>
+<pre><code><span class="kw">SELECT</span> parameter, value <span class="kw">FROM</span> nls_database_parameters
+ <span class="kw">WHERE</span> parameter <span class="kw">IN</span> (<span class="str">'NLS_CHARACTERSET'</span>, <span class="str">'NLS_NCHAR_CHARACTERSET'</span>);</code></pre>
+<div class="box tip"><b class="t">O'zbek tili uchun</b>O'zbek lotin alifbosidagi <code>oʻ</code>, <code>gʻ</code> harflaridagi belgi to'g'ri yozilganda U+02BB (ʻ — "o'ng tomonga burilgan vergul") hisoblanadi. Amalda esa ko'pincha oddiy apostrof (<code>'</code>) yoki boshqa o'xshash belgilar (<code>'</code>, <code>`</code>) ishlatiladi. Bu qidiruv va saralashda muammo tug'diradi: "O'zbekiston" va "Oʻzbekiston" turli satrlar. Ma'lumotlarni kiritishda bitta shaklga keltirish (normalizatsiya) yoki qidiruvda <code>TRANSLATE</code>/<code>REGEXP_REPLACE</code> bilan barcha variantlarni bir xil belgiga almashtirish tavsiya etiladi. Oddiy apostrof SQL'da satrni tugatadi, shuning uchun uni ikkilantiring yoki <code>q'[...]'</code> sintaksisidan foydalaning (3-bob).</div>
+
+<h4>Milliy belgilar to'plami ma'lumot turlari</h4>
+<p><code>NCHAR</code>, <code>NVARCHAR2</code> va <code>NCLOB</code> turlari baza belgilar to'plamidan qat'i nazar Unicode ma'lumotlarini saqlash imkonini beradi. Ular, masalan, baza belgilar to'plami Unicode bo'lmagan eski bazada ko'p tilli ustunlar qo'shish uchun foydali. <code>NVARCHAR2</code> uzunligi doim <b>belgilarda</b> beriladi. Literallar <code>N'...'</code> prefiksi bilan yoziladi: <code>N'Oʻzbekiston'</code>.</p>
+<p>Ammo muallif tavsiyasi: yangi bazalarni <code>AL32UTF8</code> bilan yarating va oddiy <code>VARCHAR2</code>dan foydalaning. Bu soddaroq, chunki <code>N</code> turlari va oddiy turlar orasidagi aylantirishlar, funksiyalardagi farqlar va mijoz drayverlaridagi xususiyatlar bilan shug'ullanish kerak bo'lmaydi.</p>
+
+<h4>Belgilarni kodlash</h4>
+<p>UTF-8'da belgilar <b>o'zgaruvchan uzunlikda</b> kodlanadi:</p>
+<table>
+<tr><th>Belgilar</th><th>Bayt soni (UTF-8)</th></tr>
+<tr><td>Lotin harflari (ASCII): A–Z, 0–9</td><td>1</td></tr>
+<tr><td>Kirill, yunon, arab, ibroniy harflari; ʻ (U+02BB)</td><td>2</td></tr>
+<tr><td>Xitoy, yapon, koreys ieroglif va bo'g'inlari, ko'p belgilar</td><td>3</td></tr>
+<tr><td>Qo'shimcha belgilar (emoji, kam uchraydigan ieroglif)</td><td>4</td></tr>
+</table>
+<p>Shuning uchun satrning <b>belgilar</b> soni va <b>baytlar</b> soni farq qiladi. <code>LENGTH('Oʻzbek')</code> 6 qaytaradi, <code>LENGTHB('Oʻzbek')</code> esa 7 qaytaradi. Kirilldagi "Ўзбек" 5 belgi, lekin 10 bayt. Bu ustun hajmlarini belgilashda juda muhim (pastda, belgilar semantikasi).</p>
+
+<h4>Globallashtirishni qo'llab-quvvatlash parametrlari</h4>
+<p><b>NLS parametrlari</b> (National Language Support) sessiya xatti-harakatini belgilaydi: sana formatlari, raqamlar, valyuta, saralash va xabarlar tili:</p>
+<table>
+<tr><th>Parametr</th><th>Ta'siri</th></tr>
+<tr><td><code>NLS_LANGUAGE</code></td><td>xabarlar, oy va kun nomlari tili; standart <code>NLS_SORT</code>, <code>NLS_DATE_LANGUAGE</code></td></tr>
+<tr><td><code>NLS_TERRITORY</code></td><td>hudud: haftaning birinchi kuni, sana va raqam formatlari, valyuta belgisi, o'nlik ajratgich</td></tr>
+<tr><td><code>NLS_DATE_FORMAT</code>, <code>NLS_TIMESTAMP_FORMAT</code>, <code>NLS_TIMESTAMP_TZ_FORMAT</code></td><td>sana va vaqtning standart formatlari</td></tr>
+<tr><td><code>NLS_DATE_LANGUAGE</code></td><td>sanalarda oy va kun nomlari tili</td></tr>
+<tr><td><code>NLS_NUMERIC_CHARACTERS</code></td><td>o'nlik va guruh ajratgichlari (masalan, <code>', '</code> yoki <code>'.,'</code>)</td></tr>
+<tr><td><code>NLS_CURRENCY</code>, <code>NLS_ISO_CURRENCY</code>, <code>NLS_DUAL_CURRENCY</code></td><td>mahalliy valyuta belgisi, ISO kodi, ikkilamchi valyuta</td></tr>
+<tr><td><code>NLS_SORT</code>, <code>NLS_COMP</code></td><td>saralash va taqqoslash qoidalari</td></tr>
+<tr><td><code>NLS_LENGTH_SEMANTICS</code></td><td>standart uzunlik semantikasi (<code>BYTE</code> yoki <code>CHAR</code>)</td></tr>
+<tr><td><code>NLS_CALENDAR</code></td><td>taqvim (Gregorian, Hijri va boshqalar)</td></tr>
+</table>
+<p>Ular baza, instans, sessiya (<code>ALTER SESSION</code>, mijozning <code>NLS_LANG</code> muhit o'zgaruvchisi) va hatto alohida funksiya chaqiruvi darajasida (<code>TO_CHAR(sana, 'DD Month', 'NLS_DATE_LANGUAGE=RUSSIAN')</code>) o'rnatilishi mumkin. Joriy qiymatlar <code>NLS_SESSION_PARAMETERS</code> ko'rinishida.</p>
+<p><b>Mijozning <code>NLS_LANG</code> o'zgaruvchisi</b> (masalan, <code>AMERICAN_AMERICA.AL32UTF8</code>) mijoz tomonidagi belgilar to'plamini bildiradi. Agar u noto'g'ri o'rnatilgan bo'lsa (mijoz aslida boshqa kodlashdan foydalansa), Oracle belgilarni noto'g'ri aylantiradi va ma'lumot buziladi. Bu ko'p tilli tizimlarda eng keng tarqalgan muammolardan biri: "savol belgilari" (<code>???</code>) yoki g'alati belgilar.</p>
+
+<h4>Unicode funksiyalari</h4>
+<p>Oracle Unicode bilan ishlash uchun maxsus funksiyalarni beradi:</p>
+<table>
+<tr><th>Funksiya</th><th>Vazifasi</th></tr>
+<tr><td><code>ASCIISTR(s)</code></td><td>ASCII bo'lmagan belgilarni <code>\XXXX</code> (UTF-16 kodi) ko'rinishiga aylantiradi. Qaysi belgi aslida saqlanganini aniqlash uchun juda foydali</td></tr>
+<tr><td><code>UNISTR(s)</code></td><td>teskarisi: <code>\XXXX</code> kodlarini belgilarga aylantiradi. Masalan <code>UNISTR('O\02BBzbek')</code></td></tr>
+<tr><td><code>COMPOSE(s)</code></td><td>asosiy belgi va birikuvchi belgilarni bitta tayyor belgiga birlashtiradi (NFC normalizatsiya)</td></tr>
+<tr><td><code>DECOMPOSE(s)</code></td><td>tayyor belgini asosiy belgi va birikuvchi belgilarga ajratadi</td></tr>
+<tr><td><code>CONVERT(s, maqsad, manba)</code></td><td>satrni bir belgilar to'plamidan boshqasiga aylantiradi</td></tr>
+<tr><td><code>INSTRC</code>, <code>INSTR2</code>, <code>INSTR4</code>, <code>INSTRB</code></td><td><code>INSTR</code> variantlari: to'liq Unicode belgilari, UCS-2 kod birliklari, UCS-4 yoki baytlar bo'yicha</td></tr>
+<tr><td><code>LENGTHC</code>, <code>LENGTH2</code>, <code>LENGTH4</code>, <code>LENGTHB</code></td><td><code>LENGTH</code>ning tegishli variantlari</td></tr>
+<tr><td><code>SUBSTRC</code>, <code>SUBSTR2</code>, <code>SUBSTR4</code>, <code>SUBSTRB</code></td><td><code>SUBSTR</code>ning tegishli variantlari</td></tr>
+</table>
+<pre><code><span class="kw">SELECT</span> <span class="kw">ASCIISTR</span>(<span class="str">'Oʻzbek'</span>)       <span class="kw">AS</span> kodlar,     <span class="com">-- O\02BBzbek</span>
+       <span class="kw">LENGTH</span>(<span class="str">'Oʻzbek'</span>)         <span class="kw">AS</span> belgilar,   <span class="com">-- 6</span>
+       <span class="kw">LENGTHB</span>(<span class="str">'Oʻzbek'</span>)        <span class="kw">AS</span> baytlar     <span class="com">-- 7 (AL32UTF8 bazada)</span>
+  <span class="kw">FROM</span> dual;</code></pre>
+<p><b>Birikuvchi belgilar.</b> Ba'zi belgilarni ikki usulda yozish mumkin: bitta tayyor belgi (masalan, "é" — U+00E9) yoki asosiy harf va birikuvchi diakritik belgi ("e" + U+0301). Ular ekranda bir xil ko'rinadi, lekin satr sifatida farq qiladi. <code>COMPOSE</code> va <code>DECOMPOSE</code> ularni bitta shaklga keltiradi va taqqoslashdan oldin buni qilish kerak.</p>
+
+<h3>Belgilar semantikasi</h3>
+<p>Ustun yoki o'zgaruvchini <code>VARCHAR2(20)</code> deb e'lon qilsangiz, 20 nimani anglatadi: 20 <b>bayt</b>mi yoki 20 <b>belgi</b>mi? Standart bo'yicha — bayt (<code>NLS_LENGTH_SEMANTICS = BYTE</code>). Bir baytli belgilar to'plamida bu farq qilmaydi. UTF-8'da esa farq katta: <code>VARCHAR2(20 BYTE)</code> ustuniga 20 ta kirill harfi sig'maydi (40 bayt kerak) va <code>ORA-12899: value too large for column</code> xatosi chiqadi. PL/SQL'da esa <code>ORA-06502</code>.</p>
+<pre><code><span class="kw">CREATE TABLE</span> mualliflar (
+   ism_lotin   <span class="kw">VARCHAR2</span>(50 <span class="kw">BYTE</span>),
+   ism_kirill  <span class="kw">VARCHAR2</span>(50 <span class="kw">CHAR</span>)     <span class="com">-- 50 belgi, qancha bayt bo'lishidan qat'i nazar</span>
+);
+
+<span class="kw">DECLARE</span>
+   l_ism <span class="kw">VARCHAR2</span>(10 <span class="kw">CHAR</span>);
+<span class="kw">BEGIN</span>
+   l_ism := <span class="str">'Абдулла Қодирий'</span>;      <span class="com">-- 15 belgi: ORA-06502 (lekin sabab bayt emas, belgi)</span>
+<span class="kw">END</span>;</code></pre>
+<p>Butun sessiya yoki baza uchun belgilar semantikasini o'rnatish mumkin:</p>
+<pre><code><span class="kw">ALTER SESSION SET</span> nls_length_semantics = <span class="kw">CHAR</span>;</code></pre>
+<p>Shundan keyin <code>VARCHAR2(50)</code> 50 belgini bildiradi. PL/SQL dasturlari kompilyatsiya paytidagi sozlamani eslab qoladi (<code>USER_PLSQL_OBJECT_SETTINGS</code>).</p>
+<p><b>Muhim cheklovlar:</b> maksimal hajmlar baribir <b>baytlarda</b>. <code>VARCHAR2</code> ustuni 4000 bayt (12c'da <code>MAX_STRING_SIZE = EXTENDED</code> bilan 32 767 bayt), PL/SQL o'zgaruvchisi 32 767 bayt. Ya'ni <code>VARCHAR2(4000 CHAR)</code> ustunga 4000 ta kirill harfi baribir sig'maydi. Kitob ko'rsatadiki, belgilar semantikasi faqat ko'rsatilgan uzunlikni belgi deb hisoblaydi, lekin turning bayt chegarasi o'zgarmaydi.</p>
+<p>Muallif tavsiyasi: belgilar semantikasini ilova dizaynining boshidanoq kiriting. Baytlar semantikasiga juda katta ehtiyoj bo'lmasa, <code>NLS_LENGTH_SEMANTICS</code>ni <code>CHAR</code> qilib qo'ying. Bu ko'p muammolardan qutqaradi.</p>
+
+<h3>Satrlarni saralash tartibi</h3>
+<p>Satrlarni "alifbo tartibida" saralash tilga bog'liq. Masalan, o'zbek lotin alifbosida "Oʻ", "Gʻ", "Sh", "Ch" alohida harflar va alifbo oxirida keladi: <code>... X, Y, Z, Oʻ, Gʻ, Sh, Ch, Ng</code>. Rus tilida "Ё" "Е"dan keyin keladi. Nemis tilida "ä" "a" bilan birga saralanadi. Oracle uch xil saralash turini qo'llab-quvvatlaydi.</p>
+
+<h4>Ikkilik saralash</h4>
+<p><code>NLS_SORT = BINARY</code> — belgilar ularning <b>kod qiymatlari</b> bo'yicha saralanadi. Eng tez usul va indekslardan to'liq foydalanadi. Lekin lingvistik jihatdan noto'g'ri: barcha katta harflar kichiklardan oldin keladi ("Zebra" "apple"dan oldin), diakritik belgili harflar esa oxirga ketadi. Kirill harflari lotindan keyin keladi va hokazo.</p>
+<pre><code><span class="kw">SELECT</span> nomi <span class="kw">FROM</span> kitoblar <span class="kw">ORDER BY</span> nomi;   <span class="com">-- NLS_SORT=BINARY bo'lsa: kod tartibi</span></code></pre>
+
+<h4>Bir tilli saralash</h4>
+<p>Bir tilli (monolingual) saralash — bitta til qoidalari bo'yicha. Masalan, <code>NLS_SORT = GERMAN</code>, <code>RUSSIAN</code>, <code>XSPANISH</code> (ispan tilida "ch" va "ll" alohida harf sifatida). Oracle ikki bosqichda taqqoslaydi: avval asosiy harf qiymatlari (masalan, "a" = "A" = "ä"), teng bo'lsa — ikkilamchi farqlar (diakritika, harf katta-kichikligi).</p>
+<pre><code><span class="kw">SELECT</span> nomi <span class="kw">FROM</span> mualliflar <span class="kw">ORDER BY</span> <span class="kw">NLSSORT</span>(nomi, <span class="str">'NLS_SORT=RUSSIAN'</span>);</code></pre>
+<p><code>NLSSORT</code> funksiyasi bitta so'rov uchun saralashni belgilaydi. <code>_CI</code> (case-insensitive — katta-kichik harfga sezgir emas) va <code>_AI</code> (accent-insensitive — diakritikaga ham sezgir emas) qo'shimchalari 10g'dan mavjud: masalan, <code>BINARY_CI</code>, <code>GERMAN_AI</code>.</p>
+
+<h4>Ko'p tilli saralash</h4>
+<p>Ko'p tilli saralash (<code>GENERIC_M</code>, <code>FRENCH_M</code>, <code>JAPANESE_M</code> va boshqalar; <code>_M</code> qo'shimchasi bilan) ISO 14651 standartiga asoslanadi. U bitta ro'yxatda bir nechta til va yozuv tizimini to'g'ri saralaydi. Uch darajada taqqoslaydi: asosiy (harf), ikkilamchi (diakritika), uchinchi darajali (katta-kichik harf). Bitta ustunda turli tildagi ma'lumotlar bo'lsa, bu eng to'g'ri tanlov.</p>
+<p><b>Lingvistik taqqoslash.</b> <code>NLS_COMP = LINGUISTIC</code> o'rnatilganda <code>WHERE</code> shartlaridagi taqqoslashlar (<code>=</code>, <code>&lt;</code>, <code>LIKE</code>...) ham <code>NLS_SORT</code> qoidalariga amal qiladi. Masalan, <code>NLS_SORT = BINARY_CI</code> bilan katta-kichik harfga sezgir bo'lmagan qidiruv:</p>
+<pre><code><span class="kw">ALTER SESSION SET</span> nls_comp = LINGUISTIC;
+<span class="kw">ALTER SESSION SET</span> nls_sort = BINARY_CI;
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> nomi = <span class="str">'o''tkan kunlar'</span>;   <span class="com">-- "O'tkan kunlar"ni ham topadi</span></code></pre>
+<p>Indeksdan foydalanish uchun lingvistik indeks kerak: <code>CREATE INDEX ... ON kitoblar (NLSSORT(nomi, 'NLS_SORT=BINARY_CI'))</code>.</p>
+<div class="box note"><b class="t">Bugungi kun uchun</b>12.2'dan ustun darajasida <b>collation</b> (taqqoslash qoidasi) e'lon qilish mumkin: <code>nomi VARCHAR2(100) COLLATE BINARY_CI</code>. 12.2'dan Unicode Collation Algorithm (UCA) asosidagi saralashlar ham bor (<code>UCA0700_DUCET</code> va boshqalar). Oracle'da o'zbek tili uchun maxsus saralash qoidalari bo'lmasligi mumkin. Bunday holda o'zbek alifbosi tartibini saqlash uchun maxsus saralash kaliti (masalan, <code>TRANSLATE</code> bilan harflarni tartib kodlariga almashtiruvchi funksiya) yoki tartib jadvali kerak bo'ladi.</div>
+
+<h3>Ko'p tilli axborot qidiruvi</h3>
+<p><b>Axborot qidiruvi</b> (Information Retrieval, IR) — katta matnlar to'plamida so'zlar bo'yicha qidirish. Oracle'da buning uchun <b>Oracle Text</b> (ilgari interMedia Text) ishlatiladi. U matnli ustunlarga <b>matn indekslari</b> yaratadi va <code>CONTAINS</code>, <code>CATSEARCH</code>, <code>MATCHES</code> operatorlari bilan qidiradi. Oddiy <code>LIKE '%so''z%'</code>dan farqli o'laroq, u indeksdan foydalanadi, so'z shakllari, sinonimlar va relevantlik bo'yicha tartiblashni qo'llab-quvvatlaydi.</p>
+<p>Ko'p tilli ma'lumotlar uchun muhim komponentlar:</p>
+<ul>
+<li><b>Lekser</b> (lexer) — matnni so'zlarga (tokenlarga) qanday ajratishni belgilaydi. Ingliz tilida so'zlar bo'shliq bilan ajratiladi, yapon va xitoy tillarida esa bo'shliq yo'q, shuning uchun maxsus lekserlar kerak (<code>JAPANESE_VGRAM_LEXER</code>, <code>CHINESE_LEXER</code>);</li>
+<li><b><code>WORLD_LEXER</code></b> — ko'p tilli matnlar uchun. U har bir matn qismining tilini avtomatik aniqlaydi;</li>
+<li><b><code>MULTI_LEXER</code></b> — har bir qator uchun til ustuniga qarab tegishli lekserni tanlaydi;</li>
+<li><b>To'xtash so'zlari</b> (stopwords) — indekslanmaydigan keng tarqalgan so'zlar ("va", "bilan", "the").</li>
+</ul>
+<pre><code><span class="kw">CREATE INDEX</span> kitob_tavsif_idx <span class="kw">ON</span> kitoblar (tavsif)
+   <span class="kw">INDEXTYPE IS</span> CTXSYS.CONTEXT
+   <span class="kw">PARAMETERS</span> (<span class="str">'LEXER kutubxona_lekser'</span>);
+
+<span class="kw">SELECT</span> nomi, <span class="kw">SCORE</span>(1) <span class="kw">AS</span> relevantlik
+  <span class="kw">FROM</span> kitoblar
+ <span class="kw">WHERE</span> <span class="kw">CONTAINS</span>(tavsif, <span class="str">'tarix AND Samarqand'</span>, 1) &gt; 0
+ <span class="kw">ORDER BY</span> <span class="kw">SCORE</span>(1) <span class="kw">DESC</span>;</code></pre>
+
+<h4>IR va PL/SQL</h4>
+<p>Oracle Text PL/SQL paketlari orqali boshqariladi va kengaytiriladi:</p>
+<ul>
+<li><b><code>CTX_DDL</code></b> — lekserlar, to'xtash so'zlari ro'yxatlari va boshqa sozlamalar ("preferences") yaratish, indekslarni sinxronlash (<code>SYNC_INDEX</code>) va optimallashtirish;</li>
+<li><b><code>CTX_DOC</code></b> — hujjatlarni qayta ishlash: topilgan so'zlarni ajratib ko'rsatish (<code>MARKUP</code>, <code>HIGHLIGHT</code>), hujjat mavzulari va xulosasi;</li>
+<li><b><code>CTX_QUERY</code></b> — so'rov natijalari soni, so'rovlarni tahlil qilish;</li>
+<li><b><code>CTX_THES</code></b> — sinonimlar lug'ati bilan ishlash.</li>
+</ul>
+<pre><code><span class="kw">BEGIN</span>
+   CTX_DDL.CREATE_PREFERENCE(<span class="str">'kutubxona_lekser'</span>, <span class="str">'WORLD_LEXER'</span>);
+<span class="kw">END</span>;
+/
+<span class="com">-- Yangi qatorlar qo'shilgach, indeksni yangilash (CONTEXT indeksi avtomatik yangilanmaydi)</span>
+<span class="kw">EXEC</span> CTX_DDL.SYNC_INDEX(<span class="str">'kitob_tavsif_idx'</span>);</code></pre>
+<p>Kitob misolida bir nechta tildagi kitob tavsiflari uchun <code>WORLD_LEXER</code> bilan indeks yaratiladi va PL/SQL paketi orqali qidiruv amalga oshiriladi. <code>CONTEXT</code> indeksi DML'dan keyin avtomatik yangilanmaydi: uni <code>SYNC_INDEX</code> bilan yoki <code>SYNC (ON COMMIT)</code> parametri bilan yangilash kerak.</p>
+
+<h3>Sana va vaqt</h3>
+<p>Sana va vaqt bilan ishlash (10-bob) globallashtirishning muhim qismi: turli vaqt mintaqalari, turli sana formatlari va turli tillardagi oy nomlari.</p>
+
+<h4>Vaqt belgisi ma'lumot turlari</h4>
+<p>Ko'p mintaqali ilovalar uchun to'g'ri turni tanlash muhim (10-bob):</p>
+<table>
+<tr><th>Tur</th><th>Vaqt mintaqasi</th><th>Qachon ishlatish</th></tr>
+<tr><td><code>DATE</code></td><td>yo'q</td><td>mintaqa muhim bo'lmagan sanalar (tug'ilgan kun)</td></tr>
+<tr><td><code>TIMESTAMP</code></td><td>yo'q</td><td>soniya ulushlari kerak, mintaqa muhim emas</td></tr>
+<tr><td><code>TIMESTAMP WITH TIME ZONE</code></td><td>qiymat bilan saqlanadi</td><td>hodisa qaysi mintaqada bo'lgani muhim bo'lsa</td></tr>
+<tr><td><code>TIMESTAMP WITH LOCAL TIME ZONE</code></td><td>baza mintaqasiga normallashtiriladi, o'qishda sessiya mintaqasiga aylantiriladi</td><td>har bir foydalanuvchi vaqtni o'z mahalliy vaqtida ko'rishi kerak bo'lsa</td></tr>
+</table>
+<p>Kitob <code>TIMESTAMP WITH LOCAL TIME ZONE</code>ni ko'p mintaqali ilovalar uchun ayniqsa qulay deb ko'rsatadi. Masalan, Toshkentdagi foydalanuvchi buyurtma vaqtini Toshkent vaqtida (<code>Asia/Tashkent</code>, UTC+5), Moskvadagi esa Moskva vaqtida ko'radi, garchi bazada bitta qiymat saqlangan bo'lsa ham.</p>
+<pre><code><span class="kw">ALTER SESSION SET</span> time_zone = <span class="str">'Asia/Tashkent'</span>;
+<span class="kw">SELECT</span> buyurtma_vaqti <span class="kw">FROM</span> buyurtmalar;   <span class="com">-- WITH LOCAL TIME ZONE: Toshkent vaqtida</span>
+<span class="kw">ALTER SESSION SET</span> time_zone = <span class="str">'Europe/Moscow'</span>;
+<span class="kw">SELECT</span> buyurtma_vaqti <span class="kw">FROM</span> buyurtmalar;   <span class="com">-- xuddi shu qiymat, Moskva vaqtida</span></code></pre>
+
+<h4>Sana va vaqtni formatlash</h4>
+<p>Sana formatlari ham tilga va hududga bog'liq. <code>TO_CHAR</code>ga uchinchi argument sifatida NLS parametrini berish mumkin:</p>
+<pre><code><span class="kw">SELECT</span> <span class="kw">TO_CHAR</span>(<span class="kw">SYSDATE</span>, <span class="str">'DD Month YYYY'</span>, <span class="str">'NLS_DATE_LANGUAGE=RUSSIAN'</span>) <span class="kw">AS</span> rus,
+       <span class="kw">TO_CHAR</span>(<span class="kw">SYSDATE</span>, <span class="str">'DD Month YYYY'</span>, <span class="str">'NLS_DATE_LANGUAGE=ENGLISH'</span>) <span class="kw">AS</span> ingliz,
+       <span class="kw">TO_CHAR</span>(<span class="kw">SYSDATE</span>, <span class="str">'DL'</span>) <span class="kw">AS</span> uzun_lokal_format,       <span class="com">-- NLS_TERRITORY va NLS_LANGUAGE ga bog'liq</span>
+       <span class="kw">TO_CHAR</span>(<span class="kw">SYSDATE</span>, <span class="str">'DS'</span>) <span class="kw">AS</span> qisqa_lokal_format
+  <span class="kw">FROM</span> dual;</code></pre>
+<p><code>DL</code> (date long) va <code>DS</code> (date short) format elementlari sanani joriy hududning standart formatida chiqaradi. Bu formatni koddan ajratish usuli. <code>TS</code> esa vaqt uchun. Shuningdek, <code>NLS_TERRITORY</code> haftaning birinchi kunini belgilaydi, va bu <code>TRUNC(sana, 'IW')</code>/<code>'D'</code> formatlariga ta'sir qiladi. <code>'D'</code> format elementi (hafta kuni raqami) hududga qarab turli natija beradi, shuning uchun ko'p hududli ilovalarda undan ehtiyotkorlik bilan foydalaning.</p>
+<div class="box tip"><b class="t">O'zbek tili uchun</b>Oracle'da <code>NLS_LANGUAGE = UZBEK</code> va <code>NLS_TERRITORY = UZBEKISTAN</code> mavjud (Oracle versiyasiga qarab ularning to'liqligini tekshiring). Ular mavjud bo'lmasa yoki ehtiyojingizga mos kelmasa, oy nomlarini o'zingiz jadval yoki <code>CASE</code> orqali chiqarishingiz mumkin: <code>TO_CHAR(sana, 'MM')</code> raqami bo'yicha "yanvar", "fevral" va hokazo.</div>
+
+<h3>Valyutani aylantirish</h3>
+<p>Valyuta bilan ishlashning ikki jihati bor: <b>formatlash</b> (valyuta belgisi, ajratgichlar) va <b>aylantirish</b> (bir valyutadan boshqasiga). Formatlash NLS parametrlari orqali boshqariladi:</p>
+<pre><code><span class="kw">SELECT</span> <span class="kw">TO_CHAR</span>(1250000.5, <span class="str">'L999G999G990D00'</span>,
+               <span class="str">'NLS_NUMERIC_CHARACTERS='', '' NLS_CURRENCY=''so''''m '''</span>) <span class="kw">AS</span> narx,
+       <span class="kw">TO_CHAR</span>(1250000.5, <span class="str">'C999G999G990D00'</span>,
+               <span class="str">'NLS_ISO_CURRENCY=UZBEKISTAN'</span>) <span class="kw">AS</span> iso
+  <span class="kw">FROM</span> dual;</code></pre>
+<p>Format elementlari: <code>L</code> — mahalliy valyuta belgisi (<code>NLS_CURRENCY</code>), <code>C</code> — ISO valyuta kodi (<code>NLS_ISO_CURRENCY</code>, masalan UZS), <code>U</code> — ikkilamchi valyuta (<code>NLS_DUAL_CURRENCY</code>), <code>G</code> va <code>D</code> — guruh va o'nlik ajratgichlar (<code>NLS_NUMERIC_CHARACTERS</code>).</p>
+<p><b>Aylantirish</b> esa Oracle'da o'rnatilgan emas: valyuta kurslari o'zgarib turadi va ular ilovaning o'zi tomonidan saqlanishi kerak. Kitob kurslar jadvali va aylantirish funksiyasidan iborat oddiy yechimni ko'rsatadi:</p>
+<pre><code><span class="kw">CREATE TABLE</span> valyuta_kurslari (
+   valyuta      <span class="kw">CHAR</span>(3),
+   sana         <span class="kw">DATE</span>,
+   kurs_uzs     <span class="kw">NUMBER</span>,              <span class="com">-- 1 birlik = n so'm</span>
+   <span class="kw">PRIMARY KEY</span> (valyuta, sana));
+
+<span class="kw">CREATE OR REPLACE FUNCTION</span> aylantir (
+   p_summa  <span class="kw">IN NUMBER</span>, p_dan <span class="kw">IN CHAR</span>, p_ga <span class="kw">IN CHAR</span>, p_sana <span class="kw">IN DATE</span> := <span class="kw">SYSDATE</span>)
+   <span class="kw">RETURN NUMBER</span>
+<span class="kw">IS</span>
+   <span class="kw">FUNCTION</span> kurs (p_v <span class="kw">IN CHAR</span>) <span class="kw">RETURN NUMBER</span> <span class="kw">IS</span>
+      l_k <span class="kw">NUMBER</span>;
+   <span class="kw">BEGIN</span>
+      <span class="kw">IF</span> p_v = <span class="str">'UZS'</span> <span class="kw">THEN RETURN</span> 1; <span class="kw">END IF</span>;
+      <span class="kw">SELECT</span> kurs_uzs <span class="kw">INTO</span> l_k <span class="kw">FROM</span> valyuta_kurslari
+       <span class="kw">WHERE</span> valyuta = p_v
+         <span class="kw">AND</span> sana = (<span class="kw">SELECT MAX</span>(sana) <span class="kw">FROM</span> valyuta_kurslari
+                      <span class="kw">WHERE</span> valyuta = p_v <span class="kw">AND</span> sana &lt;= <span class="kw">TRUNC</span>(p_sana));
+      <span class="kw">RETURN</span> l_k;
+   <span class="kw">END</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">RETURN</span> <span class="kw">ROUND</span>(p_summa * kurs(p_dan) / kurs(p_ga), 2);
+<span class="kw">END</span>;
+/</code></pre>
+<p>Pul summalarini saqlashda valyuta kodini summa bilan birga saqlang. Summani "qaysi valyutada" ekanini bilmasdan aylantirib bo'lmaydi. Hisob-kitoblar uchun <code>NUMBER</code>dan foydalaning, <code>BINARY_DOUBLE</code>dan emas (9-bob).</p>
+
+<h3>PL/SQL uchun Globallashtirish ishlab chiqish to'plami</h3>
+<p><b>GDK</b> (Globalization Development Kit) — ko'p tilli ilovalarni yaratish uchun Java va PL/SQL komponentlari to'plami. Uning PL/SQL qismi ikki paketdan iborat.</p>
+
+<h4>UTL_I18N yordamchi paketi</h4>
+<p><code>UTL_I18N</code> globallashtirishga oid foydali funksiyalarni jamlaydi:</p>
+<table>
+<tr><th>Dastur</th><th>Vazifasi</th></tr>
+<tr><td><code>STRING_TO_RAW</code>, <code>RAW_TO_CHAR</code>, <code>RAW_TO_NCHAR</code></td><td>satrni berilgan belgilar to'plamidagi baytlarga aylantirish va teskarisi (23-bobdagi shifrlashda ishlatilgan)</td></tr>
+<tr><td><code>ESCAPE_REFERENCE</code>, <code>UNESCAPE_REFERENCE</code></td><td>belgilarni HTML/XML havolalariga (<code>&amp;#1234;</code>, <code>&amp;lt;</code>) aylantirish va teskarisi</td></tr>
+<tr><td><code>MAP_CHARSET</code></td><td>Oracle belgilar to'plami nomlarini IANA (veb va pochtada ishlatiladigan) nomlariga aylantirish va teskarisi, masalan <code>AL32UTF8</code> ↔ <code>UTF-8</code></td></tr>
+<tr><td><code>MAP_LANGUAGE_FROM_ISO</code>, <code>MAP_TERRITORY_FROM_ISO</code>, <code>MAP_LOCALE_TO_ISO</code></td><td>ISO lokal kodlarini (masalan, <code>uz-UZ</code>) Oracle tili/hududi nomlariga aylantirish va teskarisi</td></tr>
+<tr><td><code>GET_DEFAULT_CHARSET</code>, <code>GET_DEFAULT_LINGUISTIC_SORT</code>, <code>GET_LOCAL_LANGUAGES</code>, <code>GET_LOCAL_TERRITORIES</code>...</td><td>til yoki hudud uchun tavsiya etiladigan sozlamalar</td></tr>
+<tr><td><code>GET_TRANSLATION</code></td><td>til, hudud, belgilar to'plami nomlarining boshqa tildagi tarjimasi</td></tr>
+<tr><td><code>TRANSLITERATE</code></td><td>yapon yozuvlari orasida transliteratsiya (hiragana ↔ katakana)</td></tr>
+<tr><td><code>VALIDATE_CHARACTER_ENCODING</code></td><td>baytlar to'g'ri kodlanganmi tekshirish (yangi versiyalarda)</td></tr>
+</table>
+<pre><code><span class="com">-- Brauzer yuborgan "uz-UZ" lokalidan Oracle sozlamalarini aniqlash</span>
+<span class="kw">SELECT</span> UTL_I18N.MAP_LANGUAGE_FROM_ISO(<span class="str">'uz-UZ'</span>)  <span class="kw">AS</span> til,
+       UTL_I18N.MAP_TERRITORY_FROM_ISO(<span class="str">'uz-UZ'</span>) <span class="kw">AS</span> hudud,
+       UTL_I18N.MAP_CHARSET(<span class="str">'AL32UTF8'</span>, UTL_I18N.GENERIC_CONTEXT, UTL_I18N.ORACLE_TO_IANA) <span class="kw">AS</span> iana
+  <span class="kw">FROM</span> dual;</code></pre>
+
+<h4>UTL_LMS xatolarni qayta ishlash paketi</h4>
+<p><code>UTL_LMS</code> (Language Message Services) Oracle xato xabarlarini <b>istalgan qo'llab-quvvatlanadigan tilda</b> olish va formatlash imkonini beradi:</p>
+<ul>
+<li><code>GET_MESSAGE(raqam, mahsulot, fayl, til, xabar)</code> — berilgan tildagi xato xabarini oladi. Masalan, foydalanuvchining tiliga qarab <code>ORA-01403</code> xabarini ruscha yoki inglizcha ko'rsatish;</li>
+<li><code>FORMAT_MESSAGE(format, args...)</code> — xabar shabloniga (<code>%s</code>, <code>%d</code>) qiymatlarni joylashtiradi. <code>UTL_FILE.PUTF</code> kabi.</li>
+</ul>
+<pre><code><span class="kw">DECLARE</span>
+   l_xabar <span class="kw">VARCHAR2</span>(512);
+   l_natija <span class="kw">PLS_INTEGER</span>;
+<span class="kw">BEGIN</span>
+   l_natija := UTL_LMS.GET_MESSAGE(1403, <span class="str">'rdbms'</span>, <span class="str">'ora'</span>, <span class="str">'russian'</span>, l_xabar);
+   DBMS_OUTPUT.PUT_LINE(l_xabar);
+   DBMS_OUTPUT.PUT_LINE(UTL_LMS.FORMAT_MESSAGE(<span class="str">'Kitob %s topilmadi (id=%d)'</span>, <span class="str">'Alpomish'</span>, 42));
+<span class="kw">END</span>;</code></pre>
+
+<h4>GDK'ni amalga oshirish variantlari</h4>
+<p>Kitob ko'p tilli ilovani qurishning uch asosiy usulini ko'rib chiqadi. Ular ilova tarkibini (matnlar, nomlar, tavsiflar) turli tillarda qanday saqlashni belgilaydi:</p>
+<ul>
+<li><b>Har bir til uchun alohida ustun</b> — <code>nomi_uz</code>, <code>nomi_ru</code>, <code>nomi_en</code>. Oddiy, lekin yangi til qo'shish sxemani o'zgartirishni talab qiladi.</li>
+<li><b>Har bir til uchun alohida qator</b> (yoki tarjimalar jadvali) — asosiy jadval va <code>til</code> ustunli tarjimalar jadvali: <code>kitob_tarjimalari (kitob_id, til, nomi, tavsif)</code>. Moslashuvchan: yangi til faqat ma'lumot qo'shishni talab qiladi. Ko'rinish (view) yoki paket orqali joriy foydalanuvchi tiliga mos qatorlarni ko'rsatish mumkin.</li>
+<li><b>Har bir til uchun alohida sxema yoki baza</b> — juda katta va mustaqil lokalizatsiyalar uchun. Qo'llab-quvvatlash qiyin.</li>
+</ul>
+<p>Joriy foydalanuvchi tili ilova kontekstida (23-bob) saqlanadi va ko'rinishlarda <code>SYS_CONTEXT</code> orqali ishlatiladi:</p>
+<pre><code><span class="kw">CREATE OR REPLACE VIEW</span> kitoblar_v <span class="kw">AS</span>
+   <span class="kw">SELECT</span> k.id, k.narx,
+          <span class="kw">NVL</span>(t.nomi, d.nomi) <span class="kw">AS</span> nomi            <span class="com">-- tarjima yo'q bo'lsa — standart til</span>
+     <span class="kw">FROM</span> kitoblar k
+     <span class="kw">LEFT JOIN</span> kitob_tarjimalari t
+            <span class="kw">ON</span> t.kitob_id = k.id <span class="kw">AND</span> t.til = <span class="kw">SYS_CONTEXT</span>(<span class="str">'KUTUBXONA_CTX'</span>, <span class="str">'TIL'</span>)
+     <span class="kw">JOIN</span> kitob_tarjimalari d
+            <span class="kw">ON</span> d.kitob_id = k.id <span class="kw">AND</span> d.til = <span class="str">'uz'</span>;</code></pre>
+<p>Muallif xulosasi: globallashtirish ko'p qirrali mavzu, va bu bob uning asosiy jihatlarini qamrab oladi. Batafsil ma'lumot uchun Oracle'ning "Globalization Support Guide" qo'llanmasiga murojaat qiling.</p>
+
+<div class="summary"><h4>Bob xulosasi</h4>
+<ul>
+<li>Yangi bazalarni <code>AL32UTF8</code> bilan yarating. Mijozning <code>NLS_LANG</code> sozlamasi to'g'ri bo'lishi kerak, aks holda ma'lumot buziladi.</li>
+<li>UTF-8'da belgi 1–4 bayt oladi. <code>LENGTH</code> va <code>LENGTHB</code> farq qiladi. <code>NLS_LENGTH_SEMANTICS = CHAR</code>ni boshidan ishlating, lekin bayt chegaralari (4000/32767) saqlanadi.</li>
+<li>Unicode funksiyalari: <code>ASCIISTR</code>, <code>UNISTR</code>, <code>COMPOSE</code>, <code>DECOMPOSE</code>, <code>CONVERT</code>, <code>*C/*2/*4/*B</code> variantlari.</li>
+<li>Saralash: ikkilik, bir tilli, ko'p tilli (<code>_M</code>), <code>_CI</code>/<code>_AI</code>, <code>NLSSORT</code>, <code>NLS_COMP = LINGUISTIC</code> va lingvistik indekslar.</li>
+<li>Oracle Text (<code>WORLD_LEXER</code>, <code>CTX_DDL</code>) bilan ko'p tilli qidiruv. <code>TIMESTAMP WITH LOCAL TIME ZONE</code> va <code>DL</code>/<code>DS</code> formatlari.</li>
+<li>Valyuta: formatlash NLS orqali, aylantirish esa kurslar jadvali bilan. GDK: <code>UTL_I18N</code> va <code>UTL_LMS</code>. Ko'p tilli tarkibni tarjimalar jadvalida saqlang.</li>
+</ul></div>
+</section>
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/site.js"></script>
+</body>
+</html>

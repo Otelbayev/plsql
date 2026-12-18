@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>15-bob. Ma'lumotlarni olish</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ch15">
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<section class="chapter">
+<div class="chapter-label">IV qism · 15-bob</div>
+<h2>Ma'lumotlarni olish</h2>
+<p>PL/SQL'ning eng ko'p bajariladigan vazifasi — bazadan ma'lumot o'qish. Buning uchun PL/SQL <b>kursorlar</b>dan foydalanadi. Bu bobda kursor asoslari, yashirin va aniq kursorlar, ular bilan xatolarni qayta ishlash, <code>SELECT ... FOR UPDATE</code>, kursor o'zgaruvchilari (REF CURSOR) va kursor ifodalari ko'rib chiqiladi. Ko'p qatorni bir zumda o'qish (<code>BULK COLLECT</code>) 21-bobda batafsil yoritiladi.</p>
+
+<h3>Kursor asoslari</h3>
+<p><b>Kursor</b> — SQL operatori uchun ajratilgan xotira sohasiga (SGA'dagi tahlil qilingan operator va natija to'plami) ko'rsatkich. Sodda qilib aytganda, kursor — so'rov natijasi bo'ylab harakatlanuvchi "ko'rsatkich": u natijani qatorma-qator o'qish imkonini beradi.</p>
+<p>PL/SQL'da ma'lumot o'qishning bir necha usuli bor:</p>
+<ul>
+<li><b>Yashirin kursor</b> — <code>SELECT ... INTO</code>: bitta qatorni o'qish. Oracle kursorni o'zi ochadi, o'qiydi va yopadi.</li>
+<li><b>Aniq kursor</b> — <code>CURSOR</code> bilan e'lon qilinadi, <code>OPEN</code>, <code>FETCH</code>, <code>CLOSE</code> bilan boshqariladi.</li>
+<li><b>Kursorli FOR sikli</b> — aniq yoki ichki kursor, ochish/o'qish/yopishni Oracle bajaradi (5-bob).</li>
+<li><b>Kursor o'zgaruvchisi</b> — REF CURSOR; turli so'rovlarga ishora qila oladi va dasturlar orasida uzatiladi.</li>
+<li><b>Kursor ifodasi</b> — <code>CURSOR(...)</code> SQL ichida ichma-ich natija to'plami.</li>
+<li><b>Dinamik SQL</b> — <code>EXECUTE IMMEDIATE</code>, <code>OPEN FOR</code>, <code>DBMS_SQL</code> (16-bob).</li>
+</ul>
+
+<h4>Ma'lumot olish bilan bog'liq ba'zi atamalar</h4>
+<table>
+<tr><th>Atama</th><th>Ma'nosi</th></tr>
+<tr><td><b>Statik SQL</b></td><td>Kompilyatsiya vaqtida to'liq ma'lum bo'lgan SQL — PL/SQL kodida to'g'ridan-to'g'ri yozilgan.</td></tr>
+<tr><td><b>Dinamik SQL</b></td><td>Bajarilish vaqtida satr sifatida yig'iladigan SQL.</td></tr>
+<tr><td><b>Natija to'plami</b> (result set)</td><td>So'rov shartlariga mos keladigan qatorlar to'plami. U <code>OPEN</code> paytida "muzlatiladi".</td></tr>
+<tr><td><b>Yashirin kursor</b></td><td>Har bir DML va <code>SELECT INTO</code> uchun Oracle avtomatik yaratadigan kursor; atributlari <code>SQL%</code>.</td></tr>
+<tr><td><b>Aniq kursor</b></td><td>Dasturchi <code>CURSOR nom IS SELECT ...</code> bilan e'lon qiladigan kursor.</td></tr>
+<tr><td><b>Kursor o'zgaruvchisi</b></td><td>REF CURSOR turidagi o'zgaruvchi — kursor obyektiga ko'rsatkich.</td></tr>
+<tr><td><b>Kursor atributi</b></td><td><code>%FOUND</code>, <code>%NOTFOUND</code>, <code>%ROWCOUNT</code>, <code>%ISOPEN</code> — kursor holati haqida ma'lumot.</td></tr>
+<tr><td><b>SELECT FOR UPDATE</b></td><td>O'qilgan qatorlarni o'zgartirish uchun oldindan bloklovchi so'rov.</td></tr>
+<tr><td><b>Ommaviy ishlov</b> (bulk processing)</td><td>Ko'p qatorni bitta murojaatda o'qish/yozish (<code>BULK COLLECT</code>, <code>FORALL</code>).</td></tr>
+</table>
+
+<h4>Odatiy so'rov amallari</h4>
+<p>Qanday kursor ishlatilishidan qat'i nazar, Oracle bir xil bosqichlarni bajaradi:</p>
+<ol>
+<li><b>Tahlil (parse)</b> — SQL sintaksisi, obyektlar va imtiyozlarni tekshirish, bajarish rejasini tuzish. Agar bir xil SQL avval tahlil qilingan bo'lsa, umumiy hovuzdan (shared pool) qayta ishlatiladi ("yumshoq tahlil").</li>
+<li><b>Bog'lash (bind)</b> — o'zgaruvchilar qiymatlarini SQL'ga berish. PL/SQL statik SQL'da buni avtomatik qiladi.</li>
+<li><b>Ochish (open)</b> — natija to'plamini aniqlash; aynan shu paytda <b>o'qish izchilligi</b> nuqtasi belgilanadi: ochilgandan keyingi boshqa sessiyalarning <code>COMMIT</code>lari kursorga ko'rinmaydi. <code>FOR UPDATE</code> bo'lsa, qatorlar shu paytda bloklanadi.</li>
+<li><b>Bajarish (execute)</b> — so'rov SQL dvigatelida ishga tushadi.</li>
+<li><b>O'qish (fetch)</b> — navbatdagi qator(lar) PL/SQL o'zgaruvchilariga o'tkaziladi. Qatorlar tugagandan keyin <code>FETCH</code> xato bermaydi — shunchaki hech narsa qilmaydi va <code>%NOTFOUND</code> <code>TRUE</code> bo'ladi.</li>
+<li><b>Yopish (close)</b> — kursor resurslarini bo'shatish. Yopilgan kursordan o'qib bo'lmaydi.</li>
+</ol>
+
+<h4>Kursor atributlari bilan tanishuv</h4>
+<p>Aniq kursor uchun atributlar <code>kursor_nomi%ATRIBUT</code>, yashirin kursor uchun <code>SQL%ATRIBUT</code> ko'rinishida yoziladi:</p>
+<table>
+<tr><th>Atribut</th><th>Qaytaradi</th></tr>
+<tr><td><code>%FOUND</code></td><td>oxirgi <code>FETCH</code> qator qaytargan bo'lsa <code>TRUE</code></td></tr>
+<tr><td><code>%NOTFOUND</code></td><td>oxirgi <code>FETCH</code> qator qaytarmagan bo'lsa <code>TRUE</code></td></tr>
+<tr><td><code>%ROWCOUNT</code></td><td>hozirgacha o'qilgan qatorlar soni</td></tr>
+<tr><td><code>%ISOPEN</code></td><td>kursor ochiq bo'lsa <code>TRUE</code></td></tr>
+<tr><td><code>%BULK_ROWCOUNT</code>, <code>%BULK_EXCEPTIONS</code></td><td><code>FORALL</code> uchun (21-bob)</td></tr>
+</table>
+<p>Aniq kursor uchun atributlarning qiymatlari turli paytlarda:</p>
+<table>
+<tr><th>Payt</th><th><code>%FOUND</code></th><th><code>%NOTFOUND</code></th><th><code>%ISOPEN</code></th><th><code>%ROWCOUNT</code></th></tr>
+<tr><td><code>OPEN</code>dan oldin</td><td>xato</td><td>xato</td><td>FALSE</td><td>xato</td></tr>
+<tr><td><code>OPEN</code>dan keyin</td><td>NULL</td><td>NULL</td><td>TRUE</td><td>0</td></tr>
+<tr><td>1-<code>FETCH</code>dan keyin (qator bor)</td><td>TRUE</td><td>FALSE</td><td>TRUE</td><td>1</td></tr>
+<tr><td>Oxirgi qatordan keyingi <code>FETCH</code></td><td>FALSE</td><td>TRUE</td><td>TRUE</td><td>jami qatorlar</td></tr>
+<tr><td><code>CLOSE</code>dan keyin</td><td>xato</td><td>xato</td><td>FALSE</td><td>xato</td></tr>
+</table>
+<p>"Xato" — <code>INVALID_CURSOR</code> (<code>ORA-01001</code>). <code>%ISOPEN</code>ni esa har doim tekshirish mumkin.</p>
+
+<h4>Kursorda PL/SQL o'zgaruvchilariga murojaat qilish</h4>
+<p>Kursor so'rovida PL/SQL o'zgaruvchilari, parametrlar va ifodalar ishlatilishi mumkin — ular bog'lanuvchi o'zgaruvchilarga aylanadi. Muhim: o'zgaruvchi qiymati <b>OPEN paytida</b> olinadi. Kursor ochilgandan keyin o'zgaruvchini o'zgartirish natija to'plamiga ta'sir qilmaydi:</p>
+<pre><code><span class="kw">DECLARE</span>
+   l_min <span class="kw">NUMBER</span> := 300;
+   <span class="kw">CURSOR</span> c_qalin <span class="kw">IS</span> <span class="kw">SELECT</span> nomi <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> sahifalar &gt; l_min;
+<span class="kw">BEGIN</span>
+   <span class="kw">OPEN</span> c_qalin;     <span class="com">-- shu yerda l_min = 300 olinadi</span>
+   l_min := 1000;    <span class="com">-- ochiq kursorga ta'sir qilmaydi</span>
+   ...
+<span class="kw">END</span>;</code></pre>
+<p>Nom to'qnashuvi masalasi bu yerda ham bor: agar o'zgaruvchi nomi ustun nomiga teng bo'lsa, SQL ustunni tanlaydi. Lokal o'zgaruvchilar o'rniga kursor <b>parametrlari</b>dan foydalanish (pastda) — toza va tavsiya etilgan usul.</p>
+
+<h4>Aniq va yashirin kursor orasida tanlash</h4>
+<p>Yillar davomida "aniq kursor har doim tezroq" degan afsona yurgan edi: go'yo <code>SELECT INTO</code> <code>TOO_MANY_ROWS</code>ni tekshirish uchun ikkinchi marta o'qiydi. Zamonaviy Oracle'da bu to'g'ri emas — <code>SELECT INTO</code> ko'pincha tezroq yoki bir xil. Kitob tavsiyasi:</p>
+<ul>
+<li><b>Bitta qator</b> o'qish uchun — <code>SELECT INTO</code> (yashirin kursor). U qisqa, aniq va tez.</li>
+<li><b>Ko'p qator</b> uchun — <code>BULK COLLECT</code> yoki kursorli <code>FOR</code> sikli (10g'dan u avtomatik 100 qatorlik paketlarda o'qiydi).</li>
+<li>O'qish jarayonini nozik boshqarish kerak bo'lsa (masalan, birinchi bir nechta qatordan keyin to'xtash, ikki kursorni parallel o'qish) — aniq kursor.</li>
+<li>Muhimrog'i: so'rovni qayta ishlatiladigan funksiya yoki paket ichiga yashiring, shunda bir xil SQL ilovaning turli joylarida takrorlanmaydi.</li>
+</ul>
+
+<h3>Yashirin kursorlar bilan ishlash</h3>
+<p>Yashirin kursor — bu shunchaki PL/SQL blokidagi <code>SELECT ... INTO</code> operatori:</p>
+<pre><code><span class="kw">SELECT</span> ustunlar_ro'yxati
+  [<span class="kw">BULK COLLECT</span>] <span class="kw">INTO</span> o'zgaruvchilar_ro'yxati
+  ... so'rovning qolgan qismi ...</code></pre>
+<p>Oracle kursorni avtomatik ochadi, o'qiydi va yopadi. <code>INTO</code> ro'yxatidagi o'zgaruvchilar soni va turlari tanlangan ustunlarga mos bo'lishi kerak (yoki bitta yozuv).</p>
+
+<h4>Yashirin kursor misollari</h4>
+<pre><code><span class="com">-- Bitta qiymat:</span>
+<span class="kw">SELECT</span> <span class="kw">COUNT</span>(*) <span class="kw">INTO</span> l_soni <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> muallif = p_muallif;
+
+<span class="com">-- Bir nechta ustun:</span>
+<span class="kw">SELECT</span> nomi, sahifalar <span class="kw">INTO</span> l_nomi, l_sahifalar <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> id = p_id;
+
+<span class="com">-- Butun qator yozuvga:</span>
+<span class="kw">SELECT</span> * <span class="kw">INTO</span> r_kitob <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> id = p_id;</code></pre>
+<p>Kitobning muhim maslahati: bunday so'rovlarni funksiyaga o'rang — <b>"so'rovni yashirish"</b>:</p>
+<pre><code><span class="kw">FUNCTION</span> kitob (p_id <span class="kw">IN</span> kitoblar.id%<span class="kw">TYPE</span>) <span class="kw">RETURN</span> kitoblar%<span class="kw">ROWTYPE</span>
+<span class="kw">IS</span>
+   r kitoblar%<span class="kw">ROWTYPE</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">SELECT</span> * <span class="kw">INTO</span> r <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> id = p_id;
+   <span class="kw">RETURN</span> r;
+<span class="kw">END</span>;</code></pre>
+<p>Endi ilovaning hamma joyi bir xil, optimallashtirilgan, sinovdan o'tgan so'rovdan foydalanadi; so'rovni o'zgartirish kerak bo'lsa — bitta joyda.</p>
+
+<h4>Yashirin kursorlar bilan xatolarni qayta ishlash</h4>
+<p><code>SELECT INTO</code> <b>aynan bitta</b> qator qaytarishi kerak. Aks holda:</p>
+<ul>
+<li>hech qator topilmasa — <code>NO_DATA_FOUND</code> (<code>ORA-01403</code>);</li>
+<li>bittadan ko'p topilsa — <code>TOO_MANY_ROWS</code> (<code>ORA-01422</code>).</li>
+</ul>
+<p>Bu istisnolarni <b>kutilgan holat</b> sifatida qayta ishlash uchun so'rovni alohida ichki blokka yoki funksiyaga joylashtiring:</p>
+<pre><code><span class="kw">FUNCTION</span> kitob_bormi (p_isbn <span class="kw">IN VARCHAR2</span>) <span class="kw">RETURN BOOLEAN</span>
+<span class="kw">IS</span>
+   l_id kitoblar.id%<span class="kw">TYPE</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">SELECT</span> id <span class="kw">INTO</span> l_id <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> isbn = p_isbn;
+   <span class="kw">RETURN TRUE</span>;
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN NO_DATA_FOUND THEN</span>
+      <span class="kw">RETURN FALSE</span>;                <span class="com">-- kutilgan holat</span>
+   <span class="kw">WHEN TOO_MANY_ROWS THEN</span>
+      jurnal_pkg.xato_yoz;          <span class="com">-- ma'lumotlar yaxlitligi buzilgan!</span>
+      <span class="kw">RAISE</span>;
+<span class="kw">END</span>;</code></pre>
+<p>Agar "topilmadi" mumkin bo'lgan holat bo'lsa va standart qiymat kerak bo'lsa, agregat hiylasi ham bor: <code>SELECT MAX(nomi) INTO l_nomi FROM kitoblar WHERE id = p_id;</code> — agregat doim bitta qator qaytaradi (topilmasa NULL), shuning uchun istisno bo'lmaydi. Lekin bu niyatni yashiradi; aniq ishlov afzal.</p>
+<p>Agar ko'p qatorlardan bittasi kerak bo'lsa, buni aniq ko'rsating: <code>WHERE ROWNUM = 1</code> yoki 12c'dan <code>FETCH FIRST 1 ROW ONLY</code>.</p>
+
+<h4>Yashirin SQL kursor atributlari</h4>
+<p><code>SELECT INTO</code>dan keyin <code>SQL%</code> atributlari ham to'ldiriladi:</p>
+<table>
+<tr><th>Atribut</th><th><code>SELECT INTO</code>dan keyin</th></tr>
+<tr><td><code>SQL%FOUND</code></td><td>bitta qator o'qilgan bo'lsa <code>TRUE</code></td></tr>
+<tr><td><code>SQL%NOTFOUND</code></td><td>—, chunki qator yo'q bo'lsa istisno ko'tariladi va bu nuqtaga yetib kelinmaydi</td></tr>
+<tr><td><code>SQL%ROWCOUNT</code></td><td>1 (yoki <code>BULK COLLECT</code>da — o'qilgan qatorlar soni)</td></tr>
+<tr><td><code>SQL%ISOPEN</code></td><td>har doim <code>FALSE</code></td></tr>
+</table>
+<p>Amalda <code>SELECT INTO</code> uchun bu atributlar kam ishlatiladi; ular asosan DML uchun foydali (14-bob). Esda tuting: ular sessiyadagi <b>eng oxirgi</b> yashirin SQL'ga taalluqli, hatto u boshqa dastur ichida bajarilgan bo'lsa ham.</p>
+
+<h3>Aniq kursorlar bilan ishlash</h3>
+<p>Aniq kursor — e'lon bo'limida nom berilgan <code>SELECT</code>. Uni ishlatish to'rt bosqichdan iborat: e'lon qilish, ochish, o'qish, yopish.</p>
+<pre><code><span class="kw">DECLARE</span>
+   <span class="kw">CURSOR</span> c_kitoblar <span class="kw">IS</span>
+      <span class="kw">SELECT</span> id, nomi, sahifalar <span class="kw">FROM</span> kitoblar <span class="kw">ORDER BY</span> nomi;
+   r_kitob c_kitoblar%<span class="kw">ROWTYPE</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">OPEN</span> c_kitoblar;
+   <span class="kw">LOOP</span>
+      <span class="kw">FETCH</span> c_kitoblar <span class="kw">INTO</span> r_kitob;
+      <span class="kw">EXIT WHEN</span> c_kitoblar%<span class="kw">NOTFOUND</span>;
+      DBMS_OUTPUT.PUT_LINE(r_kitob.nomi);
+   <span class="kw">END LOOP</span>;
+   <span class="kw">CLOSE</span> c_kitoblar;
+<span class="kw">END</span>;</code></pre>
+
+<h4>Aniq kursorlarni e'lon qilish</h4>
+<pre><code><span class="kw">CURSOR</span> nom [ ( parametr [, parametr ...] ) ]
+   [ <span class="kw">RETURN</span> qaytariladigan_tur ]
+   <span class="kw">IS</span> <span class="kw">SELECT</span> ...;</code></pre>
+<pre><code><span class="kw">CURSOR</span> c_hammasi <span class="kw">IS SELECT</span> * <span class="kw">FROM</span> kitoblar;                    <span class="com">-- parametrsiz</span>
+<span class="kw">CURSOR</span> c_muallif (p_muallif <span class="kw">VARCHAR2</span>) <span class="kw">IS</span>                         <span class="com">-- parametrli</span>
+   <span class="kw">SELECT</span> * <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> muallif = p_muallif;
+<span class="kw">CURSOR</span> c_nomlar <span class="kw">RETURN</span> kitoblar%<span class="kw">ROWTYPE IS</span>                        <span class="com">-- RETURN bandi bilan</span>
+   <span class="kw">SELECT</span> * <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> sahifalar &gt; 100;</code></pre>
+<p><b>Kursor nomi</b> o'zgaruvchi emas — u identifikator. Unga qiymat berib bo'lmaydi va ifodada ishlatib bo'lmaydi.</p>
+<p><b>Paketlarda kursor e'lon qilish.</b> Kursorni paket spetsifikatsiyasida e'lon qilish uni butun ilova uchun qayta ishlatiladigan qiladi. Bunda <code>RETURN</code> bandi yordamida spetsifikatsiyada faqat kursor "sarlavhasini" ko'rsatib, so'rovning o'zini paket tanasida yashirish mumkin:</p>
+<pre><code><span class="kw">CREATE OR REPLACE PACKAGE</span> kitob_kursorlar <span class="kw">IS</span>
+   <span class="kw">CURSOR</span> c_muallif (p_muallif <span class="kw">VARCHAR2</span>) <span class="kw">RETURN</span> kitoblar%<span class="kw">ROWTYPE</span>;   <span class="com">-- faqat sarlavha</span>
+<span class="kw">END</span>;
+/
+<span class="kw">CREATE OR REPLACE PACKAGE BODY</span> kitob_kursorlar <span class="kw">IS</span>
+   <span class="kw">CURSOR</span> c_muallif (p_muallif <span class="kw">VARCHAR2</span>) <span class="kw">RETURN</span> kitoblar%<span class="kw">ROWTYPE</span>
+   <span class="kw">IS</span> <span class="kw">SELECT</span> * <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> muallif = p_muallif <span class="kw">ORDER BY</span> nomi;
+<span class="kw">END</span>;
+/</code></pre>
+<p>Afzalliklari: so'rov tafsilotlari yashirinadi; so'rov o'zgarsa, faqat paket tanasi qayta kompilyatsiya qilinadi va spetsifikatsiyaga bog'liq dasturlar yaroqsiz bo'lib qolmaydi. Ammo diqqat: paket darajasidagi kursor <b>sessiya davomida ochiq qolishi</b> mumkin — uni doim aniq yoping, aks holda keyingi <code>OPEN</code> <code>CURSOR_ALREADY_OPEN</code> xatosini beradi.</p>
+
+<h4>Aniq kursorlarni ochish</h4>
+<pre><code><span class="kw">OPEN</span> kursor_nomi [ ( argumentlar ) ];</code></pre>
+<p><code>OPEN</code> so'rovni tahlil qiladi, o'zgaruvchilarni bog'laydi va bajaradi, natija to'plamini aniqlaydi va (agar <code>FOR UPDATE</code> bo'lsa) qatorlarni bloklaydi. Bu paytda hali hech qanday qator PL/SQL'ga o'qilmaydi. Allaqachon ochiq kursorni ochish — <code>CURSOR_ALREADY_OPEN</code> (<code>ORA-06511</code>). Ehtiyot uchun:</p>
+<pre><code><span class="kw">IF NOT</span> c_kitoblar%<span class="kw">ISOPEN</span> <span class="kw">THEN</span>
+   <span class="kw">OPEN</span> c_kitoblar;
+<span class="kw">END IF</span>;</code></pre>
+
+<h4>Aniq kursorlardan o'qish</h4>
+<pre><code><span class="kw">FETCH</span> kursor_nomi <span class="kw">INTO</span> yozuv | o'zgaruvchi [, o'zgaruvchi ...];
+<span class="kw">FETCH</span> kursor_nomi <span class="kw">BULK COLLECT INTO</span> to'plam(lar) [<span class="kw">LIMIT</span> n];</code></pre>
+<p><code>FETCH</code> navbatdagi qatorni o'qiydi. Eng ishonchli usul — kursor bilan bir xil tuzilmali yozuvga o'qish: <code>kursor%ROWTYPE</code>. Ro'yxatdagi o'zgaruvchilar soni ustunlar soniga mos bo'lmasa — kompilyatsiya xatosi.</p>
+<p>Qatorlar tugaganda <code>FETCH</code> xato bermaydi va o'zgaruvchilarni <b>o'zgartirmaydi</b> — ularda oxirgi qator qiymatlari qoladi. Shuning uchun <code>EXIT WHEN c%NOTFOUND</code> <code>FETCH</code>dan <b>darhol keyin</b> bo'lishi kerak, aks holda oxirgi qator ikki marta qayta ishlanadi:</p>
+<pre><code><span class="com">-- XATO: oxirgi kitob ikki marta chiqadi</span>
+<span class="kw">LOOP</span>
+   <span class="kw">FETCH</span> c <span class="kw">INTO</span> r;
+   DBMS_OUTPUT.PUT_LINE(r.nomi);
+   <span class="kw">EXIT WHEN</span> c%<span class="kw">NOTFOUND</span>;
+<span class="kw">END LOOP</span>;</code></pre>
+<p>Yopilgan yoki hali ochilmagan kursordan o'qish — <code>INVALID_CURSOR</code>.</p>
+
+<h4>Aniq kursorlardagi ustun taxalluslari</h4>
+<p>Agar kursor so'rovida hisoblangan ifoda bo'lsa (<code>sahifalar * 2</code>, <code>COUNT(*)</code>, <code>UPPER(nomi)</code>), uni yozuv maydoni sifatida ishlatish uchun <b>taxallus</b> (alias) kerak:</p>
+<pre><code><span class="kw">CURSOR</span> c_stat <span class="kw">IS</span>
+   <span class="kw">SELECT</span> muallif,
+          <span class="kw">COUNT</span>(*)        kitob_soni,
+          <span class="kw">SUM</span>(sahifalar)  jami_sahifa
+     <span class="kw">FROM</span> kitoblar
+    <span class="kw">GROUP BY</span> muallif;
+r c_stat%<span class="kw">ROWTYPE</span>;
+...
+DBMS_OUTPUT.PUT_LINE(r.muallif || <span class="str">': '</span> || r.kitob_soni);</code></pre>
+<p>Taxalluslarsiz <code>%ROWTYPE</code> yozuvini e'lon qilib bo'lmaydi (yoki maydonga murojaat qilib bo'lmaydi). Kursorli <code>FOR</code> siklida ham xuddi shunday.</p>
+
+<h4>Aniq kursorlarni yopish</h4>
+<pre><code><span class="kw">CLOSE</span> kursor_nomi;</code></pre>
+<p>Yopish resurslarni bo'shatadi (xotira, ochiq kursorlar hisoblagichi). Nima uchun bu muhim:</p>
+<ul>
+<li>sessiyada ochiq kursorlar soni <code>OPEN_CURSORS</code> parametri bilan cheklangan — oshib ketsa <code>ORA-01000: maximum open cursors exceeded</code>;</li>
+<li><b>lokal</b> kursor blok tugaganda avtomatik yopiladi, lekin <b>paket darajasidagi</b> kursor sessiya oxirigacha ochiq qoladi;</li>
+<li>istisno ishlovchisida ham kursorni yopishni unutmang.</li>
+</ul>
+<pre><code><span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN OTHERS THEN</span>
+      <span class="kw">IF</span> c_kitoblar%<span class="kw">ISOPEN</span> <span class="kw">THEN</span>
+         <span class="kw">CLOSE</span> c_kitoblar;
+      <span class="kw">END IF</span>;
+      <span class="kw">RAISE</span>;</code></pre>
+<p>Ochilmagan kursorni yopish — <code>INVALID_CURSOR</code>. Kursorli <code>FOR</code> sikli bularning barchasini avtomatik bajaradi — jumladan, istisno bilan chiqqanda ham kursorni yopadi. Bu uning katta afzalligi.</p>
+
+<h4>Aniq kursor atributlari</h4>
+<p>Atributlar yuqoridagi jadvalda keltirilgan. Ularni ishlatishning odatiy usullari:</p>
+<pre><code><span class="kw">FETCH</span> c <span class="kw">INTO</span> r;
+<span class="kw">IF</span> c%<span class="kw">FOUND</span> <span class="kw">THEN</span> ...                              <span class="com">-- qator o'qildimi</span>
+<span class="kw">EXIT WHEN</span> c%<span class="kw">NOTFOUND</span> <span class="kw">OR</span> c%<span class="kw">ROWCOUNT</span> &gt; 10;      <span class="com">-- eng ko'pi 10 ta qator</span>
+<span class="kw">IF</span> c%<span class="kw">ISOPEN</span> <span class="kw">THEN CLOSE</span> c; <span class="kw">END IF</span>;</code></pre>
+<p>Kursorli <code>FOR</code> siklidan keyin kursor yopiladi, shuning uchun sikldan keyin uning atributlariga murojaat qilish xato beradi. Agar nechta qator qayta ishlanganini bilish kerak bo'lsa, sikl ichida hisoblagich yuriting.</p>
+
+<h4>Kursor parametrlari</h4>
+<p>Kursor parametrlari kursorni qayta ishlatiladigan qiladi va tashqi o'zgaruvchilarga bog'liqlikni yo'q qiladi:</p>
+<pre><code><span class="kw">DECLARE</span>
+   <span class="kw">CURSOR</span> c_kitoblar (p_muallif <span class="kw">IN VARCHAR2</span>,
+                      p_min     <span class="kw">IN NUMBER DEFAULT</span> 0)
+   <span class="kw">IS</span>
+      <span class="kw">SELECT</span> nomi, sahifalar
+        <span class="kw">FROM</span> kitoblar
+       <span class="kw">WHERE</span> muallif = p_muallif
+         <span class="kw">AND</span> sahifalar &gt;= p_min;
+<span class="kw">BEGIN</span>
+   <span class="kw">FOR</span> r <span class="kw">IN</span> c_kitoblar(<span class="str">'Alisher Navoiy'</span>) <span class="kw">LOOP</span> ... <span class="kw">END LOOP</span>;
+   <span class="kw">FOR</span> r <span class="kw">IN</span> c_kitoblar(<span class="str">'Abdulla Qodiriy'</span>, 300) <span class="kw">LOOP</span> ... <span class="kw">END LOOP</span>;
+   <span class="kw">OPEN</span> c_kitoblar(p_muallif =&gt; <span class="str">'Cho''lpon'</span>);
+   ...
+<span class="kw">END</span>;</code></pre>
+<p>Qoidalar:</p>
+<ul>
+<li>Parametr doirasi — faqat kursor so'rovi ichida.</li>
+<li>Parametrlar faqat <code>IN</code> rejimida bo'ladi (<code>OUT</code>/<code>IN OUT</code> mumkin emas).</li>
+<li>Turi uzunliksiz ko'rsatiladi: <code>VARCHAR2</code>, <code>VARCHAR2(100)</code> emas.</li>
+<li>Standart qiymatlar va nomli yozuv (<code>=&gt;</code>) ishlatilishi mumkin.</li>
+<li>Parametrlarni o'zgaruvchilar kabi so'rovning istalgan joyida — <code>SELECT</code> ro'yxati, <code>WHERE</code>, <code>ORDER BY</code> va hokazoda ishlatish mumkin, lekin jadval yoki ustun <b>nomi</b> sifatida emas (buning uchun dinamik SQL kerak).</li>
+</ul>
+
+<h3>SELECT ... FOR UPDATE</h3>
+<p>Odatda <code>SELECT</code> qatorlarni bloklamaydi. Agar siz qatorlarni o'qib, keyin ularni o'zgartirmoqchi bo'lsangiz va bu orada boshqa sessiya ularni o'zgartirmasligi kerak bo'lsa, <code>FOR UPDATE</code> ishlating — u <code>OPEN</code> paytida barcha mos qatorlarni bloklaydi:</p>
+<pre><code><span class="kw">CURSOR</span> c_qarzdorlar <span class="kw">IS</span>
+   <span class="kw">SELECT</span> id, qoldiq <span class="kw">FROM</span> hisoblar <span class="kw">WHERE</span> qoldiq &lt; 0
+   <span class="kw">FOR UPDATE</span>;
+
+<span class="kw">CURSOR</span> c_kitob_ijara <span class="kw">IS</span>
+   <span class="kw">SELECT</span> k.nomi, i.qaytarish_sanasi
+     <span class="kw">FROM</span> kitoblar k <span class="kw">JOIN</span> ijara i <span class="kw">ON</span> i.kitob_id = k.id
+   <span class="kw">FOR UPDATE OF</span> i.qaytarish_sanasi;     <span class="com">-- faqat ijara jadvali qatorlari bloklanadi</span></code></pre>
+<p>Variantlar:</p>
+<ul>
+<li><code>FOR UPDATE</code> — so'rovdagi <b>barcha</b> jadvallarning mos qatorlari bloklanadi.</li>
+<li><code>FOR UPDATE OF ustun</code> — faqat shu ustun tegishli bo'lgan jadval(lar)ning qatorlari bloklanadi. Ustun nomi faqat jadvalni ko'rsatadi; boshqa ustunlarni ham yangilash mumkin.</li>
+<li><code>NOWAIT</code> — qator boshqa sessiya tomonidan bloklangan bo'lsa, kutmasdan darhol <code>ORA-00054</code>.</li>
+<li><code>WAIT n</code> — eng ko'pi n soniya kutish (9i'dan).</li>
+<li><code>SKIP LOCKED</code> — bloklangan qatorlarni o'tkazib yuborish (11g'dan rasmiy); navbat jadvallarini bir nechta ishchi parallel qayta ishlashida foydali.</li>
+</ul>
+<p>Muhim: <code>FOR UPDATE</code> <b>OPEN paytida</b> barcha mos qatorlarni bloklaydi, birinchi <code>FETCH</code>da emas. Katta natija to'plamida bu ko'p qatorni uzoq vaqt bloklashi mumkin.</p>
+
+<h4>COMMIT bilan bloklarni bo'shatish</h4>
+<p><code>COMMIT</code> yoki <code>ROLLBACK</code> barcha bloklarni bo'shatadi. Shu sababli <code>FOR UPDATE</code> kursoridan <code>COMMIT</code>dan keyin o'qishni davom ettirib bo'lmaydi:</p>
+<pre><code><span class="kw">FOR</span> r <span class="kw">IN</span> c_qarzdorlar <span class="kw">LOOP</span>
+   <span class="kw">UPDATE</span> hisoblar <span class="kw">SET</span> jarima = 1000 <span class="kw">WHERE</span> id = r.id;
+   <span class="kw">COMMIT</span>;     <span class="com">-- keyingi FETCH: ORA-01002: fetch out of sequence</span>
+<span class="kw">END LOOP</span>;</code></pre>
+<p>Yechim: <code>COMMIT</code>ni sikldan keyin qiling. Agar oraliq <code>COMMIT</code>lar haqiqatan kerak bo'lsa (juda katta hajm), <code>FOR UPDATE</code>siz kursor va birlamchi kalit bo'yicha yangilash ishlating — lekin bunda blokirovka kafolati yo'qoladi.</p>
+
+<h4>WHERE CURRENT OF bandi</h4>
+<p><code>FOR UPDATE</code> kursori bilan o'qilgan <b>joriy</b> qatorni yangilash yoki o'chirish uchun maxsus band:</p>
+<pre><code><span class="kw">DECLARE</span>
+   <span class="kw">CURSOR</span> c_ijara <span class="kw">IS</span>
+      <span class="kw">SELECT</span> kitob_id, qaytarish_sanasi <span class="kw">FROM</span> ijara
+       <span class="kw">WHERE</span> qaytarilgan = <span class="str">'N'</span>
+      <span class="kw">FOR UPDATE OF</span> jarima;
+<span class="kw">BEGIN</span>
+   <span class="kw">FOR</span> r <span class="kw">IN</span> c_ijara <span class="kw">LOOP</span>
+      <span class="kw">IF</span> r.qaytarish_sanasi &lt; <span class="kw">TRUNC</span>(<span class="kw">SYSDATE</span>) <span class="kw">THEN</span>
+         <span class="kw">UPDATE</span> ijara
+            <span class="kw">SET</span> jarima = (<span class="kw">TRUNC</span>(<span class="kw">SYSDATE</span>) - r.qaytarish_sanasi) * 500
+          <span class="kw">WHERE CURRENT OF</span> c_ijara;
+      <span class="kw">END IF</span>;
+   <span class="kw">END LOOP</span>;
+   <span class="kw">COMMIT</span>;
+<span class="kw">END</span>;</code></pre>
+<p><code>WHERE CURRENT OF</code> qatorni ROWID orqali topadi — tez va aniq. Asosiy afzallik: <code>WHERE</code> shartini takrorlash shart emas; agar kursor so'rovi o'zgarsa, yangilash kodi o'zgarmaydi. Bu band faqat <code>FOR UPDATE</code> bilan e'lon qilingan kursor uchun ishlaydi.</p>
+
+<h3>Kursor o'zgaruvchilari va REF CURSOR'lar</h3>
+<p><b>Kursor o'zgaruvchisi</b> — kursor obyektiga ko'rsatkich saqlovchi o'zgaruvchi. Statik kursor bitta so'rovga "mixlangan" bo'lsa, kursor o'zgaruvchisi turli paytlarda turli so'rovlarga ishora qilishi mumkin, uni boshqa o'zgaruvchiga o'zlashtirish va dasturlar orasida uzatish mumkin.</p>
+
+<h4>Nima uchun kursor o'zgaruvchilari?</h4>
+<ul>
+<li><b>Natija to'plamini mijozga uzatish.</b> Eng muhim ishlatilish: PL/SQL saqlangan protsedura kursorni ochadi va uni Java, .NET, Python va hokazo ilovaga qaytaradi; mijoz qatorlarni o'zi o'qiydi. Bu natijani qaytarishning standart usuli.</li>
+<li><b>Bir nechta so'rov uchun umumiy kod.</b> Bitta o'zgaruvchi shartga qarab turli so'rovlar bilan ochilishi mumkin.</li>
+<li><b>Dasturlar orasida ochiq kursorni uzatish</b> — bir dastur ochadi, boshqasi o'qiydi va yopadi.</li>
+<li><b>Dinamik SQL</b> — <code>OPEN FOR</code> satr bilan (16-bob).</li>
+<li><b>Kursor ifodalarini</b> qabul qilish.</li>
+</ul>
+
+<h4>Statik kursorlarga o'xshashliklar</h4>
+<p>Kursor o'zgaruvchisi bilan statik kursor kabi ishlanadi: <code>FETCH</code>, <code>CLOSE</code> va atributlar (<code>%FOUND</code>, <code>%NOTFOUND</code>, <code>%ROWCOUNT</code>, <code>%ISOPEN</code>) bir xil. Farqi — ochishda: <code>OPEN kursor_ozgaruvchisi FOR SELECT ...</code>. Shuningdek, natija to'plami ochish paytida aniqlanadi va o'qish izchilligi xuddi shunday.</p>
+
+<h4>REF CURSOR turlarini e'lon qilish</h4>
+<p>Kursor o'zgaruvchisini e'lon qilishdan oldin REF CURSOR turi kerak. Ikki xil tur bor:</p>
+<pre><code><span class="kw">TYPE</span> kitob_kuchli_t <span class="kw">IS REF CURSOR RETURN</span> kitoblar%<span class="kw">ROWTYPE</span>;   <span class="com">-- kuchli (strong)</span>
+<span class="kw">TYPE</span> umumiy_t       <span class="kw">IS REF CURSOR</span>;                             <span class="com">-- kuchsiz (weak)</span></code></pre>
+<ul>
+<li><b>Kuchli</b> tur qaytariladigan qator tuzilmasini belgilaydi. Kompilyator <code>OPEN FOR</code>dagi so'rov va <code>FETCH INTO</code>dagi o'zgaruvchilar unga mos kelishini tekshiradi.</li>
+<li><b>Kuchsiz</b> tur istalgan so'rov bilan ochilishi mumkin. Moslik faqat bajarilish vaqtida tekshiriladi (<code>ROWTYPE_MISMATCH</code>).</li>
+</ul>
+<p>9i'dan boshlab tayyor kuchsiz tur bor — <b><code>SYS_REFCURSOR</code></b>. O'z kuchsiz turingizni e'lon qilish o'rniga uni ishlating:</p>
+<pre><code>l_kursor <span class="kw">SYS_REFCURSOR</span>;</code></pre>
+
+<h4>Kursor o'zgaruvchilarini e'lon qilish</h4>
+<pre><code><span class="kw">DECLARE</span>
+   <span class="kw">TYPE</span> kitob_rc <span class="kw">IS REF CURSOR RETURN</span> kitoblar%<span class="kw">ROWTYPE</span>;
+   l_kitoblar kitob_rc;
+   l_istalgan <span class="kw">SYS_REFCURSOR</span>;</code></pre>
+<p>Kursor o'zgaruvchisi va kursor <b>obyekti</b> — turli narsalar. <code>OPEN FOR</code> yangi kursor obyektini yaratadi va o'zgaruvchi unga ishora qiladi. Bir kursor o'zgaruvchisini boshqasiga o'zlashtirsangiz (<code>l_b := l_a;</code>), ikkalasi <b>bitta</b> kursor obyektiga ishora qiladi: biri orqali o'qilgan qator ikkinchisi orqali qayta o'qilmaydi, biri yopilsa, ikkinchisi ham yopiladi.</p>
+
+<h4>Kursor o'zgaruvchilarini ochish</h4>
+<pre><code><span class="kw">OPEN</span> kursor_ozgaruvchisi <span class="kw">FOR</span> select_operatori;
+<span class="kw">OPEN</span> kursor_ozgaruvchisi <span class="kw">FOR</span> satr_ifoda [<span class="kw">USING</span> ...];   <span class="com">-- dinamik, 16-bob</span></code></pre>
+<pre><code><span class="kw">PROCEDURE</span> kitoblarni_ol (p_tartib <span class="kw">IN VARCHAR2</span>, p_rc <span class="kw">OUT SYS_REFCURSOR</span>)
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">IF</span> p_tartib = <span class="str">'NOM'</span> <span class="kw">THEN</span>
+      <span class="kw">OPEN</span> p_rc <span class="kw">FOR</span> <span class="kw">SELECT</span> id, nomi, muallif <span class="kw">FROM</span> kitoblar <span class="kw">ORDER BY</span> nomi;
+   <span class="kw">ELSE</span>
+      <span class="kw">OPEN</span> p_rc <span class="kw">FOR</span> <span class="kw">SELECT</span> id, nomi, muallif <span class="kw">FROM</span> kitoblar <span class="kw">ORDER BY</span> muallif, nomi;
+   <span class="kw">END IF</span>;
+<span class="kw">END</span>;</code></pre>
+<p>Agar o'zgaruvchi allaqachon ochiq kursorga ishora qilsa, yangi <code>OPEN FOR</code> uni avval yopishi shart emas — eski kursor avtomatik yopiladi (xato bermaydi). Kuchli tur uchun so'rov <code>RETURN</code> bandidagi tuzilmaga mos bo'lishi kerak.</p>
+
+<h4>Kursor o'zgaruvchilaridan o'qish</h4>
+<pre><code><span class="kw">DECLARE</span>
+   l_rc   <span class="kw">SYS_REFCURSOR</span>;
+   l_id   kitoblar.id%<span class="kw">TYPE</span>;
+   l_nomi kitoblar.nomi%<span class="kw">TYPE</span>;
+   l_muallif kitoblar.muallif%<span class="kw">TYPE</span>;
+<span class="kw">BEGIN</span>
+   kitoblarni_ol(<span class="str">'NOM'</span>, l_rc);
+   <span class="kw">LOOP</span>
+      <span class="kw">FETCH</span> l_rc <span class="kw">INTO</span> l_id, l_nomi, l_muallif;
+      <span class="kw">EXIT WHEN</span> l_rc%<span class="kw">NOTFOUND</span>;
+      DBMS_OUTPUT.PUT_LINE(l_nomi);
+   <span class="kw">END LOOP</span>;
+   <span class="kw">CLOSE</span> l_rc;
+<span class="kw">END</span>;</code></pre>
+<p>Kuchsiz kursor uchun <code>FETCH INTO</code>dagi o'zgaruvchilar so'rovga mos kelmasa — bajarilish vaqtida <b><code>ROWTYPE_MISMATCH</code></b> (<code>ORA-06504</code>) istisnosi. Qiziq tomoni: bu xatodan keyin kursor ochiq qoladi va boshqa o'zgaruvchilar bilan qayta o'qishga urinish mumkin.</p>
+<p>Kursor o'zgaruvchisi bilan kursorli <code>FOR</code> siklini ishlatib bo'lmaydi — faqat aniq <code>LOOP</code>/<code>FETCH</code> yoki <code>BULK COLLECT</code>.</p>
+
+<h4>Kursor o'zgaruvchilari uchun qoidalar</h4>
+<p><b>Kompilyatsiya vaqtidagi moslik</b> (kuchli tur uchun):</p>
+<ul>
+<li>ikkita kuchli kursor o'zgaruvchisi bir-biriga o'zlashtirilishi uchun ular <b>bir xil turdagi</b> bo'lishi kerak (tuzilmasi bir xil bo'lsa ham turli turlar mos emas);</li>
+<li>kuchsiz o'zgaruvchiga istalgan kursor o'zgaruvchisi o'zlashtirilishi mumkin;</li>
+<li>kuchli o'zgaruvchiga kuchsiz o'zgaruvchini o'zlashtirish mumkin — tekshiruv bajarilish vaqtiga qoladi.</li>
+</ul>
+<p><b>Bajarilish vaqtidagi moslik</b> (kuchsiz tur uchun): <code>FETCH INTO</code> ro'yxati so'rov ustunlari soni va turlariga mos bo'lishi kerak, aks holda <code>ROWTYPE_MISMATCH</code>.</p>
+<p><b>Kursor obyektlarining doirasi.</b> Kursor obyekti unga ishora qiluvchi kamida bitta faol o'zgaruvchi bor ekan yoki u aniq yopilmagunicha yashaydi. Kursorni ochgan blok tugagani uni yopmaydi, agar u tashqariga (masalan, <code>OUT</code> parametr orqali) uzatilgan bo'lsa. Shuning uchun uni yopish mas'uliyati — uni oxirgi ishlatgan kodda (mijozda).</p>
+
+<h4>Kursor o'zgaruvchilarini argument sifatida uzatish</h4>
+<p>Kursor o'zgaruvchisi protsedura yoki funksiya parametri bo'lishi mumkin. Parametr turi oldindan e'lon qilingan bo'lishi kerak — <code>SYS_REFCURSOR</code> yoki paketda e'lon qilingan REF CURSOR turi:</p>
+<pre><code><span class="kw">CREATE OR REPLACE PACKAGE</span> kitob_api <span class="kw">IS</span>
+   <span class="kw">TYPE</span> kitob_rc <span class="kw">IS REF CURSOR RETURN</span> kitoblar%<span class="kw">ROWTYPE</span>;
+   <span class="kw">FUNCTION</span> muallif_kitoblari (p_muallif <span class="kw">IN VARCHAR2</span>) <span class="kw">RETURN</span> kitob_rc;
+   <span class="kw">PROCEDURE</span> chiqar (p_rc <span class="kw">IN OUT</span> kitob_rc);
+<span class="kw">END</span>;</code></pre>
+<p><b>Parametr rejimlari:</b></p>
+<ul>
+<li><code>IN</code> — dastur kursordan o'qishi va uni yopishi mumkin, lekin yangi <code>OPEN FOR</code> qila olmaydi;</li>
+<li><code>OUT</code> — dastur kursorni ochib, chaqiruvchiga qaytaradi;</li>
+<li><code>IN OUT</code> — ikkalasi.</li>
+</ul>
+<p>Kitob yana bir eslatma beradi: kursor o'zgaruvchisini uzatish — ma'lumotlarni emas, faqat <b>ko'rsatkichni</b> uzatish, shuning uchun bu juda arzon.</p>
+
+<h4>Kursor o'zgaruvchilari cheklovlari</h4>
+<ul>
+<li>Kursor o'zgaruvchisini <b>paket darajasida</b> e'lon qilib bo'lmaydi (REF CURSOR <b>turini</b> esa mumkin) — chunki u faqat sessiyaning joriy chaqiruvi davomida mavjud bo'la oladi.</li>
+<li>Kursor o'zgaruvchilarini <code>=</code>, <code>!=</code> bilan solishtirib bo'lmaydi va ularga <code>NULL</code> o'zlashtirib bo'lmaydi.</li>
+<li>Jadval ustunida yoki sxema darajasidagi to'plam/obyekt turida REF CURSOR saqlab bo'lmaydi.</li>
+<li>Kursor o'zgaruvchisini masofaviy (database link orqali) protseduraga uzatib bo'lmaydi.</li>
+<li><code>OPEN FOR</code>dagi so'rov <code>FOR UPDATE</code> bilan ham bo'lishi mumkin; lekin unga <code>WHERE CURRENT OF</code> bilan murojaat qilish faqat statik kursor nomi orqali bo'ladi (kursor o'zgaruvchisi bilan emas).</li>
+</ul>
+
+<h3>Kursor ifodalari</h3>
+<p><b>Kursor ifodasi</b> — SQL so'rovi ichidagi <code>CURSOR(subso'rov)</code> konstruksiyasi. U har bir tashqi qator uchun ichma-ich natija to'plamini (ichki kursorni) qaytaradi:</p>
+<pre><code><span class="kw">SELECT</span> m.ism,
+       <span class="kw">CURSOR</span>(<span class="kw">SELECT</span> k.nomi <span class="kw">FROM</span> kitoblar k <span class="kw">WHERE</span> k.muallif_id = m.id) kitoblari
+  <span class="kw">FROM</span> mualliflar m;</code></pre>
+
+<h4>Kursor ifodalaridan foydalanish</h4>
+<p><b>1. Ichma-ich natijalarni PL/SQL'da o'qish:</b></p>
+<pre><code><span class="kw">DECLARE</span>
+   <span class="kw">CURSOR</span> c_mualliflar <span class="kw">IS</span>
+      <span class="kw">SELECT</span> m.ism,
+             <span class="kw">CURSOR</span>(<span class="kw">SELECT</span> k.nomi <span class="kw">FROM</span> kitoblar k
+                     <span class="kw">WHERE</span> k.muallif_id = m.id <span class="kw">ORDER BY</span> k.nomi)
+        <span class="kw">FROM</span> mualliflar m;
+   l_ism     mualliflar.ism%<span class="kw">TYPE</span>;
+   l_kitoblar <span class="kw">SYS_REFCURSOR</span>;
+   l_nomi    kitoblar.nomi%<span class="kw">TYPE</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">OPEN</span> c_mualliflar;
+   <span class="kw">LOOP</span>
+      <span class="kw">FETCH</span> c_mualliflar <span class="kw">INTO</span> l_ism, l_kitoblar;
+      <span class="kw">EXIT WHEN</span> c_mualliflar%<span class="kw">NOTFOUND</span>;
+      DBMS_OUTPUT.PUT_LINE(l_ism);
+      <span class="kw">LOOP</span>
+         <span class="kw">FETCH</span> l_kitoblar <span class="kw">INTO</span> l_nomi;
+         <span class="kw">EXIT WHEN</span> l_kitoblar%<span class="kw">NOTFOUND</span>;
+         DBMS_OUTPUT.PUT_LINE(<span class="str">'   - '</span> || l_nomi);
+      <span class="kw">END LOOP</span>;
+   <span class="kw">END LOOP</span>;
+   <span class="kw">CLOSE</span> c_mualliflar;
+<span class="kw">END</span>;</code></pre>
+<p>Ichki kursor avtomatik ochiladi (tashqi qator o'qilganda) va tashqi kursorning keyingi <code>FETCH</code>ida yoki tashqi kursor yopilganda avtomatik yopiladi.</p>
+<p><b>2. Kursor ifodasini funksiya argumenti sifatida uzatish.</b> <code>REF CURSOR</code> parametrli funksiyaga SQL ichida natija to'plamini berish mumkin — bu jadval funksiyalari (17, 21-boblar) bilan quvur (pipeline) qurish uchun foydali:</p>
+<pre><code><span class="kw">SELECT</span> *
+  <span class="kw">FROM TABLE</span>(kitoblarni_qayta_ishla(<span class="kw">CURSOR</span>(<span class="kw">SELECT</span> * <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> sahifalar &gt; 100)));</code></pre>
+
+<h4>Kursor ifodalari cheklovlari</h4>
+<ul>
+<li>Kursor ifodasini faqat <code>SELECT</code> so'rovida ishlatish mumkin (ichma-ich bo'lmagan so'rovning <code>SELECT</code> ro'yxatida yoki funksiya argumenti sifatida) — ko'rinish (view) ta'rifida, <code>INSERT</code>/<code>UPDATE</code>da emas.</li>
+<li>Kursor ifodasini aniq kursor e'lonida ishlatish mumkin, lekin u bilan kursorli <code>FOR</code> sikli ishlamaydi.</li>
+<li>Bog'lanuvchi o'zgaruvchi sifatida ishlatib bo'lmaydi; <code>GROUP BY</code>, <code>ORDER BY</code> bilan bo'lmaydi.</li>
+<li>Kursor ifodasi bilan <code>FOR UPDATE</code> ishlatib bo'lmaydi.</li>
+</ul>
+
+<div class="box note"><b class="t">Bugungi kun uchun</b>12c'dan <b>yashirin natija to'plamlari</b> (implicit result sets) qo'shildi: <code>DBMS_SQL.RETURN_RESULT(l_rc)</code> protsedura ichida ochilgan kursorni chaqiruvchi mijozga <code>OUT</code> parametrsiz qaytaradi (SQL Server/MySQL'dagi kabi). 12c'dan <code>FETCH FIRST n ROWS ONLY</code> sintaksisi ham bor. 21c'da sikl iteratorlari kengaytirildi; kursor o'zgaruvchisini <code>FOR</code> sikli bilan aylanish imkoniyatini o'z versiyangiz hujjatlarida tekshiring.</div>
+
+<div class="summary"><h4>Bob xulosasi</h4>
+<ul>
+<li>Kursor — natija to'plamiga ko'rsatkich; bosqichlar: tahlil, bog'lash, ochish, bajarish, o'qish, yopish. Natija to'plami <code>OPEN</code> paytida aniqlanadi.</li>
+<li>Bitta qator uchun <code>SELECT INTO</code>: <code>NO_DATA_FOUND</code> va <code>TOO_MANY_ROWS</code>ni kutib ishlov bering; so'rovlarni funksiyalarga yashiring.</li>
+<li>Aniq kursor: <code>CURSOR ... IS</code>, <code>OPEN</code>, <code>FETCH</code> (darhol <code>EXIT WHEN %NOTFOUND</code>), <code>CLOSE</code>. Hisoblangan ustunlarga taxallus bering; parametrlardan foydalaning.</li>
+<li>Atributlar: <code>%FOUND</code>, <code>%NOTFOUND</code>, <code>%ROWCOUNT</code>, <code>%ISOPEN</code>. Paket kursorlarini doim yoping.</li>
+<li><code>FOR UPDATE [OF] [NOWAIT | WAIT n | SKIP LOCKED]</code> qatorlarni <code>OPEN</code>da bloklaydi; <code>WHERE CURRENT OF</code> joriy qatorni yangilaydi; <code>COMMIT</code>dan keyin o'qib bo'lmaydi.</li>
+<li>REF CURSOR: kuchli (<code>RETURN</code> bilan) va kuchsiz (<code>SYS_REFCURSOR</code>); <code>OPEN ... FOR</code>; natijani mijozga qaytarishning asosiy usuli.</li>
+<li><code>CURSOR(subso'rov)</code> — SQL ichida ichma-ich natija to'plamlari.</li>
+</ul></div>
+</section>
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/site.js"></script>
+</body>
+</html>

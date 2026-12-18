@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>14-bob. DML va tranzaksiyalarni boshqarish</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ch14">
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<section class="chapter">
+<div class="chapter-label">IV qism · 14-bob</div>
+<h2>DML va tranzaksiyalarni boshqarish</h2>
+<p>IV qism PL/SQL'ning asosiy vazifasi — <b>SQL bilan ishlash</b>ga bag'ishlangan. PL/SQL SQL bilan uzviy bog'langan: SQL operatorlarini to'g'ridan-to'g'ri PL/SQL kodiga yozasiz, PL/SQL o'zgaruvchilari esa avtomatik ravishda bog'lanadigan o'zgaruvchilar (bind variables) sifatida uzatiladi. Bu bobda ma'lumotlarni o'zgartiruvchi operatorlar (DML — Data Manipulation Language: <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>MERGE</code>), tranzaksiyalarni boshqarish va avtonom tranzaksiyalar ko'rib chiqiladi.</p>
+<p><b>Tranzaksiya</b> — bitta mantiqiy ish birligini tashkil qiluvchi SQL operatorlari ketma-ketligi. Tranzaksiya yoki to'liq saqlanadi (<code>COMMIT</code>), yoki to'liq bekor qilinadi (<code>ROLLBACK</code>). Klassik misol: bir hisobdan pul yechish va ikkinchisiga qo'shish — ikkalasi birga bajarilishi yoki ikkalasi ham bajarilmasligi kerak. Oracle tranzaksiyalari ACID xususiyatlariga ega: atomarlik (atomicity), izchillik (consistency), ajratilganlik (isolation) va barqarorlik (durability).</p>
+
+<h3>PL/SQL'dagi DML</h3>
+<h4>DML'ga qisqacha kirish</h4>
+<p><b>INSERT</b> — yangi qator qo'shish. Ikki shakli bor: bitta qator (<code>VALUES</code>) va so'rov natijasidan ko'p qator:</p>
+<pre><code><span class="kw">INSERT INTO</span> kitoblar (id, nomi, muallif, sahifalar)
+<span class="kw">VALUES</span> (kitoblar_seq.<span class="kw">NEXTVAL</span>, <span class="str">'Boburnoma'</span>, <span class="str">'Zahiriddin Muhammad Bobur'</span>, 520);
+
+<span class="kw">INSERT INTO</span> kitoblar_arxiv (id, nomi, muallif)
+   <span class="kw">SELECT</span> id, nomi, muallif <span class="kw">FROM</span> kitoblar <span class="kw">WHERE</span> nashr_yili &lt; 1950;</code></pre>
+<p>Ustunlar ro'yxatini doim yozing: jadvalga yangi ustun qo'shilsa ham kod buzilmaydi. 11g'dan boshlab ketma-ketlikni (sequence) to'g'ridan-to'g'ri PL/SQL ifodasida ishlatish mumkin: <code>l_id := kitoblar_seq.NEXTVAL;</code>. 12c'da esa jadval ustunini <code>GENERATED AS IDENTITY</code> qilib e'lon qilish yoki ketma-ketlikni ustun standart qiymati sifatida berish mumkin.</p>
+<p><b>UPDATE</b> — mavjud qatorlarni o'zgartirish:</p>
+<pre><code><span class="kw">UPDATE</span> kitoblar
+   <span class="kw">SET</span> sahifalar = 540,
+       muallif   = <span class="kw">UPPER</span>(muallif)
+ <span class="kw">WHERE</span> id = 10;
+
+<span class="com">-- Bir nechta ustunni so'rovdan yangilash:</span>
+<span class="kw">UPDATE</span> kitoblar k
+   <span class="kw">SET</span> (sahifalar, nashr_yili) = (<span class="kw">SELECT</span> sahifalar, yil <span class="kw">FROM</span> yangi_malumot y <span class="kw">WHERE</span> y.id = k.id)
+ <span class="kw">WHERE</span> <span class="kw">EXISTS</span> (<span class="kw">SELECT</span> 1 <span class="kw">FROM</span> yangi_malumot y <span class="kw">WHERE</span> y.id = k.id);</code></pre>
+<p><b>DELETE</b> — qatorlarni o'chirish:</p>
+<pre><code><span class="kw">DELETE FROM</span> kitoblar <span class="kw">WHERE</span> nashr_yili &lt; 1900;
+<span class="kw">DELETE FROM</span> kitoblar;       <span class="com">-- hamma qatorlar! (WHERE yo'q)</span></code></pre>
+<p>Butun jadvalni tozalash uchun <code>TRUNCATE TABLE</code> tezroq, lekin u DDL — avtomatik <code>COMMIT</code> qiladi va bekor qilib bo'lmaydi. PL/SQL'da uni faqat dinamik SQL bilan bajarish mumkin (16-bob).</p>
+<p><b>MERGE</b> — "bor bo'lsa yangila, yo'q bo'lsa qo'sh" (upsert) mantiqini bitta operatorda bajaradi:</p>
+<pre><code><span class="kw">MERGE INTO</span> kitoblar k
+<span class="kw">USING</span> (<span class="kw">SELECT</span> id, nomi, sahifalar <span class="kw">FROM</span> yangi_kitoblar) y
+   <span class="kw">ON</span> (k.id = y.id)
+ <span class="kw">WHEN MATCHED THEN</span>
+   <span class="kw">UPDATE SET</span> k.nomi = y.nomi, k.sahifalar = y.sahifalar
+ <span class="kw">WHEN NOT MATCHED THEN</span>
+   <span class="kw">INSERT</span> (id, nomi, sahifalar) <span class="kw">VALUES</span> (y.id, y.nomi, y.sahifalar);</code></pre>
+<p>PL/SQL o'zgaruvchilari DML ichida bevosita ishlatiladi. Muhim qoida: o'zgaruvchi nomi ustun nomi bilan bir xil bo'lmasin! <code>WHERE id = id</code> — ustunni o'zi bilan solishtiradi va <b>barcha</b> qatorlarga tegadi. Shuning uchun prefikslar (<code>l_</code>, <code>p_</code>) yoki blok nomi bilan aniqlashtirish (<code>protsedura.id</code>) ishlatiladi.</p>
+
+<h4>DML amallari uchun kursor atributlari</h4>
+<p>Har bir DML operatoridan keyin Oracle uning natijasini <b>yashirin kursor</b> atributlari orqali beradi. Ularga <code>SQL%</code> prefiksi bilan murojaat qilinadi va ular <b>eng oxirgi</b> bajarilgan SQL operatoriga taalluqli:</p>
+<table>
+<tr><th>Atribut</th><th>Qiymati</th></tr>
+<tr><td><code>SQL%FOUND</code></td><td>kamida bitta qator o'zgargan bo'lsa <code>TRUE</code></td></tr>
+<tr><td><code>SQL%NOTFOUND</code></td><td>hech bir qator o'zgarmagan bo'lsa <code>TRUE</code></td></tr>
+<tr><td><code>SQL%ROWCOUNT</code></td><td>o'zgargan qatorlar soni</td></tr>
+<tr><td><code>SQL%ISOPEN</code></td><td>yashirin kursor uchun har doim <code>FALSE</code> (u avtomatik yopiladi)</td></tr>
+</table>
+<p>Birinchi SQL bajarilguncha ular NULL. Bundan tashqari <code>FORALL</code> uchun <code>SQL%BULK_ROWCOUNT</code> va <code>SQL%BULK_EXCEPTIONS</code> bor (21-bob).</p>
+<pre><code><span class="kw">PROCEDURE</span> sahifalarni_yangila (p_id <span class="kw">IN NUMBER</span>, p_sahifalar <span class="kw">IN NUMBER</span>)
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">UPDATE</span> kitoblar <span class="kw">SET</span> sahifalar = p_sahifalar <span class="kw">WHERE</span> id = p_id;
+
+   <span class="kw">IF</span> <span class="kw">SQL%NOTFOUND</span> <span class="kw">THEN</span>
+      <span class="kw">RAISE_APPLICATION_ERROR</span>(-20001, <span class="str">'Kitob topilmadi: '</span> || p_id);
+   <span class="kw">END IF</span>;
+   DBMS_OUTPUT.PUT_LINE(<span class="kw">SQL%ROWCOUNT</span> || <span class="str">' ta qator yangilandi'</span>);
+<span class="kw">END</span>;</code></pre>
+<div class="box warn"><b class="t">Diqqat</b>Atributni DML'dan <b>darhol keyin</b> tekshiring yoki o'zgaruvchiga saqlang. Oradagi har qanday SQL (masalan, log yozuvchi protsedura chaqiruvi ichidagi <code>INSERT</code>) <code>SQL%ROWCOUNT</code> qiymatini o'zgartirib yuboradi.</div>
+<p>Esda tuting: <code>UPDATE</code> yoki <code>DELETE</code> hech bir qatorga tegmasa, bu <b>xato emas</b> — istisno ko'tarilmaydi. <code>NO_DATA_FOUND</code> faqat <code>SELECT INTO</code>da bo'ladi. "Topilmadi" holatini <code>SQL%ROWCOUNT</code> bilan o'zingiz tekshirasiz.</p>
+
+<h4>DML operatorlaridan ma'lumot qaytarish (RETURNING)</h4>
+<p><code>RETURNING</code> bandi DML bajarilgandan keyingi qiymatlarni qo'shimcha <code>SELECT</code>siz qaytaradi. Bu ayniqsa ketma-ketlik yoki trigger bergan qiymatlarni olish uchun foydali:</p>
+<pre><code><span class="kw">DECLARE</span>
+   l_id   kitoblar.id%<span class="kw">TYPE</span>;
+   l_yangi kitoblar.sahifalar%<span class="kw">TYPE</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">INSERT INTO</span> kitoblar (id, nomi) <span class="kw">VALUES</span> (kitoblar_seq.<span class="kw">NEXTVAL</span>, <span class="str">'Xamsa'</span>)
+   <span class="kw">RETURNING</span> id <span class="kw">INTO</span> l_id;
+
+   <span class="kw">UPDATE</span> kitoblar <span class="kw">SET</span> sahifalar = sahifalar * 1.1 <span class="kw">WHERE</span> id = 10
+   <span class="kw">RETURNING</span> sahifalar <span class="kw">INTO</span> l_yangi;
+<span class="kw">END</span>;</code></pre>
+<p>Agar DML bir nechta qatorga ta'sir qilsa, <code>RETURNING ... INTO</code> skalyar o'zgaruvchiga <code>TOO_MANY_ROWS</code> xatosini beradi. Ko'p qator uchun <code>RETURNING ... BULK COLLECT INTO</code> to'plamga ishlatiladi:</p>
+<pre><code><span class="kw">DECLARE</span>
+   <span class="kw">TYPE</span> idlar_t <span class="kw">IS TABLE OF</span> kitoblar.id%<span class="kw">TYPE</span>;
+   l_idlar idlar_t;
+<span class="kw">BEGIN</span>
+   <span class="kw">DELETE FROM</span> kitoblar <span class="kw">WHERE</span> nashr_yili &lt; 1900
+   <span class="kw">RETURNING</span> id <span class="kw">BULK COLLECT INTO</span> l_idlar;
+   DBMS_OUTPUT.PUT_LINE(l_idlar.<span class="kw">COUNT</span> || <span class="str">' ta kitob o''chirildi'</span>);
+<span class="kw">END</span>;</code></pre>
+<p>Kitob yozilgan paytda <code>RETURNING</code> faqat <code>INSERT</code>, <code>UPDATE</code> va <code>DELETE</code> bilan ishlardi, <code>MERGE</code> bilan emas. Yangi versiyada ishlatmoqchi bo'lsangiz, o'z versiyangiz hujjatlarini tekshiring.</p>
+
+<h4>DML va istisnolarni qayta ishlash</h4>
+<p>PL/SQL blokida DML istisno ko'tarsa, nima bo'ladi?</p>
+<ul>
+<li><b>Xato bergan operatorning o'zi</b> to'liq bekor qilinadi — Oracle har bir SQL operatori uchun yashirin "saqlash nuqtasi"ni (savepoint) qo'yadi. Masalan, 1000 qatorni yangilayotgan <code>UPDATE</code> 999-qatorda xato bersa, 998 ta o'zgarish ham bekor bo'ladi.</li>
+<li><b>Oldingi operatorlarning o'zgarishlari</b> avtomatik bekor qilinmaydi — ular tranzaksiyada qoladi.</li>
+<li>Istisno <b>ishlov berilmasdan</b> eng tashqi blokdan (mijozga) chiqsa, ko'pchilik muhitlar (SQL*Plus, SQL Developer) butun "chaqiruv"ni — ya'ni bu blok qilgan barcha o'zgarishlarni — bekor qiladi. Bu bayonot darajasidagi bekor qilish: anonim blok yoki tashqi protsedura chaqiruvi bitta SQL operatori kabi qaraladi.</li>
+<li>Istisnoga <b>ishlov berilsa</b> (<code>WHEN ... THEN</code>), Oracle hech narsani bekor qilmaydi — bu endi sizning qaroringiz: <code>ROLLBACK</code>, <code>ROLLBACK TO savepoint</code> yoki davom etish.</li>
+</ul>
+<pre><code><span class="kw">BEGIN</span>
+   <span class="kw">INSERT INTO</span> hisob_harakatlari (...) <span class="kw">VALUES</span> (...);   <span class="com">-- 1</span>
+   <span class="kw">UPDATE</span> hisoblar <span class="kw">SET</span> qoldiq = qoldiq - 100 ...;        <span class="com">-- 2: xato (CHECK qoldiq &gt;= 0)</span>
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN OTHERS THEN</span>
+      <span class="com">-- 2-operator bekor qilingan, lekin 1-chi INSERT hali tranzaksiyada!</span>
+      <span class="kw">ROLLBACK</span>;            <span class="com">-- izchillik uchun hammasini bekor qilamiz</span>
+      xato_log.yoz;
+      <span class="kw">RAISE</span>;
+<span class="kw">END</span>;</code></pre>
+<p>Yana bir nozik jihat: <code>OUT</code> va <code>IN OUT</code> parametrlarga berilgan qiymatlar, shuningdek paket o'zgaruvchilari <code>ROLLBACK</code> bilan qaytarilmaydi — <code>ROLLBACK</code> faqat baza ma'lumotlariga ta'sir qiladi.</p>
+
+<h4>DML va yozuvlar</h4>
+<p>9i R2'dan boshlab <code>INSERT</code> va <code>UPDATE</code>da butun yozuvni ishlatish mumkin (11-bob):</p>
+<pre><code><span class="kw">DECLARE</span>
+   r_kitob kitoblar%<span class="kw">ROWTYPE</span>;
+<span class="kw">BEGIN</span>
+   r_kitob.id        := kitoblar_seq.<span class="kw">NEXTVAL</span>;
+   r_kitob.nomi      := <span class="str">'Mahbub ul-qulub'</span>;
+   r_kitob.muallif   := <span class="str">'Alisher Navoiy'</span>;
+   r_kitob.sahifalar := 180;
+
+   <span class="kw">INSERT INTO</span> kitoblar <span class="kw">VALUES</span> r_kitob;                        <span class="com">-- qavssiz!</span>
+
+   r_kitob.sahifalar := 200;
+   <span class="kw">UPDATE</span> kitoblar <span class="kw">SET ROW</span> = r_kitob <span class="kw">WHERE</span> id = r_kitob.id;
+<span class="kw">END</span>;</code></pre>
+<p>Qoidalar va cheklovlar:</p>
+<ul>
+<li>Yozuv jadval tuzilmasiga mos bo'lishi kerak (eng ishonchlisi — <code>jadval%ROWTYPE</code>);</li>
+<li><code>VALUES r_kitob</code> — qavssiz; <code>VALUES (r_kitob)</code> xato;</li>
+<li><code>SET ROW</code>dan keyin boshqa <code>SET</code> ustunlari bo'lmaydi; u <b>barcha</b> ustunlarni, jumladan birlamchi kalitni ham yangilaydi — bu ortiqcha qayta yozish, bog'liq tashqi kalitlarni tekshirish va triggerlarni (<code>UPDATE OF ustun</code>) keltirib chiqarishi mumkin;</li>
+<li>yozuv o'zgaruvchisini subso'rov ichida, <code>INSERT</code> ning ustunlar ro'yxati bilan yoki dinamik SQL'da bunday shaklda ishlatib bo'lmaydi;</li>
+<li><code>RETURNING ... INTO r_kitob</code> — ustunlarni sanab o'tib, yozuvga qaytarish mumkin.</li>
+</ul>
+<p>Yozuvlar <code>FORALL</code> bilan ham ishlaydi: <code>FORALL i IN 1..l_t.COUNT INSERT INTO kitoblar VALUES l_t(i);</code> (11g'dan to'liq qo'llab-quvvatlanadi).</p>
+
+<h3>Tranzaksiyalarni boshqarish</h3>
+<p>Oracle'da tranzaksiya birinchi DML operatori bilan <b>avtomatik</b> boshlanadi va <code>COMMIT</code> yoki <code>ROLLBACK</code> bilan tugaydi. Alohida <code>BEGIN TRANSACTION</code> buyrug'i yo'q. Shuningdek, har bir DDL operatori (<code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>, <code>TRUNCATE</code>...) <b>oldin va keyin</b> yashirin <code>COMMIT</code> bajaradi.</p>
+<p>Tranzaksiya tugaguncha boshqa sessiyalar sizning o'zgarishlaringizni ko'rmaydi (Oracle "o'qish izchilligi" — read consistency), o'zgartirilgan qatorlar esa sizning sessiyangiz tomonidan <b>bloklangan</b> bo'ladi.</p>
+
+<h4>COMMIT operatori</h4>
+<p><code>COMMIT</code> joriy tranzaksiyadagi barcha o'zgarishlarni doimiy qiladi, boshqa sessiyalarga ko'rinadigan qiladi va barcha qator bloklarini bo'shatadi.</p>
+<pre><code><span class="kw">COMMIT</span>;
+<span class="kw">COMMIT WORK</span>;                                     <span class="com">-- bir xil, WORK — ixtiyoriy so'z</span>
+<span class="kw">COMMIT COMMENT</span> <span class="str">'Oylik hisob-kitob'</span>;             <span class="com">-- taqsimlangan tranzaksiyalar uchun izoh</span>
+<span class="kw">COMMIT WRITE BATCH NOWAIT</span>;                       <span class="com">-- 10g R2: asinxron commit</span></code></pre>
+<p><code>WRITE</code> bandi (10g R2'dan) jurnal yozuvini kutish-kutmaslikni boshqaradi. <code>IMMEDIATE WAIT</code> — standart, xavfsiz variant. <code>BATCH NOWAIT</code> — tezroq, lekin baza ishdan chiqsa oxirgi tasdiqlangan o'zgarishlar yo'qolishi mumkin. Faqat yo'qolishi qabul qilinadigan ma'lumot uchun ishlating.</p>
+<p><b>Qayerda <code>COMMIT</code> qilish kerak?</b> Kitobning muhim maslahati: <code>COMMIT</code> va <code>ROLLBACK</code>ni kodning hamma joyiga sochib yubormang. Tranzaksiya chegarasini <b>chaqiruvchi</b> — ish oqimini boshqaradigan eng yuqori darajadagi dastur — belgilashi kerak. Agar har bir quyi protsedura o'zi <code>COMMIT</code> qilsa, uni kattaroq tranzaksiya ichida qayta ishlatib bo'lmaydi. Shuningdek, sikl ichida har qatordan keyin <code>COMMIT</code> qilish unumdorlikni keskin pasaytiradi va <code>ORA-01555: snapshot too old</code> xatosiga olib kelishi mumkin.</p>
+
+<h4>ROLLBACK operatori</h4>
+<p><code>ROLLBACK</code> joriy tranzaksiyadagi barcha (yoki saqlash nuqtasidan keyingi) o'zgarishlarni bekor qiladi:</p>
+<pre><code><span class="kw">ROLLBACK</span>;                          <span class="com">-- butun tranzaksiya</span>
+<span class="kw">ROLLBACK TO SAVEPOINT</span> boshlanish;     <span class="com">-- faqat saqlash nuqtasidan keyingilarni</span></code></pre>
+<p><code>ROLLBACK TO</code> dan keyin tranzaksiya davom etadi; ko'rsatilgan saqlash nuqtasi saqlanadi, undan keyin e'lon qilinganlari esa o'chiriladi. Mavjud bo'lmagan saqlash nuqtasiga qaytish — <code>ORA-01086</code>. <code>ROLLBACK</code> butun tranzaksiya uchun bajarilganda barcha bloklar bo'shatiladi; <code>ROLLBACK TO</code> esa faqat saqlash nuqtasidan keyin olingan qator bloklarini bo'shatadi.</p>
+
+<h4>SAVEPOINT operatori</h4>
+<p><b>Saqlash nuqtasi</b> (savepoint) — tranzaksiya ichidagi nomlangan belgi; unga qadar qisman bekor qilish mumkin:</p>
+<pre><code><span class="kw">PROCEDURE</span> buyurtma_qayta_ishla (p_id <span class="kw">IN NUMBER</span>)
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">SAVEPOINT</span> buyurtma_boshi;
+
+   omborni_kamaytir(p_id);
+   tolovni_yoz(p_id);
+   yetkazishni_rejala(p_id);
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN OTHERS THEN</span>
+      <span class="kw">ROLLBACK TO</span> buyurtma_boshi;     <span class="com">-- faqat shu buyurtma o'zgarishlarini bekor qilamiz</span>
+      xato_log.yoz;
+      <span class="kw">RAISE</span>;
+<span class="kw">END</span>;</code></pre>
+<p>Bu usulning afzalligi: protsedura chaqiruvchining tranzaksiyasini buzmaydi — faqat <b>o'z</b> ishini qaytaradi. Saqlash nuqtasi nomi identifikator (o'zgaruvchi emas). Bir xil nomli yangi saqlash nuqtasi eskisini "ko'chiradi". Saqlash nuqtalarining nomlari blok doirasiga bog'liq emas — ular butun tranzaksiya uchun global.</p>
+
+<h4>SET TRANSACTION operatori</h4>
+<p>Tranzaksiya xususiyatlarini belgilaydi. U tranzaksiyaning <b>birinchi</b> operatori bo'lishi kerak:</p>
+<pre><code><span class="kw">SET TRANSACTION READ ONLY</span>;
+<span class="kw">SET TRANSACTION READ WRITE</span>;
+<span class="kw">SET TRANSACTION ISOLATION LEVEL SERIALIZABLE</span>;
+<span class="kw">SET TRANSACTION ISOLATION LEVEL READ COMMITTED</span>;
+<span class="kw">SET TRANSACTION USE ROLLBACK SEGMENT</span> nom;      <span class="com">-- eskirgan (avtomatik undo bilan)</span></code></pre>
+<ul>
+<li><b><code>READ ONLY</code></b> — tranzaksiya davomidagi barcha so'rovlar bir xil vaqt nuqtasidagi ma'lumotni ko'radi ("tranzaksiya darajasidagi o'qish izchilligi"). Bir nechta so'rovdan iborat hisobotlar uchun foydali: oradagi boshqa sessiyalarning <code>COMMIT</code>lari ko'rinmaydi. DML taqiqlanadi.</li>
+<li><b><code>SERIALIZABLE</code></b> — tranzaksiya o'zi boshlanganidan keyin boshqalar tasdiqlagan o'zgarishlarni ko'rmaydi; boshqa tranzaksiya o'zgartirgan qatorni o'zgartirmoqchi bo'lsa — <code>ORA-08177</code>.</li>
+<li><b><code>READ COMMITTED</code></b> — Oracle standarti: har bir so'rov o'zi boshlangan paytdagi tasdiqlangan ma'lumotni ko'radi.</li>
+</ul>
+
+<h4>LOCK TABLE operatori</h4>
+<p>Odatda Oracle qatorlarni avtomatik bloklaydi va jadvalni qo'lda bloklash kerak emas. Lekin ba'zan butun jadvalni aniq rejimda bloklash kerak bo'ladi:</p>
+<pre><code><span class="kw">LOCK TABLE</span> kitoblar <span class="kw">IN EXCLUSIVE MODE</span>;
+<span class="kw">LOCK TABLE</span> kitoblar, mualliflar <span class="kw">IN SHARE MODE NOWAIT</span>;
+<span class="kw">LOCK TABLE</span> kitoblar <span class="kw">IN EXCLUSIVE MODE WAIT</span> 10;     <span class="com">-- 10 soniya kutish (11g)</span></code></pre>
+<p>Rejimlar: <code>ROW SHARE</code>, <code>ROW EXCLUSIVE</code>, <code>SHARE UPDATE</code>, <code>SHARE</code>, <code>SHARE ROW EXCLUSIVE</code>, <code>EXCLUSIVE</code>. <code>NOWAIT</code> — blok darhol olinmasa, kutmasdan <code>ORA-00054</code> qaytaradi. Jadval bloki tranzaksiya oxirida (<code>COMMIT</code>/<code>ROLLBACK</code>) bo'shatiladi. Bloklash boshqa sessiyalarning <b>o'qishiga</b> hech qachon to'sqinlik qilmaydi — faqat o'zgartirishga. Kitob tavsiyasi: buni kamdan-kam ishlating; ko'pchilik hollarda qator darajasidagi <code>SELECT ... FOR UPDATE</code> (15-bob) yetarli.</p>
+
+<h3>Avtonom tranzaksiyalar</h3>
+<p>Odatda PL/SQL dasturi chaqiruvchining tranzaksiyasi ichida ishlaydi: protsedura ichidagi <code>COMMIT</code> chaqiruvchining barcha o'zgarishlarini ham tasdiqlaydi. <b>Avtonom tranzaksiya</b> — asosiy tranzaksiyadan <b>mustaqil</b>, o'z <code>COMMIT</code>/<code>ROLLBACK</code>iga ega bo'lgan ichki tranzaksiya. U asosiy tranzaksiyani to'xtatib turadi, o'z ishini bajaradi va tasdiqlaydi, keyin asosiy tranzaksiya davom etadi.</p>
+
+<h4>Avtonom tranzaksiyalarni aniqlash</h4>
+<p>Buning uchun e'lon bo'limiga pragma qo'shiladi:</p>
+<pre><code><span class="kw">PROCEDURE</span> log_yoz (p_xabar <span class="kw">IN VARCHAR2</span>)
+<span class="kw">IS</span>
+   <span class="kw">PRAGMA AUTONOMOUS_TRANSACTION</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">INSERT INTO</span> jurnal (vaqt, foydalanuvchi, xabar)
+   <span class="kw">VALUES</span> (<span class="kw">SYSTIMESTAMP</span>, <span class="kw">USER</span>, p_xabar);
+   <span class="kw">COMMIT</span>;                <span class="com">-- faqat shu INSERT tasdiqlanadi</span>
+<span class="kw">END</span>;</code></pre>
+<p>Pragma quyidagilarda ishlatilishi mumkin:</p>
+<ul>
+<li>eng yuqori darajadagi (ichma-ich bo'lmagan) anonim blok;</li>
+<li>lokal, mustaqil (schema-level) yoki paketdagi protsedura va funksiya;</li>
+<li>obyekt turi metodi;</li>
+<li>ma'lumotlar bazasi triggeri.</li>
+</ul>
+<p>Paketning o'zini avtonom qilib bo'lmaydi — faqat undagi alohida dasturlarni. Pragma e'lon bo'limining istalgan joyida bo'lishi mumkin, lekin odatda boshida yoziladi.</p>
+
+<h4>Avtonom tranzaksiyalar uchun qoidalar va cheklovlar</h4>
+<ul>
+<li><b>Tugatish shart.</b> Avtonom dastur o'zgarishlar qilsa, undan chiqishdan oldin <code>COMMIT</code> yoki <code>ROLLBACK</code> qilishi kerak. Aks holda — <code>ORA-06519: active autonomous transaction detected and rolled back</code>.</li>
+<li><b>Bloklar bo'linmaydi.</b> Avtonom tranzaksiya asosiy tranzaksiyaning bloklarini "meros" qilmaydi. Agar u asosiy tranzaksiya bloklagan qatorni o'zgartirmoqchi bo'lsa — <b>o'z-o'zidan tiqilib qolish</b> (deadlock, <code>ORA-00060</code>), chunki asosiy tranzaksiya avtonom tugashini kutmoqda.</li>
+<li><b>Saqlash nuqtalari</b> — avtonom tranzaksiya ichidagi saqlash nuqtalari faqat uning o'zi uchun; asosiy tranzaksiyaning saqlash nuqtasiga qaytib bo'lmaydi.</li>
+<li><b>Resurslar.</b> Har bir faol avtonom tranzaksiya bir vaqtda ishlayotgan tranzaksiyalar soniga (<code>TRANSACTIONS</code> parametri) qo'shiladi. Avtonom dasturlar bir-birini chaqirsa, juda chuqur zanjir xatoga olib kelishi mumkin.</li>
+<li>Har bir <code>COMMIT</code>/<code>ROLLBACK</code> avtonom dastur ichida yangi avtonom tranzaksiya boshlaydi; bitta avtonom dastur ichida bir nechta tranzaksiya bo'lishi mumkin.</li>
+</ul>
+
+<h4>Tranzaksiyalarning ko'rinishi</h4>
+<p>Avtonom tranzaksiya asosiy tranzaksiyaning <b>tasdiqlanmagan</b> o'zgarishlarini <b>ko'rmaydi</b> — u alohida sessiya kabi ishlaydi. Va aksincha: avtonom tranzaksiya <code>COMMIT</code> qilgan o'zgarishlar asosiy tranzaksiyaga darhol ko'rinadi (standart <code>READ COMMITTED</code> darajasida; agar asosiy tranzaksiya <code>SERIALIZABLE</code> bo'lsa — ko'rinmaydi).</p>
+<pre><code><span class="kw">BEGIN</span>
+   <span class="kw">INSERT INTO</span> kitoblar (id, nomi) <span class="kw">VALUES</span> (999, <span class="str">'Sinov'</span>);   <span class="com">-- tasdiqlanmagan</span>
+   kitoblar_sonini_chiqar;     <span class="com">-- avtonom funksiya: 999-kitobni ko'rmaydi</span>
+   <span class="kw">ROLLBACK</span>;
+<span class="kw">END</span>;</code></pre>
+
+<h4>Avtonom tranzaksiyalardan qachon foydalanish kerak</h4>
+<p>Kitob quyidagi asosiy holatlarni sanab o'tadi:</p>
+<ul>
+<li><b>Jurnal (log) yozish mexanizmi</b> — eng mashhur ishlatilish. Xato jurnali asosiy tranzaksiya bekor qilinsa ham saqlanishi kerak.</li>
+<li><b>Triggerlarda COMMIT/ROLLBACK.</b> Oddiy triggerda tranzaksiyani boshqarib bo'lmaydi; avtonom triggerda esa audit yozuvini mustaqil tasdiqlash mumkin. Lekin trigger asosiy jadval o'zgarishi bekor qilinsa ham audit yozuvi qoladi — buni hisobga oling.</li>
+<li><b>Qayta ishlatiladigan komponentlar.</b> Masalan, keyingi hujjat raqamini beruvchi va o'z hisoblagichini darhol tasdiqlovchi dastur — u chaqiruvchining tranzaksiyasiga ta'sir qilmaydi.</li>
+<li><b>SQL'da chaqiriladigan funksiyalarda DML.</b> <code>SELECT</code> ichidan chaqirilgan funksiya bazani o'zgartira olmaydi (<code>ORA-14551</code>); avtonom funksiya esa o'zgartira oladi (masalan, so'rov qaysi qatorlarni o'qiganini qayd qilish uchun). Ehtiyot bo'ling: Oracle funksiyani necha marta chaqirishini kafolatlamaydi.</li>
+<li><b>Qayta urinish hisoblagichlari</b> — masalan, muvaffaqiyatsiz kirish urinishlari soni, asosiy amal bekor qilinsa ham saqlanishi kerak.</li>
+</ul>
+<div class="box warn"><b class="t">Suiiste'mol qilmang</b>Avtonom tranzaksiyani "<code>ORA-14551</code> yoki mutatsiyalanuvchi jadval xatosini yo'qotish" uchun ishlatish — keng tarqalgan xato. Bu xatoni yashiradi, lekin ma'lumotlar yaxlitligini buzishi mumkin: asosiy tranzaksiya bekor qilinsa, avtonom o'zgarishlar qolib ketadi.</div>
+
+<h4>Avtonom jurnal yozish mexanizmini qurish</h4>
+<p>Kitob jurnal paketining to'liq namunasini quradi. Asosiy g'oya — jurnal jadvali va unga yozuvchi avtonom protsedura, paket ortida yashiringan:</p>
+<pre><code><span class="kw">CREATE TABLE</span> jurnal (
+   id          <span class="kw">NUMBER GENERATED ALWAYS AS IDENTITY</span>,
+   kod         <span class="kw">INTEGER</span>,
+   matn        <span class="kw">VARCHAR2</span>(4000),
+   chaqiruvchi <span class="kw">VARCHAR2</span>(4000),
+   yaratildi   <span class="kw">TIMESTAMP DEFAULT SYSTIMESTAMP</span>,
+   kim         <span class="kw">VARCHAR2</span>(128) <span class="kw">DEFAULT USER</span>
+);
+
+<span class="kw">CREATE OR REPLACE PACKAGE</span> jurnal_pkg
+<span class="kw">IS</span>
+   <span class="kw">PROCEDURE</span> yoz (p_kod <span class="kw">IN INTEGER</span>, p_matn <span class="kw">IN VARCHAR2</span>);
+   <span class="kw">PROCEDURE</span> xato_yoz;          <span class="com">-- joriy SQLCODE/SQLERRM va backtrace bilan</span>
+<span class="kw">END</span>;
+/
+<span class="kw">CREATE OR REPLACE PACKAGE BODY</span> jurnal_pkg
+<span class="kw">IS</span>
+   <span class="kw">PROCEDURE</span> yoz (p_kod <span class="kw">IN INTEGER</span>, p_matn <span class="kw">IN VARCHAR2</span>)
+   <span class="kw">IS</span>
+      <span class="kw">PRAGMA AUTONOMOUS_TRANSACTION</span>;
+   <span class="kw">BEGIN</span>
+      <span class="kw">INSERT INTO</span> jurnal (kod, matn, chaqiruvchi)
+      <span class="kw">VALUES</span> (p_kod, <span class="kw">SUBSTR</span>(p_matn, 1, 4000),
+              <span class="kw">SUBSTR</span>(DBMS_UTILITY.FORMAT_CALL_STACK, 1, 4000));
+      <span class="kw">COMMIT</span>;
+   <span class="kw">EXCEPTION</span>
+      <span class="kw">WHEN OTHERS THEN</span>
+         <span class="kw">ROLLBACK</span>;          <span class="com">-- jurnal xatosi asosiy ishni buzmasin</span>
+   <span class="kw">END</span>;
+
+   <span class="kw">PROCEDURE</span> xato_yoz <span class="kw">IS</span>
+   <span class="kw">BEGIN</span>
+      yoz(<span class="kw">SQLCODE</span>, <span class="kw">SQLERRM</span> || <span class="kw">CHR</span>(10) || DBMS_UTILITY.FORMAT_ERROR_BACKTRACE);
+   <span class="kw">END</span>;
+<span class="kw">END</span>;
+/</code></pre>
+<p>Ishlatish:</p>
+<pre><code><span class="kw">BEGIN</span>
+   <span class="kw">UPDATE</span> hisoblar <span class="kw">SET</span> qoldiq = qoldiq - 500 <span class="kw">WHERE</span> id = 7;
+   ...
+<span class="kw">EXCEPTION</span>
+   <span class="kw">WHEN OTHERS THEN</span>
+      jurnal_pkg.xato_yoz;     <span class="com">-- jurnal saqlanadi...</span>
+      <span class="kw">ROLLBACK</span>;                <span class="com">-- ...asosiy o'zgarishlar bekor qilinsa ham</span>
+      <span class="kw">RAISE</span>;
+<span class="kw">END</span>;</code></pre>
+<p>Diqqat qiling: <code>xato_yoz</code> o'zi avtonom emas, lekin <code>SQLCODE</code>/<code>SQLERRM</code>ni istisno ishlovchisi kontekstida o'qishi kerak — shuning uchun u ishlovchi ichida, <code>ROLLBACK</code>dan oldin chaqiriladi. Bu dizayn 6-bobdagi xatolarni boshqarish arxitekturasining amaliy qismi.</p>
+<div class="box note"><b class="t">Bugungi kun uchun</b>O'z jurnal paketingizni yozish o'rniga, ochiq kodli <b>Logger</b> loyihasini (github.com/OraOpenSource/Logger) ko'rib chiqing — u aynan shu tamoyillar asosida qurilgan va darajalar, kontekst, parametrlarni yozib olishni qo'llab-quvvatlaydi.</div>
+
+<div class="summary"><h4>Bob xulosasi</h4>
+<ul>
+<li>PL/SQL'da <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>MERGE</code> to'g'ridan-to'g'ri yoziladi; o'zgaruvchilar avtomatik bind qilinadi — ularni ustun nomlaridan farqlang.</li>
+<li><code>SQL%FOUND</code>, <code>%NOTFOUND</code>, <code>%ROWCOUNT</code> — oxirgi DML natijasi; DML'dan darhol keyin tekshiring. <code>UPDATE</code>/<code>DELETE</code> 0 qatorga tegsa xato emas.</li>
+<li><code>RETURNING ... INTO</code> (va <code>BULK COLLECT INTO</code>) qo'shimcha so'rovsiz natijani qaytaradi.</li>
+<li>Xato bergan operator avtomatik bekor qilinadi; ishlov berilgan istisnoda boshqa o'zgarishlarni bekor qilish — sizning qaroringiz.</li>
+<li><code>COMMIT</code>, <code>ROLLBACK [TO]</code>, <code>SAVEPOINT</code>, <code>SET TRANSACTION</code>, <code>LOCK TABLE</code>. Tranzaksiya chegarasini yuqori darajadagi dastur boshqarsin.</li>
+<li><code>PRAGMA AUTONOMOUS_TRANSACTION</code> — mustaqil tranzaksiya; albatta <code>COMMIT</code>/<code>ROLLBACK</code> bilan tugating. Asosiy foydalanish — jurnal va audit.</li>
+</ul></div>
+</section>
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A ilova. Muntazam ifoda metabelgilari va funksiya parametrlari</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="appa">
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<section class="chapter">
+<div class="chapter-label">Ilovalar · A</div>
+<h2>Muntazam ifoda metabelgilari va funksiya parametrlari</h2>
+<p>Bu ilova Oracle 10g'dan boshlab mavjud muntazam ifoda (regular expression) metabelgilarini va <code>REGEXP_</code> funksiyalari sintaksisini qisqa ma'lumotnoma shaklida beradi. Batafsil tushuntirish va misollar 8-bobda.</p>
+
+<h3>Metabelgilar</h3>
+<p>Jadvallardagi "Versiya" ustuni metabelgi qaysi relizda paydo bo'lganini ko'rsatadi: 10g R1 yoki 10g R2.</p>
+
+<h4>Belgilarga mos keluvchi metabelgilar</h4>
+<table>
+<tr><th>Sintaksis</th><th>Versiya</th><th>Tavsif</th></tr>
+<tr><td><code>.</code></td><td>10gR1</td><td>yangi qatordan boshqa istalgan bitta belgi. <code>n</code> bayrog'i berilsa, yangi qatorga ham mos keladi. Windows, Linux va Unix'da yangi qator — <code>CHR(10)</code></td></tr>
+<tr><td><code>[ ... ]</code></td><td>10gR1</td><td>moslik ro'yxati: qavslar ichidagi istalgan belgi. Oraliqlar (<code>a-z</code>) <code>NLS_SORT</code> sozlamasi bo'yicha talqin qilinadi. Chiziqcha (<code>-</code>) ro'yxat boshida yoki oxirida bo'lsa, oddiy belgi (<code>[abc-]</code>). Yopuvchi qavs (<code>]</code>) birinchi bo'lsa, oddiy belgi (<code>[]abc]</code>). Boshidagi <code>^</code> ro'yxatni inkor qiladi</td></tr>
+<tr><td><code>[^ ... ]</code></td><td>10gR1</td><td>inkor ro'yxati: qavslar ichida <b>yo'q</b> istalgan belgi</td></tr>
+<tr><td><code>[:sinf:]</code></td><td>10gR1</td><td>ko'rsatilgan belgilar sinfiga tegishli belgi. Faqat moslik ro'yxati ichida: <code>[[:digit:]abc]</code> to'g'ri, <code>[:digit:]abc</code> noto'g'ri. Sinflar pastdagi jadvalda</td></tr>
+<tr><td><code>[.element.]</code></td><td>10gR1</td><td>ko'rsatilgan saralash elementi (bir yoki bir necha belgi). Faqat ro'yxat ichida. Masalan, <code>[[.ch.]]</code> ispan tilidagi "ch" harfiga mos keladi</td></tr>
+<tr><td><code>[=belgi=]</code></td><td>10gR1</td><td>asosi shu belgi bo'lgan barcha belgilar (ekvivalentlik sinfi). Faqat ro'yxat ichida. Masalan, <code>[[=e=]]</code> "e", "é", "ë", "è", "E", "É" va boshqalarga mos keladi</td></tr>
+<tr><td><code>\d</code></td><td>10gR2</td><td>istalgan raqam; <code>[[:digit:]]</code> bilan bir xil</td></tr>
+<tr><td><code>\D</code></td><td>10gR2</td><td>raqam bo'lmagan belgi; <code>[^[:digit:]]</code></td></tr>
+<tr><td><code>\w</code></td><td>10gR2</td><td>"so'z belgisi": harf, raqam yoki pastki chiziq</td></tr>
+<tr><td><code>\W</code></td><td>10gR2</td><td>so'z belgisi bo'lmagan belgi</td></tr>
+<tr><td><code>\s</code></td><td>10gR2</td><td>bo'shliq belgisi; <code>[[:space:]]</code></td></tr>
+<tr><td><code>\S</code></td><td>10gR2</td><td>bo'shliq bo'lmagan belgi; <code>[^[:space:]]</code></td></tr>
+</table>
+
+<h4>Miqdor ko'rsatkichlari (kvantifikatorlar)</h4>
+<table>
+<tr><th>Sintaksis</th><th>Versiya</th><th>Tavsif</th></tr>
+<tr><td><code>?</code></td><td>10gR1</td><td>nol yoki bitta</td></tr>
+<tr><td><code>*</code></td><td>10gR1</td><td>nol yoki ko'p</td></tr>
+<tr><td><code>+</code></td><td>10gR1</td><td>bitta yoki ko'p</td></tr>
+<tr><td><code>{m}</code></td><td>10gR1</td><td>aynan <i>m</i> marta</td></tr>
+<tr><td><code>{m,}</code></td><td>10gR1</td><td>kamida <i>m</i> marta</td></tr>
+<tr><td><code>{m,n}</code></td><td>10gR1</td><td>kamida <i>m</i>, ko'pi bilan <i>n</i> marta</td></tr>
+<tr><td><code>*?</code></td><td>10gR2</td><td>nol yoki ko'p, lekin "ochko'z bo'lmagan" (iloji boricha kam)</td></tr>
+<tr><td><code>+?</code></td><td>10gR2</td><td>bitta yoki ko'p, ochko'z bo'lmagan</td></tr>
+<tr><td><code>??</code></td><td>10gR2</td><td>nol yoki bitta, ochko'z bo'lmagan</td></tr>
+<tr><td><code>{m}?</code></td><td>10gR2</td><td><code>{m}</code> bilan bir xil</td></tr>
+<tr><td><code>{m,}?</code></td><td>10gR2</td><td>kamida <i>m</i> marta, ochko'z bo'lmagan: <i>m</i> ta topilishi bilan to'xtaydi</td></tr>
+<tr><td><code>{m,n}?</code></td><td>10gR2</td><td><i>m</i> dan <i>n</i> gacha, ochko'z bo'lmagan: iloji bo'lsa <i>m</i> ta</td></tr>
+</table>
+<p>"Ochko'z" (greedy) va "ochko'z bo'lmagan" farqi: <code>REGEXP_SUBSTR('&lt;b&gt;a&lt;/b&gt;', '&lt;.+&gt;')</code> butun satrni qaytaradi, <code>'&lt;.+?&gt;'</code> esa faqat <code>&lt;b&gt;</code>ni.</p>
+
+<h4>Boshqa metabelgilar</h4>
+<table>
+<tr><th>Sintaksis</th><th>Versiya</th><th>Tavsif</th></tr>
+<tr><td><code>|</code></td><td>10gR1</td><td>muqobil (yoki). Pastki ifoda ichidagi muqobil undan tashqariga chiqmaydi</td></tr>
+<tr><td><code>( ... )</code></td><td>10gR1</td><td>pastki ifoda (guruh)</td></tr>
+<tr><td><code>\n</code></td><td>10gR1</td><td>orqaga havola: <i>n</i>-pastki ifodaga mos kelgan matn. <code>\1</code> dan <code>\9</code> gacha</td></tr>
+<tr><td><code>\</code></td><td>10gR1</td><td>raqamdan oldin bo'lmasa — ekranlash belgisi. Masalan, <code>\\1</code> — teskari qiya chiziq va 1 raqami; <code>\(</code> — oddiy ochuvchi qavs</td></tr>
+<tr><td><code>^</code></td><td>10gR1</td><td>satr boshiga bog'lash (ko'p qatorli rejimda — qator boshiga)</td></tr>
+<tr><td><code>$</code></td><td>10gR1</td><td>satr oxiriga bog'lash (ko'p qatorli rejimda — qator oxiriga)</td></tr>
+<tr><td><code>\A</code></td><td>10gR2</td><td>rejimdan qat'i nazar satr boshiga bog'lash</td></tr>
+<tr><td><code>\Z</code></td><td>10gR2</td><td>rejimdan qat'i nazar satr oxiriga yoki satrni yakunlovchi yangi qatorga bog'lash</td></tr>
+<tr><td><code>\z</code></td><td>10gR2</td><td>rejimdan qat'i nazar faqat satrning haqiqiy oxiriga bog'lash</td></tr>
+</table>
+
+<h4>Ko'p belgili saralash elementlari</h4>
+<p><code>[. .]</code> ichida ishlatiladigan elementlar <code>NLS_SORT</code> qiymatiga bog'liq. Har bir element kichik, katta va aralash harfli shakllarda mavjud:</p>
+<table>
+<tr><th><code>NLS_SORT</code></th><th>Elementlar</th></tr>
+<tr><td><code>XCROATIAN</code></td><td>d_, lj, nj</td></tr>
+<tr><td><code>XCZECH</code>, <code>XCZECH_PUNCTUATION</code></td><td>ch</td></tr>
+<tr><td><code>XDANISH</code></td><td>aa, oe</td></tr>
+<tr><td><code>XHUNGARIAN</code></td><td>cs, gy, ly, ny, sz, ty, zs</td></tr>
+<tr><td><code>XSLOVAK</code></td><td>dz, d_, ch</td></tr>
+<tr><td><code>XSPANISH</code></td><td>ch, ll</td></tr>
+</table>
+<div class="box tip"><b class="t">O'zbek tili uchun</b>Oracle'da o'zbek tili uchun maxsus saralash elementlari yo'q, shuning uchun "sh", "ch", "ng", "o'", "g'" bitta harf sifatida emas, ikki belgi sifatida ko'riladi. Ularni bitta harf sifatida qidirish kerak bo'lsa, muqobil ishlating: <code>(sh|ch|ng|o'|g'|[a-z])</code>. Apostrof turlari (<code>'</code>, <code>ʻ</code>, <code>’</code>) haqida 25-bobga qarang.</div>
+
+<h4>Qo'llab-quvvatlanadigan belgilar sinflari</h4>
+<table>
+<tr><th>Sinf</th><th>Tavsif</th></tr>
+<tr><td><code>[:alnum:]</code></td><td>harf va raqamlar (<code>[:alpha:]</code> + <code>[:digit:]</code>)</td></tr>
+<tr><td><code>[:alpha:]</code></td><td>faqat harflar</td></tr>
+<tr><td><code>[:blank:]</code></td><td>bo'sh joy belgilari: probel va tabulyatsiya</td></tr>
+<tr><td><code>[:cntrl:]</code></td><td>chop etilmaydigan (boshqaruv) belgilar</td></tr>
+<tr><td><code>[:digit:]</code></td><td>raqamlar</td></tr>
+<tr><td><code>[:graph:]</code></td><td>grafik belgilar (<code>[:punct:]</code> + <code>[:upper:]</code> + <code>[:lower:]</code> + <code>[:digit:]</code>)</td></tr>
+<tr><td><code>[:lower:]</code></td><td>kichik harflar</td></tr>
+<tr><td><code>[:print:]</code></td><td>chop etiladigan belgilar</td></tr>
+<tr><td><code>[:punct:]</code></td><td>tinish belgilari</td></tr>
+<tr><td><code>[:space:]</code></td><td>bo'shliq belgilari: probel, sahifa o'tkazish, yangi qator, karetka qaytishi, gorizontal va vertikal tabulyatsiya</td></tr>
+<tr><td><code>[:upper:]</code></td><td>katta harflar</td></tr>
+<tr><td><code>[:xdigit:]</code></td><td>o'n oltilik raqamlar</td></tr>
+</table>
+
+<h3>Funksiyalar va parametrlar</h3>
+
+<h4>Muntazam ifoda funksiyalari</h4>
+<p><b><code>REGEXP_COUNT</code></b> (11g'dan) — satrdagi moslik sonini qaytaradi:</p>
+<pre><code>REGEXP_COUNT(manba_satr, ifoda [, pozitsiya [, moslik_parametri]])</code></pre>
+<p><b><code>REGEXP_INSTR</code></b> — moslik boshlanadigan (yoki tugaydigan) belgi pozitsiyasini qaytaradi:</p>
+<pre><code>REGEXP_INSTR(manba_satr, ifoda [, pozitsiya [, uchrashuv [, qaytarish_varianti
+             [, moslik_parametri [, pastki_ifoda]]]]])</code></pre>
+<p><b><code>REGEXP_LIKE</code></b> — satrda moslik bor-yo'qligini aniqlaydi. Mantiqiy funksiya: <code>TRUE</code>, <code>FALSE</code> yoki <code>NULL</code>:</p>
+<pre><code>REGEXP_LIKE(manba_satr, ifoda [, moslik_parametri])</code></pre>
+<p><b><code>REGEXP_REPLACE</code></b> — muntazam ifoda bilan qidirish va almashtirish (8-bob):</p>
+<pre><code>REGEXP_REPLACE(manba_satr, ifoda [, almashtirish_satri [, pozitsiya [, uchrashuv
+               [, moslik_parametri]]]])</code></pre>
+<p><b><code>REGEXP_SUBSTR</code></b> — mos kelgan matnni ajratib oladi:</p>
+<pre><code>REGEXP_SUBSTR(manba_satr, ifoda [, pozitsiya [, uchrashuv [, moslik_parametri
+              [, pastki_ifoda]]]])</code></pre>
+
+<h4>Muntazam ifoda parametrlari</h4>
+<table>
+<tr><th>Parametr</th><th>Ma'nosi</th></tr>
+<tr><td><code>manba_satr</code></td><td>qidiriladigan satr</td></tr>
+<tr><td><code>ifoda</code></td><td>qidirilayotgan matn shablonini tavsiflovchi muntazam ifoda</td></tr>
+<tr><td><code>almashtirish_satri</code></td><td>almashtirishda ishlatiladigan matn. Unda <code>\1</code>…<code>\9</code> orqaga havolalar bo'lishi mumkin</td></tr>
+<tr><td><code>pozitsiya</code></td><td>qidiruv boshlanadigan belgi pozitsiyasi. Standart 1</td></tr>
+<tr><td><code>uchrashuv</code></td><td>nechanchi moslik kerak. Standart 1 — birinchisi. <code>REGEXP_REPLACE</code>da 0 — barcha mosliklar</td></tr>
+<tr><td><code>qaytarish_varianti</code></td><td>faqat <code>REGEXP_INSTR</code>: 0 (standart) — moslik boshi, 1 — moslikdan keyingi belgi pozitsiyasi</td></tr>
+<tr><td><code>moslik_parametri</code></td><td>qidiruv xatti-harakatini o'zgartiruvchi bayroqlar satri (pastga qarang)</td></tr>
+<tr><td><code>pastki_ifoda</code></td><td>11g'dan: qaysi pastki ifoda (0–9) qaytarilsin. 0 (standart) — butun moslik</td></tr>
+</table>
+<p><b>Moslik parametri bayroqlari:</b></p>
+<ul>
+<li><code>'c'</code> — katta-kichik harfni farqlovchi qidiruv (standart bo'yicha bu <code>NLS_SORT</code>ga bog'liq);</li>
+<li><code>'i'</code> — katta-kichik harfni farqlamaydigan qidiruv;</li>
+<li><code>'n'</code> — nuqta (<code>.</code>) yangi qator belgisiga ham mos kelsin;</li>
+<li><code>'m'</code> — ko'p qatorli rejim: <code>^</code> va <code>$</code> butun satr emas, har bir qatorning boshi va oxiriga mos keladi;</li>
+<li><code>'x'</code> — ifodadagi bo'shliq belgilarini e'tiborsiz qoldirish (bu bayroq kitob ro'yxatida yo'q, lekin Oracle hujjatlarida bor).</li>
+</ul>
+<p>Bir nechta bayroqni istalgan tartibda berish mumkin: <code>'in'</code> va <code>'ni'</code> bir xil. Bir-biriga zid bayroqlar berilsa (<code>'ic'</code>), oxirgisi ustun keladi (bu holda <code>'c'</code>).</p>
+<pre><code><span class="com">-- Misollar</span>
+<span class="kw">SELECT</span> REGEXP_COUNT(<span class="str">'olma, nok, olcha'</span>, <span class="str">'o'</span>)                  <span class="com">-- 3</span>
+     , REGEXP_SUBSTR(<span class="str">'tel: +998 90 123-45-67'</span>, <span class="str">'\d{2}'</span>, 1, 2)   <span class="com">-- '98'</span>
+     , REGEXP_SUBSTR(<span class="str">'ism=Ali;yosh=20'</span>, <span class="str">'yosh=(\d+)'</span>, 1, 1, <span class="kw">NULL</span>, 1)  <span class="com">-- '20'</span>
+     , REGEXP_REPLACE(<span class="str">'a   b    c'</span>, <span class="str">' +'</span>, <span class="str">' '</span>)              <span class="com">-- 'a b c'</span>
+  <span class="kw">FROM</span> dual;</code></pre>
+<div class="box note"><b class="t">Bugungi kun uchun</b>Oracle 12c'dan keyin muntazam ifoda sintaksisida jiddiy o'zgarish bo'lmadi. Ammo kod yozishda ko'pincha soddaroq muqobillar bor: oddiy prefiks va qism-satr tekshiruvlari uchun <code>LIKE</code>, <code>INSTR</code>, <code>SUBSTR</code> tezroq. JSON ma'lumotlari uchun esa regex o'rniga <code>JSON_VALUE</code>/<code>JSON_TABLE</code> ishlating.</div>
+
+<div class="summary"><h4>Ilova xulosasi</h4>
+<ul>
+<li>Belgilar: <code>.</code>, <code>[...]</code>, <code>[^...]</code>, <code>[:sinf:]</code>, <code>[.el.]</code>, <code>[=b=]</code>, 10g R2'dan <code>\d \D \w \W \s \S</code>.</li>
+<li>Miqdorlar: <code>? * + {m} {m,} {m,n}</code> va ochko'z bo'lmagan <code>?</code> qo'shimchali shakllari (10g R2).</li>
+<li>Boshqalar: <code>| ( ) \n \ ^ $</code>, 10g R2'dan <code>\A \Z \z</code>.</li>
+<li>Funksiyalar: <code>REGEXP_COUNT</code> (11g), <code>REGEXP_INSTR</code>, <code>REGEXP_LIKE</code>, <code>REGEXP_REPLACE</code>, <code>REGEXP_SUBSTR</code>. Bayroqlar: <code>c i n m</code>.</li>
+</ul></div>
+</section>
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/site.js"></script>
+</body>
+</html>

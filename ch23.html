@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>23-bob. Ilova xavfsizligi va PL/SQL</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ch23">
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+<button class="theme-btn" id="themeBtn" type="button">Mavzu: avto</button>
+<section class="chapter">
+<div class="chapter-label">VI qism · 23-bob</div>
+<h2>Ilova xavfsizligi va PL/SQL</h2>
+<p>Ko'pchilik xavfsizlikni DBA yoki tizim ma'murining ishi deb hisoblaydi. Ammo dasturchi ham unda katta rol o'ynaydi: ma'lumotlarni shifrlash, qatorlarga kirishni cheklash, auditni loyihalash ko'pincha PL/SQL kodi orqali amalga oshiriladi. Bu bob Oracle'ning PL/SQL bilan bevosita bog'liq xavfsizlik imkoniyatlarini ko'rib chiqadi.</p>
+
+<h3>Xavfsizlikka umumiy nazar</h3>
+<p>Oracle xavfsizligi bir necha qatlamdan iborat:</p>
+<ul>
+<li><b>Autentifikatsiya</b> — foydalanuvchi kimligini tasdiqlash (parol, sertifikat, Kerberos, LDAP).</li>
+<li><b>Avtorizatsiya</b> — foydalanuvchi nima qila olishi: tizim va obyekt imtiyozlari, rollar (<code>GRANT</code>/<code>REVOKE</code>).</li>
+<li><b>Kirish nazorati</b> — obyekt darajasidan nozikroq: qaysi <b>qatorlar</b> va <b>ustunlar</b>ni ko'rish mumkin (RLS).</li>
+<li><b>Shifrlash</b> — ma'lumot o'g'irlangan taqdirda ham o'qib bo'lmasligi uchun.</li>
+<li><b>Audit</b> — kim, qachon, nima qilganini qayd etish (FGA).</li>
+</ul>
+<p>Bu bob quyidagilarga qaratilgan: shifrlash (<code>DBMS_CRYPTO</code>, TDE), qator darajasidagi xavfsizlik (RLS, <code>DBMS_RLS</code>), ilova kontekstlari va nozik donali audit (FGA, <code>DBMS_FGA</code>). Imtiyoz modellari (definer/invoker rights) 24-bobda.</p>
+<div class="box note"><b class="t">Litsenziya haqida</b>Bu imkoniyatlarning ba'zilari Enterprise Edition yoki qo'shimcha opsiyalarni talab qiladi. Masalan, TDE <b>Advanced Security</b> opsiyasiga kiradi. RLS (Virtual Private Database) va FGA Enterprise Edition'da mavjud. Foydalanishdan oldin litsenziyangizni tekshiring.</div>
+
+<h3>Shifrlash</h3>
+<p><b>Shifrlash</b> (encryption) — ma'lumotni maxfiy <b>kalit</b> yordamida o'qib bo'lmaydigan shaklga aylantirish. Kalitga ega bo'lgan kishi uni <b>deshifrlash</b> (decryption) orqali asl holiga qaytara oladi. Asosiy tushunchalar:</p>
+<ul>
+<li><b>Ochiq matn</b> (plain text) — asl ma'lumot;</li>
+<li><b>Shifrlangan matn</b> (cipher text) — shifrlash natijasi;</li>
+<li><b>Algoritm</b> — o'zgartirish usuli. U odatda hammaga ma'lum, maxfiylik esa kalitda;</li>
+<li><b>Kalit</b> — shifrlash va deshifrlash uchun ishlatiladigan maxfiy qiymat. Simmetrik algoritmlarda ikkalasi uchun bitta kalit ishlatiladi.</li>
+</ul>
+<p>Shifrlashdagi eng qiyin masala algoritm emas, <b>kalitlarni boshqarish</b>: kalitni qayerda saqlash, kim unga kira olishi va uni qanday almashtirish.</p>
+
+<h4>Kalit uzunligi</h4>
+<p>Kalit qanchalik uzun bo'lsa, uni barcha variantlarni sinab ko'rish (brute force) yo'li bilan topish shunchalik qiyin. Har bir qo'shimcha bit variantlar sonini ikki barobar oshiradi. Masalan, 56 bitli DES kaliti bugungi kompyuterlar bilan qisqa vaqtda topilishi mumkin. 128 va 256 bitli AES kalitlari esa amaliy jihatdan buzib bo'lmaydi. Ammo uzunroq kalit shifrlashni biroz sekinlashtiradi.</p>
+
+<h4>Algoritmlar</h4>
+<p><code>DBMS_CRYPTO</code> qo'llab-quvvatlaydigan asosiy simmetrik algoritmlar:</p>
+<table>
+<tr><th>Konstanta</th><th>Algoritm</th><th>Kalit uzunligi</th><th>Izoh</th></tr>
+<tr><td><code>ENCRYPT_DES</code></td><td>DES</td><td>56 bit</td><td>eskirgan, ishlatmang</td></tr>
+<tr><td><code>ENCRYPT_3DES_2KEY</code></td><td>Uch karrali DES, 2 kalit</td><td>112 bit</td><td>eski</td></tr>
+<tr><td><code>ENCRYPT_3DES</code></td><td>Uch karrali DES</td><td>168 bit</td><td>sekin</td></tr>
+<tr><td><code>ENCRYPT_AES128</code></td><td>AES</td><td>128 bit</td><td>tavsiya etiladi</td></tr>
+<tr><td><code>ENCRYPT_AES192</code></td><td>AES</td><td>192 bit</td><td>tavsiya etiladi</td></tr>
+<tr><td><code>ENCRYPT_AES256</code></td><td>AES</td><td>256 bit</td><td>tavsiya etiladi</td></tr>
+<tr><td><code>ENCRYPT_RC4</code></td><td>RC4 (oqimli)</td><td>—</td><td>yagona oqimli shifr; bugun zaif deb hisoblanadi</td></tr>
+</table>
+<p>Eski <code>DBMS_OBFUSCATION_TOOLKIT</code> paketi (8i) faqat DES/3DES'ni qo'llab-quvvatlardi va eskirgan. 10g'dan <code>DBMS_CRYPTO</code>dan foydalaning.</p>
+
+<h4>To'ldirish va zanjirlash</h4>
+<p>Blokli algoritmlar ma'lumotni belgilangan hajmdagi bloklarda (DES uchun 8 bayt, AES uchun 16 bayt) shifrlaydi. Ikki muhim sozlama:</p>
+<ul>
+<li><b>To'ldirish</b> (padding) — oxirgi blok to'liq bo'lmasa, uni qanday to'ldirish. <code>PAD_PKCS5</code> (standart usul), <code>PAD_ZERO</code> (nollar bilan), <code>PAD_NONE</code> (to'ldirmaslik — ma'lumot blok hajmiga karrali bo'lishi kerak).</li>
+<li><b>Zanjirlash</b> (chaining) — bloklar bir-biriga qanday bog'lanishi. <code>CHAIN_ECB</code> har bir blokni alohida shifrlaydi. Bu xavfli, chunki bir xil ochiq bloklar bir xil shifrlangan bloklarga aylanadi va naqshlar ko'rinib qoladi. <code>CHAIN_CBC</code> (tavsiya etiladi) har bir blokni oldingi shifrlangan blok bilan aralashtiradi. <code>CHAIN_CFB</code> va <code>CHAIN_OFB</code> ham mavjud.</li>
+</ul>
+<p>Bu uchta tanlov (algoritm + zanjirlash + to'ldirish) bitta butun son — <b>shifrlash turi</b>ga qo'shib beriladi:</p>
+<pre><code>l_tur := DBMS_CRYPTO.ENCRYPT_AES256 + DBMS_CRYPTO.CHAIN_CBC + DBMS_CRYPTO.PAD_PKCS5;</code></pre>
+<p>Tayyor kombinatsiyalar ham bor, masalan <code>DBMS_CRYPTO.DES_CBC_PKCS5</code>.</p>
+
+<h4>DBMS_CRYPTO paketi</h4>
+<p>10g'da qo'shilgan asosiy shifrlash paketi. Asosiy dasturlari:</p>
+<table>
+<tr><th>Dastur</th><th>Vazifasi</th></tr>
+<tr><td><code>ENCRYPT</code>, <code>DECRYPT</code></td><td>RAW yoki LOB ma'lumotni shifrlash/deshifrlash</td></tr>
+<tr><td><code>RANDOMBYTES</code>, <code>RANDOMNUMBER</code>, <code>RANDOMINTEGER</code></td><td>kriptografik jihatdan xavfsiz tasodifiy qiymatlar (kalitlar uchun)</td></tr>
+<tr><td><code>HASH</code></td><td>xesh hisoblash (MD4, MD5, SHA-1, 12c'dan SHA-2)</td></tr>
+<tr><td><code>MAC</code></td><td>xabar autentifikatsiya kodi</td></tr>
+</table>
+<p>Paketdan foydalanish uchun unga <code>EXECUTE</code> imtiyozi kerak (standart bo'yicha <code>PUBLIC</code>ga berilmagan). <code>DBMS_CRYPTO</code> asosan <code>RAW</code> bilan ishlaydi. <code>VARCHAR2</code>ni <code>UTL_I18N.STRING_TO_RAW</code> (yoki <code>UTL_RAW.CAST_TO_RAW</code>) bilan RAW'ga aylantirish kerak. Bunda belgilar to'plamini (masalan, <code>'AL32UTF8'</code>) aniq ko'rsatish yaxshi, shunda turli bazalarda natija bir xil bo'ladi.</p>
+
+<h4>Ma'lumotlarni shifrlash</h4>
+<pre><code><span class="kw">CREATE OR REPLACE FUNCTION</span> shifrla (
+   p_matn  <span class="kw">IN VARCHAR2</span>,
+   p_kalit <span class="kw">IN RAW</span>)
+   <span class="kw">RETURN RAW</span>
+<span class="kw">IS</span>
+   c_tur <span class="kw">CONSTANT PLS_INTEGER</span> :=
+      DBMS_CRYPTO.ENCRYPT_AES256 + DBMS_CRYPTO.CHAIN_CBC + DBMS_CRYPTO.PAD_PKCS5;
+<span class="kw">BEGIN</span>
+   <span class="kw">RETURN</span> DBMS_CRYPTO.ENCRYPT(
+             src =&gt; UTL_I18N.STRING_TO_RAW(p_matn, <span class="str">'AL32UTF8'</span>),
+             typ =&gt; c_tur,
+             key =&gt; p_kalit);
+<span class="kw">END</span>;
+/</code></pre>
+<p>Natija <code>RAW</code>. Uni <code>RAW</code> ustunida saqlang yoki <code>VARCHAR2</code> ustuni uchun <code>RAWTOHEX</code> yoki base64 (<code>UTL_ENCODE.BASE64_ENCODE</code>) bilan matnga aylantiring. Shifrlangan ma'lumot asl ma'lumotdan uzunroq bo'ladi (to'ldirish tufayli), shuning uchun ustun hajmini mos ravishda tanlang.</p>
+<p><b>Boshlang'ich vektor</b> (IV, initialization vector). <code>CHAIN_CBC</code>da birinchi blok aralashtiriladigan qiymat. <code>ENCRYPT</code>ning <code>iv</code> parametri. Har bir yozuv uchun turli tasodifiy IV ishlatish bir xil qiymatlar bir xil shifrlangan matnga aylanishining oldini oladi. IV maxfiy emas va shifrlangan matn bilan birga saqlanishi mumkin.</p>
+
+<h4>LOB'larni shifrlash</h4>
+<p><code>DBMS_CRYPTO.ENCRYPT</code>ning <code>BLOB</code>/<code>CLOB</code> uchun protsedura shakllari bor: natija <code>BLOB</code> parametriga yoziladi. <code>CLOB</code> shifrlansa, natija baribir <code>BLOB</code> bo'ladi (ikkilik ma'lumot). Natija LOB'ini (masalan, <code>DBMS_LOB.CREATETEMPORARY</code> bilan) oldindan yaratish kerak.</p>
+<pre><code>DBMS_CRYPTO.ENCRYPT(dst =&gt; l_shifrlangan_blob, src =&gt; l_hujjat_clob, typ =&gt; c_tur, key =&gt; l_kalit);</code></pre>
+
+<h4>SecureFiles</h4>
+<p>11g'dagi SecureFiles LOB'lari (13-bob) <b>shifrlash</b>ni saqlash darajasida qo'llab-quvvatlaydi: <code>CREATE TABLE ... (hujjat BLOB) LOB (hujjat) STORE AS SECUREFILE (ENCRYPT USING 'AES256')</code>. Bu TDE mexanizmidan foydalanadi va kodda hech narsa o'zgartirishni talab qilmaydi. LOB'lar diskda shifrlangan holda saqlanadi.</p>
+
+<h4>Ma'lumotlarni deshifrlash</h4>
+<p>Deshifrlash — shifrlashning teskarisi. Bir xil algoritm, zanjirlash, to'ldirish, kalit va IV ishlatiladi:</p>
+<pre><code><span class="kw">CREATE OR REPLACE FUNCTION</span> deshifrla (
+   p_shifr <span class="kw">IN RAW</span>,
+   p_kalit <span class="kw">IN RAW</span>)
+   <span class="kw">RETURN VARCHAR2</span>
+<span class="kw">IS</span>
+   c_tur <span class="kw">CONSTANT PLS_INTEGER</span> :=
+      DBMS_CRYPTO.ENCRYPT_AES256 + DBMS_CRYPTO.CHAIN_CBC + DBMS_CRYPTO.PAD_PKCS5;
+<span class="kw">BEGIN</span>
+   <span class="kw">RETURN</span> UTL_I18N.RAW_TO_CHAR(
+             DBMS_CRYPTO.DECRYPT(src =&gt; p_shifr, typ =&gt; c_tur, key =&gt; p_kalit),
+             <span class="str">'AL32UTF8'</span>);
+<span class="kw">END</span>;
+/</code></pre>
+<p>Noto'g'ri kalit bilan deshifrlash odatda <code>ORA-28817</code> (to'ldirish xatosi) bilan tugaydi yoki ma'nosiz natija beradi.</p>
+
+<h4>Kalit yaratish</h4>
+<p>Kalit tasodifiy va oldindan aytib bo'lmaydigan bo'lishi kerak. "parol123" kabi so'zlar yoki <code>DBMS_RANDOM</code> natijalari yaramaydi, chunki <code>DBMS_RANDOM</code> kriptografik jihatdan xavfsiz emas. <code>DBMS_CRYPTO.RANDOMBYTES</code>dan foydalaning:</p>
+<pre><code>l_kalit := DBMS_CRYPTO.RANDOMBYTES(32);     <span class="com">-- AES256 uchun 32 bayt = 256 bit</span></code></pre>
+
+<h4>Kalitlarni boshqarish</h4>
+<p>Kitob kalitlarni saqlashning bir nechta strategiyasini ko'rib chiqadi:</p>
+<ol>
+<li><b>Bitta kalit, bazada saqlanadi</b> — masalan, alohida jadvalda yoki paket kodida. Eng oddiy, lekin eng zaif: bazaga kirgan (yoki zaxira nusxani o'g'irlagan) kishi kalitni ham oladi.</li>
+<li><b>Har bir qator uchun alohida kalit</b> — kalit shu qator bilan bog'liq jadvalda saqlanadi. Bitta kalit topilsa, faqat bitta qator ochiladi. Lekin kalitlar baribir bazada.</li>
+<li><b>Ikki qismli kalit</b> — kalitning bir qismi bazada (masalan, har qator uchun), ikkinchi qismi bazadan tashqarida (ilova serverida yoki foydalanuvchida) saqlanadi va ular birlashtiriladi. Bazani o'g'irlagan kishi to'liq kalitga ega bo'lmaydi.</li>
+<li><b>Kalit bazadan tashqarida</b> — masalan, operatsion tizim faylida (o'qish huquqi cheklangan) yoki ilova tomonidan beriladi. Lekin unda kalitni yo'qotish ma'lumotni butunlay yo'qotish degani.</li>
+</ol>
+<p>Muhim tamoyillar:</p>
+<ul>
+<li>kalitni shifrlangan ma'lumot bilan birga saqlamang;</li>
+<li>kalitlarni vaqti-vaqti bilan almashtiring (rotation). Buning uchun ma'lumotni eski kalit bilan deshifrlab, yangi kalit bilan qayta shifrlash kerak;</li>
+<li>kalitni kodga (manba matniga) yozmang — o'ralgan kod ham ochilishi mumkin (20-bob);</li>
+<li>shifrlash va deshifrlash funksiyalarini paketga joylashtiring va unga kirishni cheklang.</li>
+</ul>
+<p>Muallifning muhim ogohlantirishi: shifrlash bilan faqat <b>haqiqatan maxfiy</b> ma'lumotlarni himoya qiling (karta raqamlari, pasport ma'lumotlari, maoshlar). Shifrlangan ustunlar bo'yicha qidirish va indekslash qiyin, va har bir shifrlash/deshifrlash vaqt oladi.</p>
+
+<h4>Kriptografik xeshlash</h4>
+<p><b>Xesh</b> — ma'lumotdan hisoblanadigan qisqa, belgilangan uzunlikdagi "barmoq izi". Xususiyatlari: bir xil kirish doim bir xil xesh beradi; xeshdan asl ma'lumotni tiklab bo'lmaydi (bir tomonlama); ikki turli kirish uchun bir xil xesh topish amalda imkonsiz. Xesh shifrlash emas, chunki kalit yo'q va uni ochib bo'lmaydi.</p>
+<p>Foydalanish: ma'lumot o'zgartirilmaganini tekshirish (yaxlitlik), parollarni saqlash (parolning o'zi emas, xeshi saqlanadi).</p>
+<pre><code>l_xesh := DBMS_CRYPTO.HASH(
+             src =&gt; UTL_I18N.STRING_TO_RAW(l_matn, <span class="str">'AL32UTF8'</span>),
+             typ =&gt; DBMS_CRYPTO.HASH_SH256);     <span class="com">-- 12c'dan; 11g'da HASH_SH1</span></code></pre>
+<p>Algoritmlar: <code>HASH_MD4</code>, <code>HASH_MD5</code> (ikkalasi ham zaif), <code>HASH_SH1</code> (eskirgan), 12c'dan <code>HASH_SH256</code>, <code>HASH_SH384</code>, <code>HASH_SH512</code>. Parollar uchun xeshga tasodifiy "tuz" (salt) qo'shing, shunda bir xil parollar turli xesh beradi va oldindan hisoblangan jadvallar bilan hujum qilib bo'lmaydi.</p>
+<div class="box note"><b class="t">Bugungi kun uchun</b>Parollarni saqlash uchun oddiy xesh emas, ataylab sekin ishlaydigan algoritmlar (PBKDF2, bcrypt, Argon2) tavsiya etiladi. Ilovada parollarni bazada o'zingiz saqlashdan ko'ra, iloji bo'lsa tashqi identifikatsiya tizimidan (LDAP, OAuth/OpenID Connect) foydalaning.</div>
+
+<h4>Xabar autentifikatsiya kodlaridan foydalanish</h4>
+<p><b>MAC</b> (Message Authentication Code) — <b>kalit</b> ishtirokida hisoblangan xesh. Oddiy xeshni hujumchi ma'lumotni o'zgartirib, qayta hisoblashi mumkin. MAC'ni esa kalitni bilmasdan hisoblab bo'lmaydi. Shuning uchun MAC ma'lumotning yaxlitligini va manbasini tasdiqlaydi.</p>
+<pre><code>l_mac := DBMS_CRYPTO.MAC(
+            src =&gt; UTL_I18N.STRING_TO_RAW(l_matn, <span class="str">'AL32UTF8'</span>),
+            typ =&gt; DBMS_CRYPTO.HMAC_SH256,       <span class="com">-- 12c'dan; 11g'da HMAC_SH1 yoki HMAC_MD5</span>
+            key =&gt; l_kalit);</code></pre>
+<p>Masalan, jadvaldagi muhim qatorlar uchun MAC saqlab, keyinchalik qator ma'lumotlari bazani chetlab o'zgartirilmaganini tekshirish mumkin.</p>
+
+<h4>Shaffof ma'lumotlar shifrlashidan foydalanish</h4>
+<p><b>TDE</b> (Transparent Data Encryption, 10g R2) — ustunlarni <b>avtomatik</b> shifrlash. Ma'lumot diskda (ma'lumot fayllarida, zaxira nusxalarda, redo jurnallarida) shifrlangan holda saqlanadi. Ruxsatga ega foydalanuvchilar uchun esa SQL orqali o'qilganda u shaffof tarzda deshifrlanadi. Ilova kodini o'zgartirish kerak emas.</p>
+<pre><code><span class="com">-- Avval DBA: wallet (keystore) yaratish va ochish, master kalit o'rnatish</span>
+<span class="kw">ALTER SYSTEM SET ENCRYPTION KEY IDENTIFIED BY</span> <span class="str">"wallet_paroli"</span>;      <span class="com">-- 10g/11g sintaksisi</span>
+
+<span class="com">-- Ustunni shifrlangan qilib yaratish</span>
+<span class="kw">CREATE TABLE</span> oquvchilar (
+   id         <span class="kw">NUMBER PRIMARY KEY</span>,
+   ism        <span class="kw">VARCHAR2</span>(100),
+   pasport    <span class="kw">VARCHAR2</span>(20) <span class="kw">ENCRYPT USING</span> <span class="str">'AES256'</span>,
+   telefon    <span class="kw">VARCHAR2</span>(20) <span class="kw">ENCRYPT NO SALT</span>          <span class="com">-- indeks uchun NO SALT kerak</span>
+);
+
+<span class="com">-- Mavjud ustunni shifrlash</span>
+<span class="kw">ALTER TABLE</span> oquvchilar <span class="kw">MODIFY</span> (ism <span class="kw">ENCRYPT</span>);</code></pre>
+<p>TDE'ning ikki darajali kalit tuzilmasi: har bir jadvalning o'z kaliti bor, jadval kalitlari esa bazadan tashqaridagi <b>wallet</b>da saqlanadigan <b>master kalit</b> bilan shifrlanadi. Wallet ochilmagan bo'lsa (masalan, baza qayta ishga tushganidan keyin), shifrlangan ustunlarni o'qib bo'lmaydi.</p>
+<p><b>Tuz</b> (salt). Standart bo'yicha har bir qiymatga tasodifiy tuz qo'shiladi, shuning uchun bir xil qiymatlar turlicha shifrlanadi. Ammo bunday ustunga indeks qurib bo'lmaydi. Indeks kerak bo'lsa, <code>NO SALT</code> ishlating.</p>
+<p><b>TDE nimadan himoya qiladi va nimadan himoya qilmaydi.</b> U ma'lumot fayllari, zaxira nusxalar yoki disklar o'g'irlanishidan himoya qiladi ("dam olayotgan ma'lumot" — data at rest). Lekin <code>SELECT</code> huquqiga ega foydalanuvchidan himoya qilmaydi: u ma'lumotni ochiq ko'radi. Buning uchun imtiyozlar, RLS va boshqa vositalar kerak.</p>
+<p><b>Kitobdagi TDE cheklovlari.</b> TDE bilan shifrlangan ustun tashqi kalit (foreign key) bo'la olmaydi va unga faqat B-tree indeks qurish mumkin. Har bir baza ishga tushgandan keyin wallet'ni DBA qo'lda ochishi kerak (<code>ALTER SYSTEM SET ENCRYPTION WALLET OPEN AUTHENTICATED BY ...</code>). Muallif ogohlantiradi: buni avtomatlashtirish uchun <code>STARTUP</code> triggeri yozmang — u wallet'ning yagona himoyasini yo'qqa chiqaradi. TDE foydalanuvchilarni ajratmaydi: ruxsati bor har kimga ochiq qiymat beriladi. Qiymatni faqat haqiqatan vakolatli foydalanuvchiga ochish kerak bo'lsa, <code>DBMS_CRYPTO</code> asosida o'z infratuzilmangizni qurishingiz kerak.</p>
+
+<h4>Shaffof tablespace shifrlash</h4>
+<p>11g'dan butun <b>tablespace</b>ni shifrlash mumkin. Undagi barcha jadvallar, indekslar va LOB'lar avtomatik shifrlanadi:</p>
+<pre><code><span class="kw">CREATE TABLESPACE</span> maxfiy_ts
+   <span class="kw">DATAFILE</span> <span class="str">'/u01/oradata/maxfiy01.dbf'</span> <span class="kw">SIZE</span> 100M
+   <span class="kw">ENCRYPTION USING</span> <span class="str">'AES256'</span>
+   <span class="kw">DEFAULT STORAGE</span> (<span class="kw">ENCRYPT</span>);</code></pre>
+<p>Ustun shifrlashiga nisbatan afzalliklari: indekslar va diapazon bo'yicha qidiruv cheklovsiz ishlaydi, unumdorlikka ta'siri kamroq (ma'lumot bufer keshiga deshifrlangan holda o'qiladi), qaysi ustunlarni shifrlashni tanlash shart emas. Kamchiligi: mavjud tablespace'ni 11g'da "joyida" shifrlab bo'lmaydi. Jadvallarni yangi shifrlangan tablespace'ga ko'chirish kerak (12.2'dan onlayn shifrlash mumkin).</p>
+<div class="box note"><b class="t">Bugungi kun uchun</b>12c'dan TDE kalitlari <code>ADMINISTER KEY MANAGEMENT</code> buyrug'i bilan boshqariladi, wallet esa "keystore" deb ataladi. Bugun ko'pincha butun tablespace shifrlanadi. Oracle Cloud'da esa barcha tablespace'lar standart bo'yicha shifrlangan.</div>
+
+<h3>Qator darajasidagi xavfsizlik</h3>
+<p><b>RLS</b> (Row-Level Security), boshqacha nomi <b>VPD</b> (Virtual Private Database) yoki FGAC (Fine-Grained Access Control). Bu jadvalga <b>siyosat</b> (policy) biriktirish imkoniyati. Siyosat — PL/SQL funksiyasi bo'lib, u <b>predikat</b> (<code>WHERE</code> shartining matni) qaytaradi. Oracle jadvalga qilingan har bir so'rovga bu predikatni avtomatik qo'shadi. Natijada foydalanuvchi faqat o'ziga ruxsat berilgan qatorlarni ko'radi va o'zgartiradi. Buni u o'zi ham sezmaydi: so'rovi o'zgarmagan, lekin natija cheklangan.</p>
+<pre><code><span class="com">-- Foydalanuvchi yozadi:</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> ijara;
+<span class="com">-- Oracle bajaradi (siyosat predikati qo'shilgan):</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> (<span class="kw">SELECT</span> * <span class="kw">FROM</span> ijara <span class="kw">WHERE</span> filial_id = 3);</code></pre>
+
+<h4>Nima uchun RLS'ni o'rganish kerak?</h4>
+<ul>
+<li><b>Xavfsizlik ilovadan mustaqil.</b> Agar cheklov faqat ilova kodida bo'lsa, SQL*Plus, hisobot vositasi yoki boshqa ilova orqali kirgan foydalanuvchi uni chetlab o'tadi. RLS esa bazada amalga oshiriladi va har qanday kirish yo'lida ishlaydi.</li>
+<li><b>Kod soddaroq.</b> Har bir so'rovga <code>WHERE filial_id = ...</code> qo'shish shart emas.</li>
+<li><b>Ilovani o'zgartirmasdan</b> xavfsizlik qoidalarini qo'shish mumkin (masalan, uchinchi tomon ilovasiga).</li>
+<li>Bir nechta mijoz (multi-tenant) bitta jadvalni bo'lishishi mumkin.</li>
+</ul>
+<p>Ko'rinishlar (view) orqali ham shunga erishish mumkin edi. Lekin ular ko'payib ketadi (har bir rol uchun), foydalanuvchilar asosiy jadvalga to'g'ridan-to'g'ri kirishdan cheklanishi kerak va har bir o'zgarishda ko'p ko'rinishlarni yangilash kerak bo'ladi.</p>
+
+<h4>Oddiy RLS misoli</h4>
+<p>Vazifa: har bir kutubxonachi faqat o'z filialidagi ijara yozuvlarini ko'rishi kerak.</p>
+<p><b>1-qadam: siyosat funksiyasi.</b> U aniq imzoga ega bo'lishi kerak: ikkita <code>VARCHAR2</code> parametr (sxema nomi va obyekt nomi) va <code>VARCHAR2</code> qaytaradi:</p>
+<pre><code><span class="kw">CREATE OR REPLACE FUNCTION</span> ijara_siyosati (
+   p_sxema  <span class="kw">IN VARCHAR2</span>,
+   p_obyekt <span class="kw">IN VARCHAR2</span>)
+   <span class="kw">RETURN VARCHAR2</span>
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">IF</span> <span class="kw">SYS_CONTEXT</span>(<span class="str">'USERENV'</span>, <span class="str">'SESSION_USER'</span>) = <span class="str">'KUTUBXONA'</span> <span class="kw">THEN</span>
+      <span class="kw">RETURN NULL</span>;                       <span class="com">-- egasi: cheklovsiz</span>
+   <span class="kw">END IF</span>;
+   <span class="kw">RETURN</span> <span class="str">'filial_id = (SELECT filial_id FROM xodimlar WHERE login = SYS_CONTEXT(''USERENV'', ''SESSION_USER''))'</span>;
+<span class="kw">END</span>;
+/</code></pre>
+<p>Qaytariladigan qiymat — <b>matn</b>, ya'ni <code>WHERE</code>ga qo'shiladigan shart. <code>NULL</code> yoki bo'sh satr cheklov yo'qligini bildiradi. <code>'1=2'</code> esa hech qanday qatorni ko'rsatmaydi.</p>
+<p><b>2-qadam: siyosatni jadvalga biriktirish</b> (<code>EXECUTE ON DBMS_RLS</code> imtiyozi kerak):</p>
+<pre><code><span class="kw">BEGIN</span>
+   DBMS_RLS.ADD_POLICY(
+      object_schema   =&gt; <span class="str">'KUTUBXONA'</span>,
+      object_name     =&gt; <span class="str">'IJARA'</span>,
+      policy_name     =&gt; <span class="str">'IJARA_FILIAL'</span>,
+      function_schema =&gt; <span class="str">'KUTUBXONA'</span>,
+      policy_function =&gt; <span class="str">'IJARA_SIYOSATI'</span>,
+      statement_types =&gt; <span class="str">'SELECT, INSERT, UPDATE, DELETE'</span>,
+      update_check    =&gt; <span class="kw">TRUE</span>);
+<span class="kw">END</span>;
+/</code></pre>
+<ul>
+<li><code>statement_types</code> — siyosat qaysi operatorlarga qo'llanadi (standart bo'yicha hammasi). 10g'dan <code>INDEX</code> ham.</li>
+<li><code>update_check =&gt; TRUE</code> — <code>INSERT</code> yoki <code>UPDATE</code> natijasida qator siyosatga mos kelmay qolsa (masalan, foydalanuvchi qatorni boshqa filialga "ko'chirsa"), operatsiya rad etiladi (<code>ORA-28115</code>). Busiz foydalanuvchi qatorni o'zi ko'ra olmaydigan holatga o'tkazib yuborishi mumkin edi.</li>
+</ul>
+<p>Siyosatni o'chirish yoki vaqtincha o'chirish: <code>DBMS_RLS.DROP_POLICY</code>, <code>DBMS_RLS.ENABLE_POLICY</code>. Siyosatlar ro'yxati <code>DBA_POLICIES</code> ko'rinishida.</p>
+<p><b>Siyosatni chetlab o'tish.</b> <code>EXEMPT ACCESS POLICY</code> tizim imtiyoziga ega foydalanuvchilarga RLS qo'llanmaydi. <code>SYS</code>ga ham qo'llanmaydi. Bu imtiyozni juda ehtiyotkorlik bilan bering.</p>
+<p><b>Siyosat funksiyasining xatolari.</b> Agar funksiya xato bersa yoki noto'g'ri predikat qaytarsa, jadvalga har qanday so'rov <code>ORA-28113: policy predicate has error</code> yoki <code>ORA-28110: policy function or package has error</code> bilan tugaydi. Funksiyani ehtiyotkorlik bilan sinab ko'ring.</p>
+
+<h4>Statik va dinamik siyosatlar</h4>
+<p>Siyosat funksiyasi qanchalik tez-tez chaqirilishini <code>policy_type</code> parametri belgilaydi. Bu unumdorlik uchun juda muhim:</p>
+<table>
+<tr><th>Tur</th><th>Funksiya qachon chaqiriladi</th><th>Qachon ishlatish</th></tr>
+<tr><td><code>DBMS_RLS.DYNAMIC</code> (standart)</td><td>har bir so'rov bajarilishida</td><td>predikat tez-tez o'zgarsa (vaqtga, kontekstga bog'liq)</td></tr>
+<tr><td><code>DBMS_RLS.STATIC</code></td><td>bir marta, keyin predikat SGA'da keshlanadi</td><td>predikat hech qachon o'zgarmasa (u ichidagi funksiyalar so'rov paytida hisoblanadi)</td></tr>
+<tr><td><code>DBMS_RLS.SHARED_STATIC</code></td><td>statik, bir xil funksiyali bir nechta jadval uchun umumiy</td><td>bir siyosat ko'p jadvalga</td></tr>
+<tr><td><code>DBMS_RLS.CONTEXT_SENSITIVE</code></td><td>faqat sessiyadagi ilova konteksti o'zgarganda</td><td>predikat ilova kontekstiga bog'liq bo'lsa</td></tr>
+<tr><td><code>DBMS_RLS.SHARED_CONTEXT_SENSITIVE</code></td><td>kontekstga sezgir, bir nechta jadval uchun umumiy</td><td></td></tr>
+</table>
+<p><b>Statik siyosatning tuzog'i.</b> Kitob muhim misolni ko'rsatadi. Agar statik siyosat funksiyasi predikatni hisoblashda, masalan, joriy vaqtga qarasa (<code>IF to_char(SYSDATE,'HH24') &lt; 18 THEN ...</code>), u faqat birinchi chaqiruvdagi natijani "eslab qoladi" va keyin noto'g'ri ishlaydi. Statik siyosatda <b>predikat matni</b> o'zgarmas bo'lishi kerak. Ammo matn ichida <code>SYS_CONTEXT(...)</code> kabi ifodalar bo'lishi mumkin, chunki ular har bir so'rov bajarilishida hisoblanadi. Shuning uchun eng yaxshi uslub — predikatni o'zgarmas matn qilib, dinamik qiymatlarni <code>SYS_CONTEXT</code> orqali olish.</p>
+<p>Kitob ko'rsatadiki, dinamik siyosatlar har so'rovda funksiya chaqirilishi tufayli sezilarli qo'shimcha xarajat beradi, statik va kontekstga sezgir siyosatlar esa deyarli bepul.</p>
+
+<h4>Ustunga sezgir RLS</h4>
+<p>10g'dan siyosatni faqat muayyan <b>ustunlarga</b> murojaat qilinganda qo'llash mumkin (<code>sec_relevant_cols</code> parametri). Masalan, kitoblar ro'yxatini hamma ko'rishi mumkin, lekin <code>xarid_narxi</code> ustuniga murojaat qilinsa, faqat o'z filiali qatorlari ko'rinadi:</p>
+<pre><code>DBMS_RLS.ADD_POLICY(
+   object_schema =&gt; <span class="str">'KUTUBXONA'</span>, object_name =&gt; <span class="str">'KITOBLAR'</span>,
+   policy_name =&gt; <span class="str">'KITOB_NARX'</span>, policy_function =&gt; <span class="str">'NARX_SIYOSATI'</span>,
+   statement_types =&gt; <span class="str">'SELECT'</span>,
+   sec_relevant_cols =&gt; <span class="str">'XARID_NARXI'</span>);</code></pre>
+<p>Endi <code>SELECT nomi FROM kitoblar</code> barcha qatorlarni qaytaradi, <code>SELECT nomi, xarid_narxi FROM kitoblar</code> esa faqat ruxsat etilganlarni.</p>
+<p><b>Ustunlarni maskalash.</b> <code>sec_relevant_cols_opt =&gt; DBMS_RLS.ALL_ROWS</code> qo'shilsa, barcha qatorlar qaytariladi, lekin ruxsat etilmagan qatorlarda himoyalangan ustun qiymatlari <code>NULL</code> bo'lib ko'rinadi. Bu ko'pincha qulayroq: foydalanuvchi qatorlar borligini ko'radi, lekin maxfiy qiymatni emas.</p>
+
+<h4>RLS'ni disk raskadrovka qilish</h4>
+<p>RLS "ko'rinmas", shuning uchun muammolarni topish qiyin: "nega so'rovim qator qaytarmayapti?" Usullar:</p>
+<ul>
+<li><b>Siyosat funksiyasini alohida chaqiring</b> va qaytargan predikatni ko'ring. Kodda uni jurnalga yozish ham mumkin.</li>
+<li><b><code>V$VPD_POLICY</code></b> ko'rinishi — joriy kursorlarga qaysi siyosat va qaysi predikat qo'llanganini ko'rsatadi.</li>
+<li><b>10730 hodisasi bilan kuzatish:</b> <code>ALTER SESSION SET EVENTS '10730 trace name context forever, level 12'</code>. Oracle qo'shilgan predikatlarni kuzatuv (trace) fayliga yozadi.</li>
+<li>Xatolar haqida: <code>ORA-28110</code> (funksiyada xato — kompilyatsiya qilinmagan yoki istisno ko'tardi), <code>ORA-28112</code> (funksiyani bajarishda xato), <code>ORA-28113</code> (predikat SQL sifatida noto'g'ri). Kuzatuv faylida batafsil ma'lumot bor.</li>
+<li><b>Rekursiya tuzog'i:</b> siyosat funksiyasi siyosat biriktirilgan jadvalning o'zini so'rasa, cheksiz rekursiya bo'ladi. Funksiya egasini siyosatdan ozod qiling yoki boshqa manbadan o'qing.</li>
+</ul>
+
+<h3>Ilova kontekstlari</h3>
+<p><b>Ilova konteksti</b> (application context) — sessiya xotirasida saqlanadigan nom-qiymat juftliklari to'plami. U nom fazosi (namespace) bilan guruhlangan va SQL va PL/SQL'dan <code>SYS_CONTEXT('nom_fazosi', 'atribut')</code> orqali o'qiladi. Oracle'ning o'rnatilgan <code>USERENV</code> konteksti allaqachon tanish: <code>SESSION_USER</code>, <code>IP_ADDRESS</code>, <code>HOST</code>, <code>MODULE</code>, <code>CLIENT_IDENTIFIER</code> va boshqalar.</p>
+
+<h4>Ilova kontekstlaridan foydalanish</h4>
+<pre><code><span class="com">-- 1. Kontekst yaratish (CREATE ANY CONTEXT imtiyozi). Faqat ko'rsatilgan paket uni o'zgartira oladi</span>
+<span class="kw">CREATE OR REPLACE CONTEXT</span> kutubxona_ctx <span class="kw">USING</span> kutubxona.ctx_pkg;
+
+<span class="com">-- 2. Qiymat o'rnatuvchi paket</span>
+<span class="kw">CREATE OR REPLACE PACKAGE BODY</span> ctx_pkg <span class="kw">IS</span>
+   <span class="kw">PROCEDURE</span> ornat <span class="kw">IS</span>
+      l_filial xodimlar.filial_id%<span class="kw">TYPE</span>;
+      l_rol    xodimlar.rol%<span class="kw">TYPE</span>;
+   <span class="kw">BEGIN</span>
+      <span class="kw">SELECT</span> filial_id, rol <span class="kw">INTO</span> l_filial, l_rol
+        <span class="kw">FROM</span> xodimlar <span class="kw">WHERE</span> login = <span class="kw">SYS_CONTEXT</span>(<span class="str">'USERENV'</span>, <span class="str">'SESSION_USER'</span>);
+      DBMS_SESSION.SET_CONTEXT(<span class="str">'KUTUBXONA_CTX'</span>, <span class="str">'FILIAL_ID'</span>, l_filial);
+      DBMS_SESSION.SET_CONTEXT(<span class="str">'KUTUBXONA_CTX'</span>, <span class="str">'ROL'</span>, l_rol);
+   <span class="kw">EXCEPTION</span>
+      <span class="kw">WHEN NO_DATA_FOUND THEN</span>
+         DBMS_SESSION.SET_CONTEXT(<span class="str">'KUTUBXONA_CTX'</span>, <span class="str">'FILIAL_ID'</span>, <span class="str">'-1'</span>);
+   <span class="kw">END</span>;
+<span class="kw">END</span>;
+/
+<span class="com">-- 3. Odatda LOGON triggeridan chaqiriladi (19-bob)</span>
+<span class="kw">CREATE OR REPLACE TRIGGER</span> kontekst_ornat <span class="kw">AFTER LOGON ON DATABASE</span>
+<span class="kw">BEGIN</span> kutubxona.ctx_pkg.ornat; <span class="kw">END</span>;
+/
+<span class="com">-- 4. O'qish</span>
+<span class="kw">SELECT</span> <span class="kw">SYS_CONTEXT</span>(<span class="str">'KUTUBXONA_CTX'</span>, <span class="str">'FILIAL_ID'</span>) <span class="kw">FROM</span> dual;</code></pre>
+<p>Kontekst qiymatlari doim <code>VARCHAR2</code> sifatida saqlanadi.</p>
+
+<h4>Kontekstlardagi xavfsizlik</h4>
+<p>Ilova kontekstining paket o'zgaruvchilaridan asosiy farqi — <b>xavfsizlik</b>. Kontekstni <b>faqat</b> <code>CREATE CONTEXT ... USING</code>da ko'rsatilgan paket o'zgartira oladi. Foydalanuvchi <code>DBMS_SESSION.SET_CONTEXT</code>ni to'g'ridan-to'g'ri chaqirsa, <code>ORA-01031: insufficient privileges</code> oladi. Paket o'zgaruvchisini esa paketga <code>EXECUTE</code> huquqi bor har kim "setter" orqali o'zgartirishi mumkin. Shuning uchun xavfsizlik qarorlari (masalan, RLS predikatlari) kontekstga asoslanishi kerak, paket o'zgaruvchilariga emas. Paket esa qiymatni o'rnatishdan oldin o'zi tekshiruv qiladi (masalan, xodimlar jadvalidan).</p>
+
+<h4>Kontekstlar RLS predikatlarida</h4>
+<p>Kontekst RLS bilan ajoyib birlashadi. Siyosat funksiyasi o'zgarmas predikat matnini qaytaradi va unda kontekst o'qiladi:</p>
+<pre><code><span class="kw">CREATE OR REPLACE FUNCTION</span> ijara_siyosati (p_sxema <span class="kw">VARCHAR2</span>, p_obyekt <span class="kw">VARCHAR2</span>)
+   <span class="kw">RETURN VARCHAR2</span>
+<span class="kw">IS</span>
+<span class="kw">BEGIN</span>
+   <span class="kw">IF</span> <span class="kw">SYS_CONTEXT</span>(<span class="str">'KUTUBXONA_CTX'</span>, <span class="str">'ROL'</span>) = <span class="str">'DIREKTOR'</span> <span class="kw">THEN</span>
+      <span class="kw">RETURN NULL</span>;
+   <span class="kw">END IF</span>;
+   <span class="kw">RETURN</span> <span class="str">'filial_id = SYS_CONTEXT(''KUTUBXONA_CTX'', ''FILIAL_ID'')'</span>;
+<span class="kw">END</span>;
+/
+<span class="kw">BEGIN</span>
+   DBMS_RLS.ADD_POLICY(<span class="str">'KUTUBXONA'</span>, <span class="str">'IJARA'</span>, <span class="str">'IJARA_FILIAL'</span>,
+      <span class="str">'KUTUBXONA'</span>, <span class="str">'IJARA_SIYOSATI'</span>,
+      policy_type =&gt; DBMS_RLS.CONTEXT_SENSITIVE);
+<span class="kw">END</span>;
+/</code></pre>
+<p>Afzalliklari: siyosat funksiyasi har so'rovda emas, faqat kontekst o'zgarganda chaqiriladi. Predikatda jadvalga qo'shimcha so'rov yo'q. Optimallashtiruvchi esa <code>SYS_CONTEXT</code>ni bog'lanuvchi o'zgaruvchi kabi qayta ishlaydi, shuning uchun so'rov rejasi umumiy bo'ladi.</p>
+
+<h4>Bazada bo'lmagan foydalanuvchilarni aniqlash</h4>
+<p>Veb-ilovalarda ko'pincha barcha foydalanuvchilar bitta baza akkaunti (ulanishlar hovuzi) orqali ulanadi. Shuning uchun <code>USER</code> har doim bir xil bo'ladi, va RLS hamda audit haqiqiy foydalanuvchini ajrata olmaydi. Yechimlar:</p>
+<ul>
+<li><b><code>CLIENT_IDENTIFIER</code></b> — ilova har bir so'rov boshida <code>DBMS_SESSION.SET_IDENTIFIER('aziz.karimov')</code> chaqiradi. Qiymat <code>SYS_CONTEXT('USERENV', 'CLIENT_IDENTIFIER')</code>da ko'rinadi va audit yozuvlariga ham tushadi. So'rov oxirida <code>CLEAR_IDENTIFIER</code> bilan tozalanadi.</li>
+<li><b>Global kontekstlar</b> — <code>CREATE CONTEXT ... ACCESSED GLOBALLY</code>. Qiymatlar SGA'da saqlanadi va client identifier bo'yicha ajratiladi. Shuning uchun ilova hovuzdagi istalgan sessiyadan foydalanuvchining kontekstini tiklay oladi.</li>
+</ul>
+<p>Muallif ogohlantiradi: <code>CLIENT_IDENTIFIER</code>ni ilovaning o'zi o'rnatadi, shuning uchun ilova ishonchli bo'lishi kerak. Foydalanuvchi o'zi bazaga to'g'ridan-to'g'ri ulanib, istalgan identifikatorni o'rnatishi mumkin. Bunday hollarda proksi autentifikatsiyasi yoki 12c'dagi <b>Real Application Security</b> kabi kuchliroq mexanizmlar kerak.</p>
+
+<h3>Nozik donali audit</h3>
+<p><b>FGA</b> (Fine-Grained Auditing, 9i'dan) — <b>muayyan shartlar</b> bajarilganda so'rovlarni qayd etish. Standart audit (<code>AUDIT SELECT ON kitoblar</code>) faqat "kimdir jadvalni o'qidi" ekanini qayd etadi. FGA esa aniqroq savollarga javob beradi: maxfiy ustun o'qildimi, qanday shartlar bilan, qaysi SQL matni bilan va qanday bog'lanuvchi qiymatlar bilan.</p>
+
+<h4>Nima uchun FGA'ni o'rganish kerak?</h4>
+<ul>
+<li><b>Muvofiqlik talablari</b> — qonunlar va standartlar (masalan, shaxsiy ma'lumotlarni himoya qilish qonunlari, PCI DSS) maxfiy ma'lumotga kim kirganini qayd etishni talab qiladi.</li>
+<li><b><code>SELECT</code>ni ham audit qilish</b> — triggerlar <code>SELECT</code>ga javob bermaydi. FGA esa beradi.</li>
+<li><b>Aniqlik</b> — faqat qiziqarli hodisalar qayd etiladi, audit jurnali "shovqin" bilan to'lib ketmaydi.</li>
+<li><b>Hodisaga javob</b> — audit shartida ishlovchi modul chaqirilib, darhol choralar ko'rilishi mumkin.</li>
+</ul>
+
+<h4>Oddiy FGA misoli</h4>
+<p>Vazifa: kimdir o'quvchilarning pasport ma'lumotlarini o'qisa, buni qayd etish:</p>
+<pre><code><span class="kw">BEGIN</span>
+   DBMS_FGA.ADD_POLICY(
+      object_schema   =&gt; <span class="str">'KUTUBXONA'</span>,
+      object_name     =&gt; <span class="str">'OQUVCHILAR'</span>,
+      policy_name     =&gt; <span class="str">'PASPORT_AUDIT'</span>,
+      audit_condition =&gt; <span class="kw">NULL</span>,                <span class="com">-- har qanday qator</span>
+      audit_column    =&gt; <span class="str">'PASPORT'</span>,
+      statement_types =&gt; <span class="str">'SELECT'</span>);           <span class="com">-- 10g'dan INSERT, UPDATE, DELETE ham</span>
+<span class="kw">END</span>;
+/</code></pre>
+<p>Shart bilan: masalan, faqat ma'lum bir guruhdagi o'quvchilar ma'lumoti o'qilganda:</p>
+<pre><code>audit_condition =&gt; <span class="str">'vip = ''Y'''</span></code></pre>
+<p>Audit faqat so'rov shartga mos keladigan qatorni <b>haqiqatan qaytarsa</b> (yoki ishlov bersa) qayd etiladi. Hech qanday qator qaytarmagan so'rov qayd etilmaydi. <code>audit_condition</code> — oddiy SQL sharti. Unda bog'lanuvchi o'zgaruvchilar, subso'rovlar va sequence'lar bo'lmaydi.</p>
+
+<h4>Nechta ustunga murojaat qilindi?</h4>
+<p>Bir nechta ustun ko'rsatilganda (<code>audit_column =&gt; 'PASPORT, TELEFON'</code>) <code>audit_column_opts</code> parametri ma'nosini belgilaydi:</p>
+<ul>
+<li><code>DBMS_FGA.ANY_COLUMNS</code> (standart) — so'rov ulardan <b>istalgan biriga</b> murojaat qilsa;</li>
+<li><code>DBMS_FGA.ALL_COLUMNS</code> — so'rov <b>barchasiga</b> murojaat qilsa (masalan, ism va pasportni birga olish xavfli, alohida esa yo'q).</li>
+</ul>
+
+<h4>Audit izini tekshirish</h4>
+<p>FGA yozuvlari <code>DBA_FGA_AUDIT_TRAIL</code> ko'rinishida (asosiy jadval <code>SYS.FGA_LOG$</code>):</p>
+<pre><code><span class="kw">SELECT</span> timestamp, db_user, client_id, os_user, userhost,
+       object_name, policy_name, sql_text, sql_bind
+  <span class="kw">FROM</span> dba_fga_audit_trail
+ <span class="kw">ORDER BY</span> timestamp <span class="kw">DESC</span>;</code></pre>
+<p>Ustunlar orasida bajarilgan SQL matni, bog'lanuvchi qiymatlar, foydalanuvchi, mijoz identifikatori, xost, vaqt va 10g'dan <b>SCN</b> (tizim o'zgarishlari raqami) bor. SCN'dan foydalanib, Flashback Query (<code>AS OF SCN</code>) bilan so'rov bajarilgan paytda foydalanuvchi <b>aynan qanday ma'lumotni</b> ko'rganini aniqlash mumkin. Audit yozuvi FGA siyosati bilan bir tranzaksiyada emas, avtonom tarzda yoziladi: so'rov bekor qilinsa ham yozuv qoladi.</p>
+<p><code>audit_trail</code> parametri yozuvlar qayerga yozilishini belgilaydi: <code>DBMS_FGA.DB</code> (bazaga), <code>DBMS_FGA.DB + DBMS_FGA.EXTENDED</code> (SQL matni va bog'lanuvchi qiymatlar bilan), <code>DBMS_FGA.XML</code> (operatsion tizim fayllariga XML ko'rinishida).</p>
+
+<h4>Bog'lanuvchi o'zgaruvchilardan foydalanish</h4>
+<p>Ilovalar odatda bog'lanuvchi o'zgaruvchilar ishlatadi (<code>WHERE id = :1</code>). Bunday holda SQL matnining o'zi qaysi qator so'ralganini ko'rsatmaydi. <code>SQL_BIND</code> ustuni (<code>EXTENDED</code> audit bilan) haqiqiy qiymatlarni saqlaydi, masalan <code>#1(3):105</code> (1-o'zgaruvchi, uzunligi 3, qiymati 105). Bog'lanuvchi qiymatlarni yozish uchun qo'shimcha joy kerak, shuning uchun bu kerakli holatdagina yoqiladi.</p>
+
+<h4>Ishlovchi modullardan foydalanish</h4>
+<p>FGA siyosatiga <b>ishlovchi modul</b> (handler) biriktirish mumkin. Bu audit sharti bajarilganda avtomatik chaqiriladigan protsedura. U, masalan, xavfsizlik xodimiga xat yuborishi yoki maxsus jadvalga yozishi mumkin:</p>
+<pre><code><span class="kw">CREATE OR REPLACE PROCEDURE</span> pasport_ogohlantirish (
+   p_sxema  <span class="kw">IN VARCHAR2</span>,
+   p_obyekt <span class="kw">IN VARCHAR2</span>,
+   p_siyosat <span class="kw">IN VARCHAR2</span>)
+<span class="kw">IS</span>
+   <span class="kw">PRAGMA AUTONOMOUS_TRANSACTION</span>;
+<span class="kw">BEGIN</span>
+   <span class="kw">INSERT INTO</span> xavfsizlik_hodisalari (vaqt, foydalanuvchi, siyosat)
+   <span class="kw">VALUES</span> (<span class="kw">SYSTIMESTAMP</span>, <span class="kw">SYS_CONTEXT</span>(<span class="str">'USERENV'</span>, <span class="str">'SESSION_USER'</span>), p_siyosat);
+   <span class="kw">COMMIT</span>;
+<span class="kw">END</span>;
+/
+<span class="kw">BEGIN</span>
+   DBMS_FGA.ADD_POLICY(
+      object_schema =&gt; <span class="str">'KUTUBXONA'</span>, object_name =&gt; <span class="str">'OQUVCHILAR'</span>,
+      policy_name =&gt; <span class="str">'PASPORT_OGOH'</span>, audit_column =&gt; <span class="str">'PASPORT'</span>,
+      handler_schema =&gt; <span class="str">'KUTUBXONA'</span>, handler_module =&gt; <span class="str">'PASPORT_OGOHLANTIRISH'</span>);
+<span class="kw">END</span>;
+/</code></pre>
+<p>Ishlovchi modul aniq imzoga ega bo'lishi kerak: uchta parametr — sxema, obyekt va siyosat nomlari. U so'rov bajarilishi davomida chaqiriladi, shuning uchun tez ishlashi kerak. Agar u xato bersa, foydalanuvchi so'rovi ham xato bilan tugashi mumkin (versiyaga bog'liq). Shuning uchun ichidagi xatolarni ehtiyotkorlik bilan qayta ishlang.</p>
+<div class="box note"><b class="t">Bugungi kun uchun</b>12c'dan <b>Unified Auditing</b> barcha audit turlarini (standart, FGA, RMAN, Data Pump va boshqalar) bitta <code>UNIFIED_AUDIT_TRAIL</code> ko'rinishiga birlashtiradi. FGA siyosatlari hamon <code>DBMS_FGA</code> bilan yaratiladi, lekin natijalar u yerda paydo bo'ladi. 12c'dan esa Data Redaction (<code>DBMS_REDACT</code>) ham bor. U maxfiy ustunlarni so'rov natijasida avtomatik maskalaydi (masalan, karta raqamining faqat oxirgi 4 raqami ko'rinadi).</div>
+
+<div class="summary"><h4>Bob xulosasi</h4>
+<ul>
+<li>Shifrlash: <code>DBMS_CRYPTO</code> (AES, CBC, PKCS5), <code>RANDOMBYTES</code> bilan kalit yaratish. Eng qiyin qism — kalitlarni boshqarish. Xesh va MAC — yaxlitlik uchun.</li>
+<li>TDE ustunlarni va tablespace'larni diskda shaffof shifrlaydi (dam olayotgan ma'lumot). U <code>SELECT</code> huquqiga ega foydalanuvchidan himoya qilmaydi.</li>
+<li>RLS/VPD (<code>DBMS_RLS</code>): siyosat funksiyasi predikat qaytaradi va Oracle uni har bir so'rovga qo'shadi. Siyosat turlari (dinamik, statik, kontekstga sezgir), ustunga sezgir RLS va maskalash, <code>update_check</code>.</li>
+<li>Ilova kontekstlari: faqat ishonchli paket o'zgartiradi, <code>SYS_CONTEXT</code> bilan o'qiladi. RLS predikatlari uchun ideal. <code>CLIENT_IDENTIFIER</code> va global kontekstlar ulanishlar hovuzi uchun.</li>
+<li>FGA (<code>DBMS_FGA</code>): shartli audit (shu jumladan <code>SELECT</code>), ustun tanlovlari, <code>DBA_FGA_AUDIT_TRAIL</code> (SQL matni, bog'lanuvchi qiymatlar, SCN), ishlovchi modullar.</li>
+</ul></div>
+</section>
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<button class="menu-btn" id="menuBtn" type="button">Mundarija</button>
+<script src="assets/site.js"></script>
+</body>
+</html>
