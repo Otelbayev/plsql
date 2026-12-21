@@ -32,6 +32,13 @@ ACCEPT katalog CHAR DEFAULT '/tmp' PROMPT 'Server katalogi (UTL_FILE uchun, Ente
 
 WHENEVER SQLERROR EXIT FAILURE
 
+BEGIN
+   IF '&parol' IS NULL THEN
+      RAISE_APPLICATION_ERROR(-20000, 'Parol bo''sh bo''lmasligi kerak. Skriptni qayta ishga tushiring.');
+   END IF;
+END;
+/
+
 -- ---------------------------------------------------------------------
 -- 1-qism. Foydalanuvchilar va huquqlar (SYS sifatida)
 -- ---------------------------------------------------------------------
@@ -59,17 +66,27 @@ GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE,
       CREATE PROCEDURE, CREATE TRIGGER, CREATE TYPE, CREATE SYNONYM,
       CREATE MATERIALIZED VIEW, CREATE JOB, CREATE LIBRARY
    TO plsql_uz;
-GRANT CREATE ANY CONTEXT          TO plsql_uz;   -- 23-bob: ilova kontekstlari
-GRANT ADMINISTER DATABASE TRIGGER TO plsql_uz;   -- 19-bob: LOGON ON DATABASE
-GRANT DEBUG CONNECT SESSION       TO plsql_uz;   -- 20-bob: debug
-GRANT EXECUTE ON sys.dbms_crypto  TO plsql_uz;   -- 23-bob: shifrlash
-GRANT EXECUTE ON sys.dbms_rls     TO plsql_uz;   -- 23-bob: RLS
-GRANT EXECUTE ON sys.dbms_fga     TO plsql_uz;   -- 23-bob: FGA
-GRANT EXECUTE ON sys.dbms_lock    TO plsql_uz;   -- 5-bob: DBMS_LOCK.SLEEP (eski usul)
-GRANT EXECUTE ON sys.dbms_hprof   TO plsql_uz;   -- 21-bob: profillash
-GRANT SELECT  ON sys.v_$mystat    TO plsql_uz;   -- 24-bob: sessiya xotirasi
+-- 23-bob: ilova kontekstlari
+GRANT CREATE ANY CONTEXT, DROP ANY CONTEXT TO plsql_uz;
+-- 19-bob: LOGON ON DATABASE
+GRANT ADMINISTER DATABASE TRIGGER TO plsql_uz;
+-- 20-bob: debug
+GRANT DEBUG CONNECT SESSION       TO plsql_uz;
+-- 23-bob: shifrlash
+GRANT EXECUTE ON sys.dbms_crypto  TO plsql_uz;
+-- 23-bob: RLS
+GRANT EXECUTE ON sys.dbms_rls     TO plsql_uz;
+-- 23-bob: FGA
+GRANT EXECUTE ON sys.dbms_fga     TO plsql_uz;
+-- 5-bob: DBMS_LOCK.SLEEP (eski usul)
+GRANT EXECUTE ON sys.dbms_lock    TO plsql_uz;
+-- 21-bob: profillash
+GRANT EXECUTE ON sys.dbms_hprof   TO plsql_uz;
+-- 24-bob: sessiya xotirasi
+GRANT SELECT  ON sys.v_$mystat    TO plsql_uz;
 GRANT SELECT  ON sys.v_$statname  TO plsql_uz;
-GRANT SELECT  ON sys.v_$version   TO plsql_uz;   -- 1-bob: versiya
+-- 1-bob: versiya
+GRANT SELECT  ON sys.v_$version   TO plsql_uz;
 
 -- Ikkinchi foydalanuvchi: 2-bob (GRANT/sinonim) va 24-bob (huquq modellari)
 GRANT CREATE SESSION, CREATE TABLE, CREATE SYNONYM, CREATE PROCEDURE TO plsql_uz2;
