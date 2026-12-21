@@ -45,7 +45,8 @@ for page, items in tasks.items():
     block = (f'{START}\n<div class="tasks-wrap"><h3>Topshiriqlar</h3>\n'
              '<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o\'zingiz yeching, '
              'keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi '
-             '(tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang).</p>\n<ol class="tasks">\n' + "\n".join(li) + "\n</ol></div>\n" + END + "\n")
+             '(tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang). '
+             f'Yechim yozish uchun SQL fayl: <a href="sql/topshiriqlar/{page}.sql" download><code>sql/topshiriqlar/{page}.sql</code></a>.</p>\n<ol class="tasks">\n' +"\n".join(li) + "\n</ol></div>\n" + END + "\n")
     assert src.count("</section>") == 1, page
     path.write_text(src.replace("</section>", block + "</section>"), encoding="utf-8")
 print(len(tasks), "sahifa,", sum(map(len, tasks.values())), "topshiriq")

@@ -612,7 +612,7 @@ UTL_REF.SELECT_OBJECT(l_element_ref, l_kitob);   <span class="com">-- yashirin t
 </ul></div>
 <!-- topshiriqlar -->
 <div class="tasks-wrap"><h3 id="topshiriqlar">Topshiriqlar</h3>
-<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang).</p>
+<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang). Yechim yozish uchun SQL fayl: <a href="sql/topshiriqlar/ch26.sql" download><code>sql/topshiriqlar/ch26.sql</code></a>.</p>
 <ol class="tasks">
 <li class="task"><div class="task-head"><span class="task-n">1</span><span class="lvl oson">Oson</span></div><p><code>shaxs_t</code> obyekt turini (ism, familiya) va <code>toliq_ism</code> metodini yarating.</p><details><summary>Maslahat</summary><p><code>CREATE TYPE shaxs_t AS OBJECT (...MEMBER FUNCTION toliq_ism RETURN VARCHAR2);</code> va alohida <code>CREATE TYPE BODY</code>.</p></details></li>
 <li class="task"><div class="task-head"><span class="task-n">2</span><span class="lvl oson">Oson</span></div><p>Obyekt o'zgaruvchisini e'lon qilib, uni initsializatsiyasiz ishlatishga urinib ko'ring. Xato nima?</p><details><summary>Maslahat</summary><p>ORA-06530. Avval konstruktor bilan yarating: <code>l := shaxs_t('Ali', 'Valiyev');</code>.</p></details></li>

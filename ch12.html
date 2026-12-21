@@ -510,7 +510,7 @@ l_t kutubxona.ismlar_nt := kutubxona.ismlar_nt();</code></pre>
 </ul></div>
 <!-- topshiriqlar -->
 <div class="tasks-wrap"><h3 id="topshiriqlar">Topshiriqlar</h3>
-<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang).</p>
+<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang). Yechim yozish uchun SQL fayl: <a href="sql/topshiriqlar/ch12.sql" download><code>sql/topshiriqlar/ch12.sql</code></a>.</p>
 <ol class="tasks">
 <li class="task"><div class="task-head"><span class="task-n">1</span><span class="lvl oson">Oson</span></div><p><code>TYPE ismlar_t IS TABLE OF VARCHAR2(50) INDEX BY PLS_INTEGER;</code> massiviga 5 ta ism yozib, <code>FIRST</code>/<code>NEXT</code> bilan chiqaring.</p><details><summary>Maslahat</summary><p><code>i := l.FIRST; WHILE i IS NOT NULL LOOP ... i := l.NEXT(i); END LOOP;</code></p></details></li>
 <li class="task"><div class="task-head"><span class="task-n">2</span><span class="lvl oson">Oson</span></div><p>Ichma-ich jadval (<code>TABLE OF NUMBER</code>) yarating, konstruktor bilan initsializatsiya qiling va <code>EXTEND</code> bilan element qo'shing.</p><details><summary>Maslahat</summary><p><code>l := sonlar_t(1, 2, 3); l.EXTEND; l(4) := 4;</code> Initsializatsiyasiz <code>EXTEND</code> ORA-06531 beradi.</p></details></li>

@@ -360,7 +360,7 @@ operator;</code></pre>
 </ul></div>
 <!-- topshiriqlar -->
 <div class="tasks-wrap"><h3 id="topshiriqlar">Topshiriqlar</h3>
-<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang).</p>
+<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang). Yechim yozish uchun SQL fayl: <a href="sql/topshiriqlar/ch04.sql" download><code>sql/topshiriqlar/ch04.sql</code></a>.</p>
 <ol class="tasks">
 <li class="task"><div class="task-head"><span class="task-n">1</span><span class="lvl oson">Oson</span></div><p>Kitob sahifalari soniga qarab "kichik" (&lt; 100), "o'rta" (100–400), "katta" (&gt; 400) deb chiqaruvchi <code>IF-ELSIF</code> yozing.</p><details><summary>Maslahat</summary><p><code>IF l_s &lt; 100 THEN ... ELSIF l_s &lt;= 400 THEN ... ELSE ... END IF;</code> NULL holatini ham alohida tekshiring.</p></details></li>
 <li class="task"><div class="task-head"><span class="task-n">2</span><span class="lvl oson">Oson</span></div><p>Xuddi shu vazifani qidiruvli <code>CASE</code> operatori bilan yozing.</p><details><summary>Maslahat</summary><p><code>CASE WHEN l_s &lt; 100 THEN ... WHEN l_s &lt;= 400 THEN ... ELSE ... END CASE;</code></p></details></li>

@@ -487,7 +487,7 @@ DBMS_OUTPUT.PUT_LINE(r.muallif || <span class="str">': '</span> || r.kitob_soni)
 </ul></div>
 <!-- topshiriqlar -->
 <div class="tasks-wrap"><h3 id="topshiriqlar">Topshiriqlar</h3>
-<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang).</p>
+<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang). Yechim yozish uchun SQL fayl: <a href="sql/topshiriqlar/ch15.sql" download><code>sql/topshiriqlar/ch15.sql</code></a>.</p>
 <ol class="tasks">
 <li class="task"><div class="task-head"><span class="task-n">1</span><span class="lvl oson">Oson</span></div><p>Aniq kursor e'lon qilib, <code>OPEN</code>, <code>FETCH</code>, <code>CLOSE</code> bilan barcha kitoblarni o'qing.</p><details><summary>Maslahat</summary><p><code>LOOP FETCH c INTO r; EXIT WHEN c%NOTFOUND; ... END LOOP; CLOSE c;</code> — <code>EXIT</code> darhol <code>FETCH</code>dan keyin.</p></details></li>
 <li class="task"><div class="task-head"><span class="task-n">2</span><span class="lvl oson">Oson</span></div><p>Parametrli kursor yozing: <code>CURSOR c(p_muallif VARCHAR2) IS ...</code> va uni ikki xil muallif bilan oching.</p><details><summary>Maslahat</summary><p>Har <code>OPEN</code>da yangi parametr beriladi. Kursorli <code>FOR</code>da: <code>FOR r IN c('Navoiy') LOOP</code>.</p></details></li>

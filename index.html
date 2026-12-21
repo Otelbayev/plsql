@@ -38,6 +38,7 @@ Boblardagi misollarning ko'pi quyidagi ikkita jadvalga tayanadi. Ularni o'z sxem
 <div class="box note"><b class="t">Topshiriqlar uchun tayyor baza</b>
 Hamma boblardagi topshiriqlarni bajarish uchun <a href="sql/baza.sql" download><code>sql/baza.sql</code></a> skripti bor. U <code>PLSQL_UZ</code> va <code>PLSQL_UZ2</code> foydalanuvchilarini kerakli huquqlar bilan yaratadi va namunaviy ma'lumot yuklaydi: yuqoridagi ikki jadval (<code>hisoblar</code>da qo'shimcha <code>filial_id</code> va <code>holat</code> ustunlari bor), shuningdek <code>mualliflar</code>, <code>oquvchilar</code>, 20 000 qatorli <code>ijaralar</code>, <code>filiallar</code>, <code>navbat</code> va <code>parametrlar</code>. Oracle 12.2 yoki yangiroq kerak (Oracle Database Free ham bo'ladi). PDB'ga SYS sifatida ulanib ishga tushiring:
 <pre><code>sqlplus sys@localhost:1521/FREEPDB1 as sysdba @sql/baza.sql</code></pre>
+Har bir bob topshiriqlari alohida SQL faylga ham yozilgan: <code>sql/topshiriqlar/ch01.sql</code> … <code>ch28.sql</code>, <code>appa.sql</code> … <code>appc.sql</code>. Faylda bob mavzulari va 10 ta topshiriq izoh ko'rinishida turadi, har biri ostida yechimingiz uchun joy bor.
 Skript ulanish satri, parol va server katalogini so'raydi. Diqqat: shu nomli foydalanuvchilar bo'lsa, ular barcha obyektlari bilan o'chirib, qayta yaratiladi.</div>
 
 

@@ -484,7 +484,7 @@ hisobot(p_til =&gt; <span class="str">'ru'</span>);                  <span class
 </ul></div>
 <!-- topshiriqlar -->
 <div class="tasks-wrap"><h3 id="topshiriqlar">Topshiriqlar</h3>
-<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang).</p>
+<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang). Yechim yozish uchun SQL fayl: <a href="sql/topshiriqlar/ch17.sql" download><code>sql/topshiriqlar/ch17.sql</code></a>.</p>
 <ol class="tasks">
 <li class="task"><div class="task-head"><span class="task-n">1</span><span class="lvl oson">Oson</span></div><p><code>kitob_qosh(p_nomi, p_muallif, p_sahifalar)</code> protsedurasini yozing va uni joyli hamda nomli bog'lash bilan chaqiring.</p><details><summary>Maslahat</summary><p>Nomli bog'lash: <code>kitob_qosh(p_muallif =&gt; 'Navoiy', p_nomi =&gt; 'Xamsa', p_sahifalar =&gt; 500);</code></p></details></li>
 <li class="task"><div class="task-head"><span class="task-n">2</span><span class="lvl oson">Oson</span></div><p>Berilgan muallifning kitoblari sonini qaytaradigan funksiya yozing va uni SQL'da ishlating.</p><details><summary>Maslahat</summary><p><code>SELECT muallif, muallif_kitoblari(muallif) FROM (SELECT DISTINCT muallif FROM kitoblar);</code></p></details></li>

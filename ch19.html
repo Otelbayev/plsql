@@ -598,7 +598,7 @@
 </ul></div>
 <!-- topshiriqlar -->
 <div class="tasks-wrap"><h3 id="topshiriqlar">Topshiriqlar</h3>
-<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang).</p>
+<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang). Yechim yozish uchun SQL fayl: <a href="sql/topshiriqlar/ch19.sql" download><code>sql/topshiriqlar/ch19.sql</code></a>.</p>
 <ol class="tasks">
 <li class="task"><div class="task-head"><span class="task-n">1</span><span class="lvl oson">Oson</span></div><p><code>kitoblar</code> jadvaliga <code>BEFORE INSERT</code> qator triggeri yozing: nom bo'sh bo'lsa xato bersin.</p><details><summary>Maslahat</summary><p><code>IF :NEW.nomi IS NULL THEN RAISE_APPLICATION_ERROR(-20010, '...'); END IF;</code></p></details></li>
 <li class="task"><div class="task-head"><span class="task-n">2</span><span class="lvl oson">Oson</span></div><p><code>BEFORE INSERT OR UPDATE</code> triggerida nomni avtomatik <code>TRIM</code> va <code>INITCAP</code> qiling.</p><details><summary>Maslahat</summary><p><code>:NEW.nomi := INITCAP(TRIM(:NEW.nomi));</code> — <code>:NEW</code> faqat <code>BEFORE</code> triggerda o'zgartiriladi.</p></details></li>
