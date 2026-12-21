@@ -163,3 +163,24 @@ main.enter{animation:rise .34s var(--ease)}
   nav.toc,.menu-btn,.progress,.up,.copy,.pager,.anchor{display:none!important}
   .layout{display:block}.rv.wait{opacity:1;transform:none}pre{white-space:pre-wrap}
 }
+
+/* Topshiriqlar */
+.tasks-wrap{margin-top:56px}
+.tasks-intro{color:var(--muted)}
+.tasks{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:12px}
+.task{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:14px 18px;transition:border-color .18s}
+.task:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.task>p{margin:8px 0 4px}
+.task-head{display:flex;align-items:center;gap:10px}
+.task-n{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;min-width:1.4em}
+.lvl{font-size:12.5px;font-weight:600;border-radius:999px;padding:1px 10px}
+.lvl.oson{background:var(--tip);color:var(--tip-line)}
+.lvl.orta{background:var(--note);color:var(--note-line)}
+.lvl.qiyin{background:var(--warn);color:color-mix(in srgb,var(--warn-line) 80%,var(--text))}
+.task details{margin-top:4px}
+.task summary{cursor:pointer;color:var(--accent);font-size:14.5px;font-weight:600;width:max-content;list-style:none;padding:2px 0}
+.task summary::-webkit-details-marker{display:none}
+.task summary::before{content:"▸";display:inline-block;margin-right:6px;transition:transform .2s var(--ease)}
+.task details[open] summary::before{transform:rotate(90deg)}
+.task details p{margin:6px 0 2px;padding:10px 14px;border-radius:8px;background:var(--code-bg);font-size:15.5px;animation:rise .25s var(--ease)}
+@media print{.task details{display:block}.task details p{display:block}}

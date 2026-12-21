@@ -121,6 +121,22 @@
 <li>Modifikatorlar: <code>FM</code>, <code>FX</code>, <code>TH</code>, <code>SP</code>, <code>SPTH</code>. NLS formatlari: <code>DL</code>, <code>DS</code>, <code>TS</code>.</li>
 <li>"Faqat chiqish" elementlari standart formatda ishlatilmaydi. ISO yili va haftasini (<code>IYYY</code> + <code>IW</code>) birga ishlating.</li>
 </ul></div>
+<!-- topshiriqlar -->
+<div class="tasks-wrap"><h3 id="topshiriqlar">Topshiriqlar</h3>
+<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (bosh sahifaga qarang).</p>
+<ol class="tasks">
+<li class="task"><div class="task-head"><span class="task-n">1</span><span class="lvl oson">Oson</span></div><p>Bugungi sanani <code>'DD.MM.YYYY HH24:MI:SS'</code> formatida chiqaring.</p><details><summary>Maslahat</summary><p><code>HH24</code> — 24 soatlik, <code>HH</code> yoki <code>HH12</code> — 12 soatlik.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">2</span><span class="lvl oson">Oson</span></div><p><code>DAY</code>, <code>DY</code>, <code>D</code> elementlarini bugungi sanaga qo'llang va natijalarni yozing.</p><details><summary>Maslahat</summary><p><code>D</code> (hafta kuni raqami) <code>NLS_TERRITORY</code>ga bog'liq.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">3</span><span class="lvl oson">Oson</span></div><p>Yil choragini (<code>Q</code>) va yildagi kun raqamini (<code>DDD</code>) chiqaring.</p><details><summary>Maslahat</summary><p><code>TO_CHAR(SYSDATE, 'Q')</code> va <code>TO_CHAR(SYSDATE, 'DDD')</code>.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">4</span><span class="lvl oson">Oson</span></div><p>Format ichida matn yozing: <code>'"Bugun" DD-"kun"'</code>.</p><details><summary>Maslahat</summary><p>Qo'shtirnoq ichidagi matn o'zgarishsiz chiqadi.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">5</span><span class="lvl orta">O'rta</span></div><p><code>TO_DATE('31.02.2025', 'DD.MM.YYYY')</code> va <code>FX</code> modifikatori bilan qat'iy tekshirishni sinab ko'ring.</p><details><summary>Maslahat</summary><p>Mavjud bo'lmagan sana xato beradi. <code>FX</code> bo'shliq va ajratuvchilarni ham qat'iy tekshiradi.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">6</span><span class="lvl orta">O'rta</span></div><p><code>RR</code> va <code>YY</code> farqini <code>TO_DATE('15.06.75', 'DD.MM.RR')</code> va <code>'DD.MM.YY'</code> bilan ko'rsating.</p><details><summary>Maslahat</summary><p>Joriy yil 2000–2049 oralig'ida bo'lgani uchun <code>RR</code> 50–99 ni o'tgan asrga oladi (1975), <code>YY</code> esa doim joriy asrni (2075). 00–49 uchun ikkalasi bir xil.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">7</span><span class="lvl orta">O'rta</span></div><p><code>IYYY</code> va <code>IW</code> bilan 2024-12-30 sanasining ISO yili va haftasini toping.</p><details><summary>Maslahat</summary><p>Bu sana ISO bo'yicha 2025-yilning 1-haftasiga tegishli.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">8</span><span class="lvl orta">O'rta</span></div><p><code>TO_DATE</code> formatida oyni ikki marta berib (<code>'MM MON YYYY'</code>), qanday xato chiqishini ko'ring.</p><details><summary>Maslahat</summary><p>ORA-01816 month may only be specified once. <code>TO_CHAR</code>da esa takror ishlaydi.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">9</span><span class="lvl qiyin">Qiyin</span></div><p>Berilgan yil uchun har oyning birinchi dushanbasini chiqaruvchi blok yozing, natija NLS tiliga bog'liq bo'lmasin.</p><details><summary>Maslahat</summary><p><code>NEXT_DAY</code> tilga bog'liq. O'rniga <code>TRUNC(sana, 'IW')</code> dan foydalaning: oyning 1-kuni + 6 kunning ISO hafta boshi.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">10</span><span class="lvl qiyin">Qiyin</span></div><p><code>TIMESTAMP WITH TIME ZONE</code> qiymatini <code>TZR</code>, <code>TZD</code>, <code>TZH:TZM</code> elementlari bilan chiqaring va <code>FF3</code> bilan millisoniyalarni ko'rsating.</p><details><summary>Maslahat</summary><p><code>TO_CHAR(SYSTIMESTAMP AT TIME ZONE 'Asia/Tashkent', 'YYYY-MM-DD HH24:MI:SS.FF3 TZR TZH:TZM')</code>.</p></details></li>
+</ol></div>
+<!-- /topshiriqlar -->
 </section>
 <div class="pager" id="pager"></div>
 </main>

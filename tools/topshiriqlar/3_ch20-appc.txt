@@ -1,0 +1,145 @@
+# 20–28-boblar va ilovalar. Format: daraja | topshiriq | maslahat
+
+=== ch20
+1 | `USER_OBJECTS`dan sxemangizdagi barcha PL/SQL obyektlari, ularning turi va holatini (`STATUS`) chiqaring. | `WHERE object_type IN ('PACKAGE', 'PACKAGE BODY', 'PROCEDURE', 'FUNCTION', 'TRIGGER', 'TYPE')`.
+1 | `USER_SOURCE` bo'yicha qaysi dasturlarda `kitoblar` so'zi uchrashini toping. | `WHERE UPPER(text) LIKE '%KITOBLAR%'`. Natijada `name`, `type` va `line`ni chiqaring.
+1 | `USER_DEPENDENCIES`dan `kitoblar` jadvaliga bog'liq bo'lgan dasturlarni toping. | `WHERE referenced_name = 'KITOBLAR'`.
+1 | `PLSQL_WARNINGS = 'ENABLE:ALL'` bilan sessiyada ogohlantirishlarni yoqing va ataylab o'lik kodli protsedurani kompilyatsiya qiling. | `ALTER SESSION SET PLSQL_WARNINGS = 'ENABLE:ALL';` keyin `IF 1 = 2 THEN ...` yozing va `SHOW ERRORS` bilan PLW-06002ni ko'ring.
+2 | Jadvalga ustun qo'shib, unga bog'liq dasturlar yaroqsiz bo'lishini (yoki 11g+ nozik bog'liqlik tufayli bo'lmasligini) tekshiring. | `ALTER TABLE kitoblar ADD (yil NUMBER);` dan keyin `USER_OBJECTS.STATUS`ni qarang.
+2 | Sxemadagi barcha yaroqsiz obyektlarni qayta kompilyatsiya qiling. | `EXEC DBMS_UTILITY.COMPILE_SCHEMA(USER, compile_all => FALSE);` yoki `UTL_RECOMP`.
+2 | `USER_ARGUMENTS`dan biror paketning har bir dasturi parametrlari, turlari va rejimlarini chiqaring. | `WHERE package_name = 'KITOB_API' ORDER BY object_name, overload, position`.
+2 | `ACCESSIBLE BY` bandi bilan yordamchi paketni faqat `kitob_api` paketidan chaqiriladigan qiling va boshqa joydan chaqirishni sinang. | `CREATE PACKAGE kitob_ichki ACCESSIBLE BY (PACKAGE kitob_api) IS ...` Begona chaqiruv PLS-00904 beradi.
+3 | PL/Scope'ni yoqib (`PLSQL_SCOPE_SETTINGS = 'IDENTIFIERS:ALL'`), paketda e'lon qilingan, lekin hech qayerda ishlatilmagan o'zgaruvchilarni topuvchi so'rov yozing. | `USER_IDENTIFIERS`dagi `usage = 'DECLARATION'` qatorlari uchun `usage IN ('REFERENCE', 'ASSIGNMENT')` qatori yo'qligini tekshiring.
+3 | `utPLSQL` (yoki o'z yordamchi protseduralaringiz) bilan `pul_otkaz` protsedurasi uchun kamida 4 ta sinov yozing: oddiy holat, balans yetmasligi, mavjud bo'lmagan hisob va 0 summa. | Har sinovda dastlabki ma'lumotni tayyorlang, natijani tekshiring va oxirida `ROLLBACK` qiling.
+
+=== ch21
+1 | `DBMS_UTILITY.GET_TIME` bilan biror blokning bajarilish vaqtini soniyaning yuzdan bir qismigacha o'lchang. | Vaqt farqini 100 ga bo'ling. Bir martalik o'lchov aldashi mumkin, bir necha marta takrorlang.
+1 | 10 000 qatorni siklda alohida `INSERT` bilan va `FORALL` bilan qo'shib, vaqtni taqqoslang. | `FORALL i IN 1..l.COUNT INSERT INTO ... VALUES (l(i));` — kontekst almashinuvi bitta bo'ladi.
+1 | `BULK COLLECT` bilan barcha kitoblarni to'plamga oling va sikl bilan o'qish bilan vaqtini taqqoslang. | `SELECT * BULK COLLECT INTO l FROM kitoblar;`
+1 | `PLSQL_OPTIMIZE_LEVEL` joriy qiymatini `USER_PLSQL_OBJECT_SETTINGS`dan tekshiring. | Standart qiymat 2. Debug uchun 1 kerak bo'ladi.
+2 | Katta jadvalni `BULK COLLECT ... LIMIT 500` bilan bo'laklab o'qing. `EXIT` shartini to'g'ri joyga qo'ying. | `EXIT WHEN l.COUNT = 0;` ni `FETCH`dan keyin qo'ying, `c%NOTFOUND` oxirgi to'liq bo'lmagan bo'lakni yo'qotishi mumkin.
+2 | `FORALL ... SAVE EXCEPTIONS` bilan ba'zi qatorlari xato beradigan yuklashni bajaring va `SQL%BULK_EXCEPTIONS` orqali xatolarni chiqaring. | ORA-24381 ni ushlang. `SQL%BULK_EXCEPTIONS(j).ERROR_INDEX` va `.ERROR_CODE`.
+2 | `RESULT_CACHE` funksiya yozing (masalan, sozlama qiymatini olish) va uni ko'p marta chaqirib keshdan foydalanishni ko'rsating. | Funksiya ichiga `DBMS_OUTPUT` qo'ying: keshdan olinganda u chiqmaydi. Jadval o'zgarsa kesh tozalanadi.
+2 | `DETERMINISTIC` funksiyani SQL so'rovda ishlatib, bir xil argument uchun chaqiruvlar soni kamayishini kuzating. | Chaqiruvlarni paket hisoblagichi bilan sanang. Keshlash faqat bitta so'rov chegarasida ishlaydi.
+3 | `DBMS_HPROF` (yoki `DBMS_PROFILER`) bilan biror protsedurani profillang va eng ko'p vaqt olgan qismni toping. | `DBMS_HPROF.START_PROFILING` / `STOP_PROFILING` va natijani tahlil qilish. 18c'dan `DBMS_HPROF.ANALYZE` HTML hisobot beradi.
+3 | Qatorma-qator `INSERT ... SELECT` yuklashni pipelined funksiya asosidagi bitta `INSERT INTO ... SELECT * FROM TABLE(f(CURSOR(...)))` ga aylantiring va vaqtini taqqoslang. | Funksiya `SYS_REFCURSOR` qabul qilsin, ichida `BULK COLLECT LIMIT` bilan o'qib, `PIPE ROW` qilsin.
+
+=== ch22
+1 | `DBMS_OUTPUT.PUT` va `NEW_LINE` bilan bir qatorni bo'laklab yozing. | `PUT` qatorni tugatmaydi, `NEW_LINE` tugatadi.
+1 | `DBMS_OUTPUT.GET_LINES` bilan bufer tarkibini o'qib, qatorlar sonini chiqaring. | Bunda bufer bo'shatiladi, shuning uchun SQL*Plus endi hech narsa ko'rsatmaydi.
+1 | Direktoriya obyektini yarating (`CREATE DIRECTORY`) va unga `READ, WRITE` huquqini bering. | DBA bajaradi: `CREATE DIRECTORY hisobotlar AS '/u01/hisobotlar'; GRANT READ, WRITE ON DIRECTORY hisobotlar TO siz;`
+1 | `UTL_FILE` bilan faylga uch qator yozing va yoping. | `UTL_FILE.FOPEN('HISOBOTLAR', 'a.txt', 'w')`, `PUT_LINE`, `FCLOSE`. Direktoriya nomi katta harfda.
+2 | Faylni qatorma-qator o'qib, qatorlar sonini sanang. Fayl oxirini to'g'ri ushlang. | `GET_LINE` fayl oxirida `NO_DATA_FOUND` ko'taradi. Faylni `EXCEPTION`da ham yoping.
+2 | `kitoblar` jadvalini CSV faylga eksport qiling: sarlavha qatori va vergulli matnlar qo'shtirnoqda bo'lsin. | Qiymatdagi qo'shtirnoqlarni ikkilantiring: `'"' || REPLACE(nomi, '"', '""') || '"'`.
+2 | `UTL_FILE.FGETATTR` bilan fayl mavjudligi va hajmini tekshiring, keyin `FCOPY` bilan nusxa oling. | `FGETATTR(dir, fayl, l_bor, l_hajm, l_blok)`.
+2 | `UTL_HTTP` bilan ochiq veb-sahifaning birinchi 2000 belgisini o'qing. Tarmoq ACL'i kerak bo'lishini hisobga oling. | `DBMS_NETWORK_ACL_ADMIN.APPEND_HOST_ACE` bilan ruxsat bering. HTTPS uchun hamyon (wallet) kerak.
+3 | Katta faylni `UTL_FILE.GET_RAW` yoki `DBMS_LOB.LOADCLOBFROMFILE` bilan `CLOB`ga yuklovchi protsedura yozing. | `BFILENAME` + `DBMS_LOB.LOADCLOBFROMFILE` belgilar to'plamini ham to'g'ri aylantiradi.
+3 | `UTL_SMTP` (yoki `UTL_MAIL`) bilan hisobot faylini ilova qilib xat yuborish protsedurasini yozing. Haqiqiy SMTP serverisiz qaysi qadamlarni sinash mumkinligini yozing. | MIME chegarasi (`boundary`), `Content-Type` va base64 kodlash kerak. Sinov uchun mahalliy SMTP sinov serveridan foydalaning.
+
+=== ch23
+1 | `DBMS_CRYPTO.HASH` bilan matnning SHA-256 xeshini hisoblang. | `DBMS_CRYPTO.HASH(UTL_I18N.STRING_TO_RAW(s, 'AL32UTF8'), DBMS_CRYPTO.HASH_SH256)`. `DBMS_CRYPTO`ga `EXECUTE` huquqi kerak.
+1 | `DBMS_CRYPTO.RANDOMBYTES` bilan 32 baytlik tasodifiy kalit yarating. | Kalitni kodda yoki jadvalda ochiq saqlamang.
+1 | `SYS_CONTEXT('USERENV', ...)` bilan joriy foydalanuvchi, IP manzil va dastur nomini chiqaring. | `'SESSION_USER'`, `'IP_ADDRESS'`, `'MODULE'`.
+1 | Nima uchun parollarni shifrlab emas, tuzli xesh qilib saqlash kerakligini tushuntiring. | Xeshni qaytarib bo'lmaydi. Tuz (salt) bir xil parollar uchun turli xesh beradi.
+2 | AES-256 bilan matnni shifrlab, keyin qayta deshifrlang. | `DBMS_CRYPTO.ENCRYPT_AES256 + CHAIN_CBC + PAD_PKCS5` turini birlashtiring. Matnni `AL32UTF8`da `RAW`ga aylantiring.
+2 | Parolni tuz bilan xeshlab saqlovchi va tekshiruvchi ikki funksiya yozing. | Har foydalanuvchi uchun tasodifiy tuz yarating va `xesh(tuz || parol)` bilan birga saqlang. Imkon bo'lsa HMAC ishlating.
+2 | Ilova konteksti yarating va unga faqat ishonchli paket orqali qiymat yozing. To'g'ridan-to'g'ri `SET_CONTEXT` chaqiruvi xato berishini ko'rsating. | `CREATE CONTEXT kutubxona_ctx USING kutubxona_ctx_pkg;` Boshqa joydan chaqiruv ORA-01031 beradi.
+2 | `hisoblar` jadvaliga FGA siyosati qo'shing: 10 000 000 dan katta balansli qatorlarni o'qish auditga yozilsin. | `DBMS_FGA.ADD_POLICY(..., audit_condition => 'BALANS > 10000000', audit_column => 'BALANS')`.
+3 | RLS siyosati yozing: har foydalanuvchi faqat o'z filialidagi hisoblarni ko'rsin (filial ilova kontekstidan olinsin). | Siyosat funksiyasi `'filial_id = SYS_CONTEXT(''kutubxona_ctx'', ''filial'')'` predikatini qaytarsin. `DBMS_RLS.ADD_POLICY` bilan ulang.
+3 | Ustunga sezgir RLS qiling: hamma qatorlar ko'rinsin, lekin boshqa filial qatorlarida `balans` NULL bo'lib ko'rinsin. | `sec_relevant_cols => 'BALANS'` va `sec_relevant_cols_opt => DBMS_RLS.ALL_ROWS`.
+
+=== ch24
+1 | `AUTHID DEFINER` va `AUTHID CURRENT_USER` protseduralarini yarating va ular qaysi sxemadagi jadvalga murojaat qilishini boshqa foydalanuvchidan tekshiring. | Egasining huquqlari bilan dastur egasining jadvalini, chaqiruvchi huquqlari bilan chaqiruvchining jadvalini o'qiydi.
+1 | `DBMS_DB_VERSION` konstantalari bilan baza versiyasini chiqaring. | `DBMS_DB_VERSION.VERSION`, `DBMS_DB_VERSION.RELEASE`, `DBMS_DB_VERSION.VER_LE_12_2` kabi.
+1 | `$$PLSQL_UNIT` va `$$PLSQL_LINE` so'rov direktivalari bilan dastur nomi va qatorini chiqaring. | Ular kompilyatsiya vaqtida qiymat bilan almashtiriladi va jurnal yozuvlarida juda qulay.
+1 | `USER_PLSQL_OBJECT_SETTINGS`dan dasturlaringizning `PLSQL_CODE_TYPE` (`INTERPRETED`/`NATIVE`) qiymatini tekshiring. | Standart `INTERPRETED`.
+2 | Shartli kompilyatsiya bilan debug kodini yozing: `$IF $$debug $THEN ... $END` va uni `PLSQL_CCFLAGS` bilan yoqib-o'chiring. | `ALTER PROCEDURE p COMPILE PLSQL_CCFLAGS = 'debug:TRUE' REUSE SETTINGS;`
+2 | `DBMS_PREPROCESSOR.PRINT_POST_PROCESSED_SOURCE` bilan shartli kompilyatsiyadan keyingi kodni ko'ring. | Natijada faqat tanlangan tarmoqlar qoladi.
+2 | Versiyaga qarab turli kod kompilyatsiya qiling: 18c va undan yangi bazada `DBMS_SESSION.SLEEP`, eskisida `DBMS_LOCK.SLEEP`. | `$IF DBMS_DB_VERSION.VERSION < 18 $THEN DBMS_LOCK.SLEEP(1); $ELSE DBMS_SESSION.SLEEP(1); $END`. `VER_LE_12_2` kabi konstantalar eski versiyalarda mavjud emas, `VERSION` esa hamma joyda bor.
+2 | `$ERROR` direktivasi bilan qo'llab-quvvatlanmaydigan versiyada kompilyatsiyani to'xtating. | `$IF DBMS_DB_VERSION.VERSION < 12 $THEN $ERROR 'Kamida 12c kerak' $END $END`
+3 | Hisob-kitobga og'ir protsedurani `INTERPRETED` va `NATIVE` rejimda kompilyatsiya qilib, vaqtini taqqoslang. | `ALTER PROCEDURE p COMPILE PLSQL_CODE_TYPE = NATIVE;` Native rejim SQL emas, PL/SQL hisob-kitobini tezlashtiradi.
+3 | Katta to'plamni paket o'zgaruvchisida ushlab turib, `V$MYSTAT` bilan sessiya PGA/UGA xotirasi oshishini kuzating, keyin `DBMS_SESSION.FREE_UNUSED_USER_MEMORY` yoki to'plamni tozalashning ta'sirini ko'ring. | `V$MYSTAT`ni `V$STATNAME` bilan bog'lang: `'session pga memory'`, `'session uga memory'`.
+
+=== ch25
+1 | Bazangiz va milliy belgilar to'plamini `NLS_DATABASE_PARAMETERS`dan aniqlang. | `WHERE parameter IN ('NLS_CHARACTERSET', 'NLS_NCHAR_CHARACTERSET')`.
+1 | `LENGTH` va `LENGTHB` bilan "O'zbekiston" va "Ўзбекистон" so'zlarining belgi va bayt uzunligini taqqoslang. | AL32UTF8'da kirill harflari 2 bayt oladi.
+1 | `VARCHAR2(10 BYTE)` va `VARCHAR2(10 CHAR)` ustunlariga 10 ta kirill harfini yozishga urinib ko'ring. | `BYTE` ustuniga sig'maydi (ORA-12899), `CHAR` ustuniga sig'adi.
+1 | Sessiya tilini `ALTER SESSION SET NLS_LANGUAGE = 'LATIN UZBEK'` bilan o'zgartirib, oy nomlarini chiqaring (versiyangizda mavjud bo'lsa). | `TO_CHAR(SYSDATE, 'Month')`. Mavjud tillar `V$NLS_VALID_VALUES`da.
+2 | Kitob nomlarini `NLSSORT(nomi, 'NLS_SORT=BINARY_CI')` bilan katta-kichik harfni farqlamay saralang. | Shu saralash bo'yicha qidirish tez bo'lishi uchun funksional indeks kerak.
+2 | Lotin va kirill yozuvidagi nomlar aralash ro'yxatni `GENERIC_M` va `BINARY` bilan saralab, natijalarni taqqoslang. | `ORDER BY NLSSORT(nomi, 'NLS_SORT=GENERIC_M')`.
+2 | `UTL_I18N.ESCAPE_REFERENCE` yoki `UNISTR` bilan Unicode belgilarini kodlang va qayta tiklang. | `UNISTR('\02BB')` → ʻ. Teskarisi uchun `ASCIISTR`.
+2 | Bitta pul summasini `NLS_CURRENCY` va `NLS_ISO_CURRENCY`ni o'zgartirib, turli valyuta ko'rinishlarida chiqaring. | `TO_CHAR(summa, 'FML999G999D99', 'NLS_CURRENCY=''so‘m ''')` va ISO kodi uchun `C` elementi: `TO_CHAR(summa, 'FMC999G999D99', 'NLS_ISO_CURRENCY=UZBEKISTAN')`.
+3 | O'zbek lotin alifbosi tartibida (a, b, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, x, y, z, oʻ, gʻ, sh, ch, ng) saralash kalitini qaytaruvchi funksiya yozing. | Avval ikki harfli birikmalarni (oʻ, gʻ, sh, ch, ng) maxsus belgilarga almashtiring, keyin har harfga tartib raqamini bering.
+3 | Ko'p tilli tarjimalar jadvalini loyihalang (kalit, til, matn) va sessiya tiliga qarab matnni qaytaruvchi, tarjima bo'lmasa standart tilga qaytuvchi funksiya yozing. | Tilni `SYS_CONTEXT('USERENV', 'LANGUAGE')` yoki ilova kontekstidan oling. Topilmasa standart til bo'yicha qayta so'rang.
+
+=== ch26
+1 | `shaxs_t` obyekt turini (ism, familiya) va `toliq_ism` metodini yarating. | `CREATE TYPE shaxs_t AS OBJECT (...MEMBER FUNCTION toliq_ism RETURN VARCHAR2);` va alohida `CREATE TYPE BODY`.
+1 | Obyekt o'zgaruvchisini e'lon qilib, uni initsializatsiyasiz ishlatishga urinib ko'ring. Xato nima? | ORA-06530. Avval konstruktor bilan yarating: `l := shaxs_t('Ali', 'Valiyev');`.
+1 | `shaxs_t` turidagi obyekt jadvalini yarating va qator qo'shing. | `CREATE TABLE shaxslar OF shaxs_t;` va `INSERT INTO shaxslar VALUES (shaxs_t('Ali', 'Valiyev'));`
+1 | Obyekt jadvalidan `VALUE()` bilan obyektni o'qib, metodini chaqiring. | `SELECT VALUE(s) INTO l FROM shaxslar s WHERE ROWNUM = 1;` keyin `l.toliq_ism`.
+2 | `NOT FINAL` supertip va `UNDER` bilan subtip (`talaba_t` — kurs raqami bilan) yarating, metodni `OVERRIDING` bilan qayta belgilang. | Supertip `NOT FINAL` bo'lishi shart. Polimorfizmni supertip o'zgaruvchisi orqali chaqirib tekshiring.
+2 | O'z konstruktoringizni yozing: ism va familiyani bo'shliqdan tozalab, katta harf bilan boshlasin. | `CONSTRUCTOR FUNCTION shaxs_t(p_ism VARCHAR2, p_fam VARCHAR2) RETURN SELF AS RESULT`.
+2 | `MAP` metodi bilan obyektlarni familiya bo'yicha saralash va taqqoslash imkonini bering. | `MAP MEMBER FUNCTION tartib RETURN VARCHAR2` va `ORDER BY VALUE(s)`.
+2 | `TREAT` va `IS OF` bilan obyekt jadvalidan faqat `talaba_t` qatorlarini olib, subtip atributini o'qing. | `WHERE VALUE(s) IS OF (talaba_t)` va `TREAT(VALUE(s) AS talaba_t).kurs`.
+3 | Relyatsion `kitoblar` jadvali ustida obyekt ko'rinishi yarating (`WITH OBJECT IDENTIFIER (id)`) va unga `INSTEAD OF UPDATE` trigger yozing. | `CREATE VIEW kitob_ov OF kitob_t WITH OBJECT IDENTIFIER (id) AS SELECT ...`.
+3 | `REF` bilan "kitob → muallif" bog'lanishini qiling, muallifni o'chirib, osilib qolgan (dangling) ko'rsatkichni `IS DANGLING` bilan toping. | `REF(m)` ni saqlang. O'chirilgandan keyin `WHERE muallif_ref IS DANGLING`.
+
+=== ch27
+1 | Bazangizda Java o'rnatilganini va uning versiyasini tekshiring. | `SELECT comp_name, version, status FROM dba_registry WHERE comp_name LIKE '%JAVA%';` (huquq kerak).
+1 | Bitta statik metodli `Salom.java` klassini yozing va `loadjava` bilan bazaga yuklang. | `loadjava -user foydalanuvchi -resolve Salom.java`. Yoki `CREATE AND COMPILE JAVA SOURCE` bilan to'g'ridan-to'g'ri SQL'da.
+1 | Statik metod uchun PL/SQL o'rami (call spec) yozing va SQL'da chaqiring. | `CREATE FUNCTION salom(p VARCHAR2) RETURN VARCHAR2 AS LANGUAGE JAVA NAME 'Salom.salom(java.lang.String) return java.lang.String';`
+1 | `USER_OBJECTS`dan yuklangan Java obyektlarini (`JAVA SOURCE`, `JAVA CLASS`) va holatini toping. | `WHERE object_type LIKE 'JAVA%'`.
+2 | `DBMS_JAVA.SET_OUTPUT(10000)` bilan `System.out.println` chiqishini SQL*Plus'da ko'ring. | Chiqish `DBMS_OUTPUT` buferiga yo'naltiriladi, shuning uchun `SET SERVEROUTPUT ON` ham kerak.
+2 | Ikki son yig'indisini qaytaradigan Java metodi uchun `NUMBER` → `int` turlarini moslashtirib call spec yozing. NULL berilsa nima bo'ladi? | Primitiv `int` NULL qabul qilmaydi. NULL uchun `java.lang.Integer` yoki `oracle.sql.NUMBER` ishlating.
+2 | Java'da fayl ro'yxatini o'qish uchun `DBMS_JAVA.GRANT_PERMISSION` bilan kerakli `java.io.FilePermission`ni bering va keyin qaytarib oling. | `GRANT_PERMISSION(user, 'SYS:java.io.FilePermission', '/tmp/*', 'read')`. O'zgarish `COMMIT`dan keyin kuchga kiradi.
+2 | Java istisnosi PL/SQL'da ORA-29532 sifatida qanday ko'rinishini ko'rsating va uni PL/SQL'da ushlang. | `PRAGMA EXCEPTION_INIT(e_java, -29532);` Asl Java xabari `SQLERRM` ichida bo'ladi.
+3 | Java orqali katalogdagi fayllar ro'yxatini qaytaradigan va PL/SQL'da to'plam sifatida oladigan funksiya yozing. | Java'da `File.list()` natijasini `oracle.sql.ARRAY` (yoki `createOracleArray`) ga aylantiring. `null` holatini tekshiring.
+3 | Bu bobdagi biror Java vazifasini Java'siz (`UTL_FILE`, `DBMS_SCHEDULER` tashqi vazifasi yoki `UTL_COMPRESS`) qanday bajarish mumkinligini yozing va bittasini amalga oshiring. | Masalan, siqish uchun `UTL_COMPRESS.LZ_COMPRESS`, OT buyrug'i uchun `DBMS_SCHEDULER.CREATE_JOB(job_type => 'EXECUTABLE', ...)`.
+
+=== ch28
+1 | Tashqi protsedura nima va qachon kerak bo'lishini bir abzasda tushuntiring. | C kutubxonasidagi funksiyani PL/SQL'dan chaqirish: OT bilan ishlash, tayyor C kodi yoki tezlik kerak bo'lganda.
+1 | `extproc` jarayoni qanday ishga tushishini (10g va 11g+ farqini) chizma yoki ro'yxat bilan tasvirlang. | 11g'dan standart holatda baza `extproc`ni o'zi ishga tushiradi, sozlamalar `extproc.ora`da.
+1 | Ikki butun sonni qo'shuvchi C funksiyasini yozing va uni ulashiladigan kutubxona (`.so`) qilib kompilyatsiya qiling. | `gcc -shared -fPIC -o qosh.so qosh.c`.
+1 | `CREATE LIBRARY` bilan kutubxona obyektini yarating va `USER_LIBRARIES`da tekshiring. | `CREATE LIBRARY qosh_lib AS '/yo''l/qosh.so';` — `CREATE LIBRARY` huquqi kerak.
+2 | C funksiyasi uchun call spec yozing va PL/SQL'dan chaqiring. | `CREATE FUNCTION qosh(a PLS_INTEGER, b PLS_INTEGER) RETURN PLS_INTEGER AS LANGUAGE C LIBRARY qosh_lib NAME "qosh" PARAMETERS (a int, b int, RETURN int);`
+2 | `INDICATOR` bilan NULL argumentni C'da tekshiring va NULL natija qaytaring. | `PARAMETERS (a int, a INDICATOR short, ..., RETURN INDICATOR short, RETURN int)`. `OCI_IND_NULL`.
+2 | `extproc.ora`da `EXTPROC_DLLS=ONLY:...` bilan faqat sizning kutubxonangizga ruxsat bering va boshqa kutubxonani chaqirishga urinib ko'ring. | `$ORACLE_HOME/hs/admin/extproc.ora`: `SET EXTPROC_DLLS=ONLY:/yo'l/qosh.so`.
+2 | `MAXLEN` va `LENGTH` bilan `OUT VARCHAR2` parametrga C'dan satr qaytaring. | C tomonda `char *`, `int *len`, `int maxlen`. Bufer chegarasidan oshmang.
+3 | `WITH CONTEXT` va `OCIExtProcRaiseExcpWithMsg` bilan C'dan PL/SQL istisnosini ko'taring va uni PL/SQL'da ushlang. | `PARAMETERS (CONTEXT, ...)`, C funksiyaning birinchi argumenti `OCIExtProcContext *`.
+3 | Tashqi protseduralar uchun xavfsizlik ro'yxatini tuzing: tinglovchi, OT hisobi, `EXTPROC_DLLS`, huquqlar va kirish ma'lumotlarini tekshirish. | Alohida OT hisobi, `ONLY:` ro'yxati, `CREATE LIBRARY` huquqini cheklash va C kodda argumentlarni tekshirish.
+
+=== appa
+1 | `REGEXP_LIKE` bilan faqat raqamlardan iborat satrlarni toping. | `REGEXP_LIKE(s, '^[0-9]+$')` yoki `'^[[:digit:]]+$'`.
+1 | `REGEXP_COUNT` bilan matndagi "a" harflari sonini (katta-kichik farqsiz) sanang. | Moslik parametri: `REGEXP_COUNT(s, 'a', 1, 'i')`.
+1 | `REGEXP_SUBSTR` bilan matndagi birinchi to'rt xonali sonni (yilni) ajrating. | `REGEXP_SUBSTR(s, '[0-9]{4}')`.
+1 | `.`, `*`, `+`, `?` metabelgilari farqini kichik misollarda ko'rsating. | `*` — 0 yoki ko'p, `+` — 1 yoki ko'p, `?` — 0 yoki 1, `.` — istalgan bitta belgi.
+2 | O'zbekiston telefon raqamini (+998 XX XXX-XX-XX) tekshiruvchi muntazam ifoda yozing. | `'^\+998 [0-9]{2} [0-9]{3}-[0-9]{2}-[0-9]{2}$'`.
+2 | Elektron pochta manzilini oddiy tekshiruvchi `REGEXP_LIKE` sharti yozing. | `'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'`. To'liq tekshirish muntazam ifoda bilan juda murakkab.
+2 | `REGEXP_REPLACE` va orqa havolalar (`\1`, `\2`) bilan "Familiya, Ism" ni "Ism Familiya" ga aylantiring. | `REGEXP_REPLACE(s, '^([^,]+), *(.+)$', '\2 \1')`.
+2 | Ko'p qatorli matnda `m` parametri bilan har qator boshidagi so'zlarni toping. | `REGEXP_SUBSTR(s, '^\w+', 1, n, 'm')` — `m` bilan `^` har qator boshiga mos keladi.
+3 | Vergul bilan ajratilgan satrni `REGEXP_SUBSTR` va `CONNECT BY` (yoki PL/SQL sikli) bilan qatorlarga bo'ling, bo'sh elementlarni ham saqlang. | `'([^,]*)(,|$)'` naqshi va `REGEXP_SUBSTR(s, naqsh, 1, LEVEL, NULL, 1)`. Elementlar soni `REGEXP_COUNT(s, ',') + 1`.
+3 | Matndagi takrorlangan qo'shni so'zlarni (masalan, "va va") topib, bittasini qoldiruvchi funksiya yozing. | `REGEXP_REPLACE(s, '(\w+)( \1)+', '\1', 1, 0, 'i')` — orqa havola takrorlarni topadi.
+
+=== appb
+1 | 1234567.891 sonini `'9G999G999D99'` formatida chiqaring. | `G` va `D` NLS sozlamasiga bog'liq ajratuvchilar.
+1 | Formatga sig'maydigan sonni chiqaring (masalan, 12345 ni `'999'` bilan). Natija qanday? | Raqamlar o'rniga `####` chiqadi.
+1 | `0` va `9` elementlari farqini `TO_CHAR(5, '000')` va `TO_CHAR(5, '999')` bilan ko'rsating. | `0` bosh nollarni saqlaydi: `005`, `9` esa bo'shliq qo'yadi.
+1 | `FM` modifikatori bilan va usiz bir sonni formatlang. | `FM` bosh va oxirgi bo'shliqlarni olib tashlaydi.
+2 | Manfiy sonni `MI`, `PR` va `S` elementlari bilan uch xil ko'rinishda chiqaring. | `MI` oxirida minus, `PR` burchakli qavsda, `S` boshida yoki oxirida ishora.
+2 | Summani `L` elementi va `so‘m` valyuta belgisi bilan chiqaring. | `TO_CHAR(summa, 'FML999G999G990D00', 'NLS_CURRENCY=''so‘m ''')`. Valyuta matnini qo'shtirnoqqa oling. Oddiy apostrof o'rniga `‘` belgisi qo'shtirnoqlarni chalkashtirmaydi.
+2 | `EEEE` bilan katta sonni ilmiy ko'rinishda chiqaring. | `TO_CHAR(1234567, '9.99EEEE')` → `1.23E+06`.
+2 | `TO_NUMBER('1 234,50', ...)` ni `NLS_NUMERIC_CHARACTERS` parametri bilan to'g'ri aylantiring. | Uchinchi parametr: `'NLS_NUMERIC_CHARACTERS='', '''`.
+3 | Summani hisob-faktura uchun "1 234 567,89 so'm" ko'rinishida chiqaruvchi funksiya yozing (bo'sh joy guruh ajratuvchisi, vergul kasr ajratuvchisi). | `TO_CHAR(s, 'FM999G999G999G990D00', 'NLS_NUMERIC_CHARACTERS='', ''') || ' so''m'`.
+3 | `RN` elementi bilan sonni rim raqamiga aylantiring va 4000 dan katta son berilsa nima bo'lishini tekshiring. | `TO_CHAR(n, 'FMRN')` faqat 1–3999 oralig'ida ishlaydi, kattasida `#` belgilari chiqadi.
+
+=== appc
+1 | Bugungi sanani `'DD.MM.YYYY HH24:MI:SS'` formatida chiqaring. | `HH24` — 24 soatlik, `HH` yoki `HH12` — 12 soatlik.
+1 | `DAY`, `DY`, `D` elementlarini bugungi sanaga qo'llang va natijalarni yozing. | `D` (hafta kuni raqami) `NLS_TERRITORY`ga bog'liq.
+1 | Yil choragini (`Q`) va yildagi kun raqamini (`DDD`) chiqaring. | `TO_CHAR(SYSDATE, 'Q')` va `TO_CHAR(SYSDATE, 'DDD')`.
+1 | Format ichida matn yozing: `'"Bugun" DD-"kun"'`. | Qo'shtirnoq ichidagi matn o'zgarishsiz chiqadi.
+2 | `TO_DATE('31.02.2025', 'DD.MM.YYYY')` va `FX` modifikatori bilan qat'iy tekshirishni sinab ko'ring. | Mavjud bo'lmagan sana xato beradi. `FX` bo'shliq va ajratuvchilarni ham qat'iy tekshiradi.
+2 | `RR` va `YY` farqini `TO_DATE('15.06.75', 'DD.MM.RR')` va `'DD.MM.YY'` bilan ko'rsating. | Joriy yil 2000–2049 oralig'ida bo'lgani uchun `RR` 50–99 ni o'tgan asrga oladi (1975), `YY` esa doim joriy asrni (2075). 00–49 uchun ikkalasi bir xil.
+2 | `IYYY` va `IW` bilan 2024-12-30 sanasining ISO yili va haftasini toping. | Bu sana ISO bo'yicha 2025-yilning 1-haftasiga tegishli.
+2 | `TO_DATE` formatida oyni ikki marta berib (`'MM MON YYYY'`), qanday xato chiqishini ko'ring. | ORA-01816 month may only be specified once. `TO_CHAR`da esa takror ishlaydi.
+3 | Berilgan yil uchun har oyning birinchi dushanbasini chiqaruvchi blok yozing, natija NLS tiliga bog'liq bo'lmasin. | `NEXT_DAY` tilga bog'liq. O'rniga `TRUNC(sana, 'IW')` dan foydalaning: oyning 1-kuni + 6 kunning ISO hafta boshi.
+3 | `TIMESTAMP WITH TIME ZONE` qiymatini `TZR`, `TZD`, `TZH:TZM` elementlari bilan chiqaring va `FF3` bilan millisoniyalarni ko'rsating. | `TO_CHAR(SYSTIMESTAMP AT TIME ZONE 'Asia/Tashkent', 'YYYY-MM-DD HH24:MI:SS.FF3 TZR TZH:TZM')`.

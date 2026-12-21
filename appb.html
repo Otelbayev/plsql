@@ -80,6 +80,22 @@
 <li>Ishora: <code>S</code>, <code>MI</code>, <code>PR</code>. Boshqalar: <code>EEEE</code>, <code>RN</code>, <code>TM</code>, <code>V</code>, <code>X</code>, <code>B</code>.</li>
 <li>Valyuta: <code>$</code> (doim dollar), <code>L</code> (<code>NLS_CURRENCY</code>), <code>C</code> (ISO kod), <code>U</code> (ikkilamchi valyuta).</li>
 </ul></div>
+<!-- topshiriqlar -->
+<div class="tasks-wrap"><h3 id="topshiriqlar">Topshiriqlar</h3>
+<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (bosh sahifaga qarang).</p>
+<ol class="tasks">
+<li class="task"><div class="task-head"><span class="task-n">1</span><span class="lvl oson">Oson</span></div><p>1234567.891 sonini <code>'9G999G999D99'</code> formatida chiqaring.</p><details><summary>Maslahat</summary><p><code>G</code> va <code>D</code> NLS sozlamasiga bog'liq ajratuvchilar.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">2</span><span class="lvl oson">Oson</span></div><p>Formatga sig'maydigan sonni chiqaring (masalan, 12345 ni <code>'999'</code> bilan). Natija qanday?</p><details><summary>Maslahat</summary><p>Raqamlar o'rniga <code>####</code> chiqadi.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">3</span><span class="lvl oson">Oson</span></div><p><code>0</code> va <code>9</code> elementlari farqini <code>TO_CHAR(5, '000')</code> va <code>TO_CHAR(5, '999')</code> bilan ko'rsating.</p><details><summary>Maslahat</summary><p><code>0</code> bosh nollarni saqlaydi: <code>005</code>, <code>9</code> esa bo'shliq qo'yadi.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">4</span><span class="lvl oson">Oson</span></div><p><code>FM</code> modifikatori bilan va usiz bir sonni formatlang.</p><details><summary>Maslahat</summary><p><code>FM</code> bosh va oxirgi bo'shliqlarni olib tashlaydi.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">5</span><span class="lvl orta">O'rta</span></div><p>Manfiy sonni <code>MI</code>, <code>PR</code> va <code>S</code> elementlari bilan uch xil ko'rinishda chiqaring.</p><details><summary>Maslahat</summary><p><code>MI</code> oxirida minus, <code>PR</code> burchakli qavsda, <code>S</code> boshida yoki oxirida ishora.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">6</span><span class="lvl orta">O'rta</span></div><p>Summani <code>L</code> elementi va <code>so‘m</code> valyuta belgisi bilan chiqaring.</p><details><summary>Maslahat</summary><p><code>TO_CHAR(summa, 'FML999G999G990D00', 'NLS_CURRENCY=''so‘m ''')</code>. Valyuta matnini qo'shtirnoqqa oling. Oddiy apostrof o'rniga <code>‘</code> belgisi qo'shtirnoqlarni chalkashtirmaydi.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">7</span><span class="lvl orta">O'rta</span></div><p><code>EEEE</code> bilan katta sonni ilmiy ko'rinishda chiqaring.</p><details><summary>Maslahat</summary><p><code>TO_CHAR(1234567, '9.99EEEE')</code> → <code>1.23E+06</code>.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">8</span><span class="lvl orta">O'rta</span></div><p><code>TO_NUMBER('1 234,50', ...)</code> ni <code>NLS_NUMERIC_CHARACTERS</code> parametri bilan to'g'ri aylantiring.</p><details><summary>Maslahat</summary><p>Uchinchi parametr: <code>'NLS_NUMERIC_CHARACTERS='', '''</code>.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">9</span><span class="lvl qiyin">Qiyin</span></div><p>Summani hisob-faktura uchun "1 234 567,89 so'm" ko'rinishida chiqaruvchi funksiya yozing (bo'sh joy guruh ajratuvchisi, vergul kasr ajratuvchisi).</p><details><summary>Maslahat</summary><p><code>TO_CHAR(s, 'FM999G999G999G990D00', 'NLS_NUMERIC_CHARACTERS='', ''') || ' so''m'</code>.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">10</span><span class="lvl qiyin">Qiyin</span></div><p><code>RN</code> elementi bilan sonni rim raqamiga aylantiring va 4000 dan katta son berilsa nima bo'lishini tekshiring.</p><details><summary>Maslahat</summary><p><code>TO_CHAR(n, 'FMRN')</code> faqat 1–3999 oralig'ida ishlaydi, kattasida <code>#</code> belgilari chiqadi.</p></details></li>
+</ol></div>
+<!-- /topshiriqlar -->
 </section>
 <div class="pager" id="pager"></div>
 </main>

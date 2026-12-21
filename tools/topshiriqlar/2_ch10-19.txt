@@ -1,0 +1,121 @@
+# 10–19-boblar. Format: daraja | topshiriq | maslahat
+
+=== ch10
+1 | `SYSDATE`, `SYSTIMESTAMP`, `CURRENT_DATE` va `LOCALTIMESTAMP` qiymatlarini chiqaring va farqini tushuntiring. | `SYS...` baza serverining vaqtini, `CURRENT_...` va `LOCAL...` esa sessiya vaqt mintaqasidagi vaqtni beradi.
+1 | Bugungi sanani `'DD.MM.YYYY'` va `'DD-Month-YYYY, Day'` formatlarida chiqaring. | `TO_CHAR(SYSDATE, 'DD-Month-YYYY, Day')`. Bo'shliqlarni olib tashlash uchun `FM` qo'shing.
+1 | `'25.12.2025'` satrini `TO_DATE` bilan sanaga aylantiring va unga 30 kun qo'shing. | `TO_DATE('25.12.2025', 'DD.MM.YYYY') + 30`. `DATE`ga son qo'shish kun qo'shish degani.
+1 | `DATE '2025-01-31'` literaliga `ADD_MONTHS` bilan 1 oy qo'shing. Natija qanday? | 2025-02-28. `ADD_MONTHS` oy oxirini hisobga oladi.
+2 | Tug'ilgan sana bo'yicha to'liq yoshni hisoblovchi funksiya yozing. | `TRUNC(MONTHS_BETWEEN(SYSDATE, p_sana) / 12)`.
+2 | Ikki `TIMESTAMP` orasidagi farqni `INTERVAL DAY TO SECOND` sifatida oling va `EXTRACT` bilan kun, soat va daqiqalarini ajrating. | `l_farq := l_t2 - l_t1;` keyin `EXTRACT(DAY FROM l_farq)`, `EXTRACT(HOUR FROM l_farq)`.
+2 | `DATE '2025-01-31' + INTERVAL '1' MONTH` va `ADD_MONTHS` natijalarini taqqoslang. | Interval bilan qo'shish ORA-01839 xatosini beradi, chunki 31-fevral yo'q.
+2 | Toshkent vaqtidagi `TIMESTAMP WITH TIME ZONE` qiymatini `AT TIME ZONE 'UTC'` bilan UTC'ga aylantiring. | `FROM_TZ(CAST(SYSDATE AS TIMESTAMP), 'Asia/Tashkent') AT TIME ZONE 'UTC'`.
+3 | Berilgan oydagi ish kunlari sonini (shanba va yakshanbadan tashqari) hisoblovchi funksiya yozing. NLS tiliga bog'liq bo'lmasin. | Kunlarni sikl bilan aylanib, `TO_CHAR(sana, 'DY', 'NLS_DATE_LANGUAGE=ENGLISH')` yoki `sana - TRUNC(sana, 'IW')` (0 = dushanba) dan foydalaning.
+3 | Kitob ijarasi uchun: berilish va qaytarilish vaqti (`TIMESTAMP`) bo'yicha necha kun va soat kechikkanini (muddat 14 kun) "3 kun 5 soat" ko'rinishida qaytaring. | Kechikish `l_qaytdi - (l_berildi + INTERVAL '14' DAY)`. Manfiy bo'lsa kechikish yo'q. Kun va soatni `EXTRACT` bilan oling.
+
+=== ch11
+1 | `kitoblar%ROWTYPE` yozuvini e'lon qilib, maydonlarini qo'lda to'ldiring va chiqaring. | `r.id := 100; r.nomi := '...';` va h.k.
+1 | O'zingiz aniqlagan `TYPE manzil_rt IS RECORD (shahar VARCHAR2(50), kocha VARCHAR2(100));` turini yarating va ishlating. | Maydonlarga standart qiymat ham berish mumkin: `shahar VARCHAR2(50) := 'Toshkent'`.
+1 | Bir yozuvni boshqasiga bitta o'zlashtirish bilan nusxalang. Qachon bu mumkin emas? | Ikkala yozuv bir xil turda bo'lsa yoki `%ROWTYPE` bir xil manbaga tegishli bo'lsa mumkin. Turli `RECORD` turlari orasida maydonlarni alohida o'zlashtirish kerak.
+1 | Yozuvni NULL holatiga keltiring: hamma maydonlarini tozalang. | Bo'sh yozuvni o'zlashtiring: `r := l_bosh;` yoki maydonlarni alohida NULL qiling.
+2 | Yozuv orqali yangi kitob qo'shing: `INSERT INTO kitoblar VALUES r;` va uni `UPDATE ... SET ROW = r` bilan yangilang. | `VALUES` dan keyin qavs qo'yilmaydi. `SET ROW` butun qatorni yangilaydi, shu jumladan birlamchi kalitni.
+2 | Ikki yozuv tengligini tekshiruvchi funksiya yozing (`r1 = r2` ishlamaydi). NULL maydonlarni ham to'g'ri taqqoslang. | Har maydonni alohida taqqoslang: `(a = b OR (a IS NULL AND b IS NULL))`.
+2 | Ichma-ich yozuv yarating: `kitob_rt` ichida `muallif` maydoni `shaxs_rt` turida bo'lsin. | `r.muallif.ism := 'Alisher';` ko'rinishida murojaat qiling.
+2 | Yozuv qaytaradigan funksiya yozing (`kitob_ol(p_id) RETURN kitoblar%ROWTYPE`) va natijaning bitta maydonini to'g'ridan-to'g'ri oling. | `DBMS_OUTPUT.PUT_LINE(kitob_ol(1).nomi);`
+3 | 18c qualified expression bilan yozuvni bitta ifodada to'ldiring: `r := kitob_rt(id => 1, nomi => '...', ...)`. Eski versiyalar uchun muqobil yozing. | 18c'dan oldin maydonlarni alohida o'zlashtirish yoki yozuv qaytaradigan "konstruktor" funksiya yozish kerak.
+3 | `BEFORE UPDATE` triggerida `:OLD` va `:NEW` psevdoyozuvlarini taqqoslab, qaysi ustunlar o'zgarganini jurnal jadvaliga yozing. | Har ustun uchun alohida taqqoslang. `:OLD` va `:NEW`ni butun yozuv sifatida boshqa protseduraga uzatib bo'lmaydi.
+
+=== ch12
+1 | `TYPE ismlar_t IS TABLE OF VARCHAR2(50) INDEX BY PLS_INTEGER;` massiviga 5 ta ism yozib, `FIRST`/`NEXT` bilan chiqaring. | `i := l.FIRST; WHILE i IS NOT NULL LOOP ... i := l.NEXT(i); END LOOP;`
+1 | Ichma-ich jadval (`TABLE OF NUMBER`) yarating, konstruktor bilan initsializatsiya qiling va `EXTEND` bilan element qo'shing. | `l := sonlar_t(1, 2, 3); l.EXTEND; l(4) := 4;` Initsializatsiyasiz `EXTEND` ORA-06531 beradi.
+1 | `VARRAY(3)`ga 4-elementni qo'shishga urinib ko'ring. Qanday xato chiqadi? | ORA-06532 subscript outside of limit. `LIMIT` metodi 3 ni qaytaradi.
+1 | `COUNT`, `FIRST`, `LAST`, `EXISTS` metodlarini bo'sh va to'ldirilgan to'plamda sinab ko'ring. | Bo'sh to'plamda `FIRST` va `LAST` NULL, `COUNT` 0 qaytaradi.
+2 | Satr kalitli assotsiativ massivda viloyat → markaz juftlarini saqlang va kalit bo'yicha alifbo tartibida chiqaring. | `INDEX BY VARCHAR2(50)`. `FIRST`/`NEXT` kalitlarni saralangan tartibda beradi.
+2 | Ichma-ich jadvaldan o'rtadagi elementni `DELETE(i)` bilan o'chiring va `FOR i IN 1..COUNT` sikli nima uchun endi xato berishini ko'rsating. To'g'ri siklni yozing. | Siyrak to'plamda `FIRST`/`NEXT` yoki 21c'da `FOR i IN INDICES OF l` ishlating.
+2 | `BULK COLLECT` bilan barcha kitob nomlarini to'plamga o'qing va `TABLE()` operatori bilan SQL'da qayta so'rov qiling. | SQL'da ishlatish uchun tur sxema darajasida (`CREATE TYPE`) yoki 12c+ da paketda e'lon qilinishi kerak.
+2 | Ikki ichma-ich jadval uchun `MULTISET UNION`, `INTERSECT`, `EXCEPT` va `SET` amallarini bajaring. | Bu amallar faqat ichma-ich jadvallarda ishlaydi. `SET(l)` takrorlarni olib tashlaydi.
+3 | Ko'p darajali to'plam yarating: har bir muallif uchun uning kitoblari ro'yxati (`TABLE OF ... INDEX BY VARCHAR2`, elementi esa ichma-ich jadval). Barchasini chiqaring. | Ichki to'plamni ishlatishdan oldin initsializatsiya qiling: `l(m) := nomlar_t();`.
+3 | `TRIM` va `DELETE`ni bir to'plamda aralashtirib ishlating va natijadagi `COUNT`, `LAST` qiymatlarini tushuntiring. Nima uchun ularni aralashtirmaslik tavsiya qilinadi? | `DELETE` qilingan joy saqlanib qoladi, `TRIM` esa uni hisobga oladi. Natija chalkash bo'lib qoladi.
+
+=== ch13
+1 | `BOOLEAN` qiymatni `DBMS_OUTPUT.PUT_LINE` bilan chiqaradigan yordamchi protsedura yozing (TRUE, FALSE va NULL uchun). | 23ai'gacha `PUT_LINE` BOOLEAN qabul qilmaydi: `CASE WHEN b THEN 'TRUE' WHEN NOT b THEN 'FALSE' ELSE 'NULL' END`.
+1 | `kitoblar` jadvalidan bitta qatorning `ROWID`ini oling va u orqali qatorni qayta o'qing. | `SELECT ROWID INTO l_rid FROM kitoblar WHERE id = 1;` keyin `WHERE ROWID = l_rid`.
+1 | `UTL_RAW.CAST_TO_RAW` va `UTL_RAW.CAST_TO_VARCHAR2` bilan matnni `RAW`ga va qaytib aylantiring. | `RAW` ikkilik ma'lumot, chiqarishda u o'n oltilik ko'rinishda ko'rinadi.
+1 | `CLOB` ustunli jadval yarating va unga qisqa matn yozing. Bo'sh LOB va NULL LOB farqini tekshiring. | `EMPTY_CLOB()` lokatorli bo'sh LOB, NULL esa lokatorsiz. `DBMS_LOB.GETLENGTH` bo'sh LOB uchun 0, NULL uchun NULL qaytaradi.
+2 | `DBMS_LOB.WRITEAPPEND` bilan `CLOB`ga sikl ichida 50 000 belgidan ortiq matn qo'shing va uzunligini tekshiring. | Avval `SELECT ... FOR UPDATE` bilan lokatorni oling yoki vaqtinchalik LOB (`DBMS_LOB.CREATETEMPORARY`) bilan ishlang.
+2 | `DBMS_LOB.SUBSTR` va `DBMS_LOB.INSTR` bilan katta `CLOB` ichidan so'zni topib, uning atrofidagi 50 belgini chiqaring. | `DBMS_LOB.SUBSTR(lob, miqdor, joy)` — argumentlar tartibi `SUBSTR`dan farq qiladi.
+2 | Direktoriya obyekti va `BFILENAME` bilan serverdagi matn faylini `BFILE` sifatida oching va hajmini oling. | `DBMS_LOB.FILEOPEN`, `DBMS_LOB.GETLENGTH`, `DBMS_LOB.FILECLOSE`. `BFILE` faqat o'qish uchun.
+2 | `XMLType` ustunli jadvalga kitob haqida XML yozing va `XMLTABLE` bilan nomi va yilini ustunlarga ajratib oling. | `XMLTABLE('/kitob' PASSING x COLUMNS nomi VARCHAR2(100) PATH 'nomi', yil NUMBER PATH 'yil')`.
+3 | Ikki katta `CLOB`ni solishtiruvchi va farq boshlangan birinchi joyni qaytaruvchi funksiya yozing. | `DBMS_LOB.COMPARE` faqat teng-tengmasligini aytadi. Joyni topish uchun bo'laklab `DBMS_LOB.SUBSTR` bilan taqqoslang.
+3 | `ANYDATA` ustunli "sozlamalar" jadvalini yarating: son, satr va sana qiymatlarini saqlang va `GETTYPENAME` bo'yicha to'g'ri o'qing. | `ANYDATA.CONVERTNUMBER`, `CONVERTVARCHAR2`, `CONVERTDATE` bilan yozing va `ACCESSNUMBER` kabi metodlar bilan o'qing.
+
+=== ch14
+1 | `kitoblar` jadvaliga yangi qator qo'shing va `SQL%ROWCOUNT` bilan qo'shilgan qatorlar sonini chiqaring. | `SQL%ROWCOUNT` oxirgi DML operatoriga tegishli.
+1 | `UPDATE` bajarib, hech qator o'zgarmasa (`SQL%NOTFOUND`) xabar chiqaring. | `UPDATE` qator topmasa xato bermaydi, shuning uchun atributni tekshirish kerak.
+1 | `INSERT ... RETURNING id INTO l_id` bilan yangi qatorning identifikatorini oling. | `id` ketma-ketlik yoki `GENERATED AS IDENTITY` bilan yaratilganda ayniqsa foydali.
+1 | `SAVEPOINT` bilan ikki bosqichli o'zgarishning faqat ikkinchi qismini bekor qiling. | `SAVEPOINT s1; ... ROLLBACK TO s1;` Birinchi qism tranzaksiyada qoladi.
+2 | `pul_otkaz(p_kimdan, p_kimga, p_summa)` protsedurasini yozing: ikkala `UPDATE` bitta tranzaksiyada bo'lsin, xatoda hammasi bekor qilinsin. | Balansni `SELECT ... FOR UPDATE` bilan bloklab tekshiring. Xatoda `ROLLBACK` va `RAISE`.
+2 | `DUP_VAL_ON_INDEX` istisnosini ushlab, mavjud `id` bilan `INSERT` urinishini `UPDATE`ga aylantiring. Keyin xuddi shuni `MERGE` bilan yozing. | `MERGE INTO kitoblar k USING (SELECT ... FROM dual) s ON (k.id = s.id) WHEN MATCHED THEN UPDATE ... WHEN NOT MATCHED THEN INSERT ...`.
+2 | Bulk `DELETE ... RETURNING ... BULK COLLECT INTO` bilan o'chirilgan qatorlar nomlarini to'plamga oling. | `DELETE FROM kitoblar WHERE sahifalar < 10 RETURNING nomi BULK COLLECT INTO l_nomlar;`
+2 | Avtonom tranzaksiyali jurnal protsedurasini yozing va asosiy tranzaksiya `ROLLBACK` qilinsa ham jurnal yozuvi qolishini ko'rsating. | Protsedurada `PRAGMA AUTONOMOUS_TRANSACTION;` va oxirida `COMMIT`.
+3 | Ikki sessiyada bir xil qatorni yangilab, bloklashni kuzating. Keyin `SELECT ... FOR UPDATE NOWAIT` bilan kutmasdan xato olishni ko'rsating. | Ikkinchi sessiya kutadi. `NOWAIT` bilan darhol ORA-00054 chiqadi, `WAIT 5` bilan 5 soniya kutadi.
+3 | Avtonom tranzaksiya ichidan asosiy tranzaksiya bloklagan qatorni yangilashga urinib, o'z-o'zidan tiqilib qolishni (deadlock) ko'rsating. Bundan qanday qochish kerak? | ORA-00060 chiqadi. Avtonom kod asosiy tranzaksiya o'zgartirayotgan ma'lumotga tegmasligi kerak.
+
+=== ch15
+1 | Aniq kursor e'lon qilib, `OPEN`, `FETCH`, `CLOSE` bilan barcha kitoblarni o'qing. | `LOOP FETCH c INTO r; EXIT WHEN c%NOTFOUND; ... END LOOP; CLOSE c;` — `EXIT` darhol `FETCH`dan keyin.
+1 | Parametrli kursor yozing: `CURSOR c(p_muallif VARCHAR2) IS ...` va uni ikki xil muallif bilan oching. | Har `OPEN`da yangi parametr beriladi. Kursorli `FOR`da: `FOR r IN c('Navoiy') LOOP`.
+1 | `%ISOPEN`, `%FOUND`, `%NOTFOUND`, `%ROWCOUNT` atributlarini sikl davomida chiqarib, qiymatlari qanday o'zgarishini kuzating. | `OPEN`dan oldin `%FOUND` ga murojaat `INVALID_CURSOR` beradi, `%ISOPEN` esa har doim ishlaydi.
+1 | Yashirin va aniq kursorni taqqoslang: bitta qatorni o'qish uchun qaysi biri qulayroq? | Bitta qator uchun `SELECT INTO` ixcham, lekin `NO_DATA_FOUND` va `TOO_MANY_ROWS`ni ishlash kerak.
+2 | `SELECT ... FOR UPDATE` va `WHERE CURRENT OF` bilan balansi manfiy hisoblarni 0 ga tenglang. | `CURSOR c IS SELECT ... FOR UPDATE OF balans;` va `UPDATE hisoblar SET balans = 0 WHERE CURRENT OF c;`
+2 | Siklda `FOR UPDATE` kursoridan o'qib, ichkarida `COMMIT` qiling. Keyingi `FETCH`da nima bo'ladi? | ORA-01002 fetch out of sequence. `COMMIT` bloklarni bo'shatadi, shuning uchun uni sikldan keyin qiling.
+2 | `SYS_REFCURSOR` qaytaradigan funksiya yozing va natijani PL/SQL blokida o'qing. | `OPEN l_rc FOR SELECT ...; RETURN l_rc;` Chaqiruvchi kursorni o'qib, yopishi kerak.
+2 | Kuchli turlangan `REF CURSOR` turini e'lon qiling va unga noto'g'ri tuzilmali so'rovni ochishga urinib ko'ring. | `TYPE kitob_rc IS REF CURSOR RETURN kitoblar%ROWTYPE;` Tuzilma mos kelmasa, kompilyatsiya xatosi chiqadi.
+3 | Saralash ustunini parametr sifatida qabul qilib, mos `OPEN FOR` so'rovini qaytaruvchi funksiya yozing. Ustun nomini xavfsiz tekshiring. | Ruxsat etilgan ustunlar ro'yxati bilan `CASE` yoki `DBMS_ASSERT.SIMPLE_SQL_NAME` ishlating, ustun nomini bog'lash orqali berib bo'lmaydi.
+3 | Kursor ifodasi (`CURSOR(SELECT ...)`) bilan har bir muallif va uning kitoblarini bitta so'rovda oling va PL/SQL'da ichki kursorni o'qing. | Ichki kursor `SYS_REFCURSOR` o'zgaruvchisiga olinadi va tashqi qator bilan birga o'qiladi.
+
+=== ch16
+1 | `EXECUTE IMMEDIATE` bilan vaqtinchalik jadval yarating va o'chiring. | DDL faqat dinamik SQL orqali bajariladi: `EXECUTE IMMEDIATE 'CREATE TABLE ...';`
+1 | Jadval nomini parametr sifatida olib, undagi qatorlar sonini qaytaradigan funksiya yozing. | `EXECUTE IMMEDIATE 'SELECT COUNT(*) FROM ' || p_jadval INTO l_soni;` Nomni `DBMS_ASSERT.SQL_OBJECT_NAME` bilan tekshiring.
+1 | `USING` bilan bog'lash o'zgaruvchisini ishlatib, berilgan muallif kitoblari sonini hisoblang. | `EXECUTE IMMEDIATE 'SELECT COUNT(*) FROM kitoblar WHERE muallif = :m' INTO l_soni USING p_muallif;`
+1 | Dinamik `UPDATE`dan keyin `SQL%ROWCOUNT` ishlashini tekshiring. | `EXECUTE IMMEDIATE`dan keyin ham yashirin kursor atributlari ishlaydi.
+2 | `OPEN FOR` bilan dinamik so'rovni kursor o'zgaruvchisiga oching va natijani o'qing. | `OPEN l_rc FOR 'SELECT nomi FROM kitoblar WHERE sahifalar > :s' USING 100;`
+2 | `USING` ga NULL literalini to'g'ridan-to'g'ri berishga urinib, xatoni ko'ring va ikki usulda tuzating. | PLS-00457. Turi aniq o'zgaruvchi yoki `CAST(NULL AS VARCHAR2(10))` bering.
+2 | Dinamik PL/SQL blokini `EXECUTE IMMEDIATE 'BEGIN ... END;'` bilan bajaring va `OUT` parametr orqali natija oling. | `EXECUTE IMMEDIATE 'BEGIN :n := kitoblar_soni; END;' USING OUT l_n;`
+2 | Birlashtirish orqali qurilgan so'rovga SQL inyeksiyasini ko'rsating (masalan, `' OR 1=1 --`), so'ng uni bog'lash orqali tuzating. | Qiymatlar doim `USING` orqali, nomlar esa `DBMS_ASSERT` bilan tekshirilib beriladi.
+3 | Har qanday so'rov ustunlari nomi va turini chiqaruvchi protsedura yozing (`DBMS_SQL.DESCRIBE_COLUMNS`). | `DBMS_SQL.OPEN_CURSOR`, `PARSE`, `DESCRIBE_COLUMNS2` va `DBMS_SQL.DESC_TAB2` dan foydalaning.
+3 | Ustunlar soni oldindan noma'lum so'rovni bajaruvchi va natijani CSV satrlariga aylantiruvchi protsedura yozing (4-usul). | `DESCRIBE_COLUMNS` dan keyin har ustun uchun `DEFINE_COLUMN` (VARCHAR2 sifatida), so'ng `FETCH_ROWS` va `COLUMN_VALUE`.
+
+=== ch17
+1 | `kitob_qosh(p_nomi, p_muallif, p_sahifalar)` protsedurasini yozing va uni joyli hamda nomli bog'lash bilan chaqiring. | Nomli bog'lash: `kitob_qosh(p_muallif => 'Navoiy', p_nomi => 'Xamsa', p_sahifalar => 500);`
+1 | Berilgan muallifning kitoblari sonini qaytaradigan funksiya yozing va uni SQL'da ishlating. | `SELECT muallif, muallif_kitoblari(muallif) FROM (SELECT DISTINCT muallif FROM kitoblar);`
+1 | Standart qiymatli parametr qo'shing (`p_sahifalar NUMBER DEFAULT 100`) va uni tushirib chaqiring. | Standart qiymatli parametrlarni ro'yxat oxiriga qo'yish qulay.
+1 | `OUT` parametr orqali ikki qiymat qaytaradigan protsedura yozing: eng uzun kitob nomi va sahifalari. | `PROCEDURE eng_uzun(p_nomi OUT VARCHAR2, p_sahifa OUT NUMBER)`.
+2 | `IN OUT` parametrli protsedura yozing: berilgan matnni katta harfga o'tkazib, bo'shliqlarini kessin. | `p_matn := UPPER(TRIM(p_matn));` Chaqiruvda literal berib bo'lmaydi, o'zgaruvchi kerak.
+2 | Bir xil nomli ikki protsedura yarating (ortiqcha yuklash): biri `id` bilan, ikkinchisi `nomi` bilan kitobni topsin. | Ortiqcha yuklash paket yoki ichma-ich blokda ishlaydi. Parametr turlari sezilarli farq qilishi kerak.
+2 | Protsedura ichida lokal funksiya e'lon qiling va undan bir necha marta foydalaning. | Lokal modul `DECLARE` qismining oxirida e'lon qilinadi va faqat shu blok ichida ko'rinadi.
+2 | Ikki lokal protsedura bir-birini chaqirsin. Oldindan e'lon qilish (forward declaration) bilan buni ishlating. | Birinchisining sarlavhasini (tanasiz) oldinroq yozing: `PROCEDURE b(n NUMBER);`
+3 | `PIPELINED` jadval funksiyasi yozing: berilgan oraliqdagi sanalar ro'yxatini qaytarsin va `SELECT * FROM TABLE(...)` bilan ishlating. | Qaytariladigan tur sxemada yoki paketda e'lon qilinadi. Har qiymat `PIPE ROW` bilan, oxirida bo'sh `RETURN`.
+3 | `NOCOPY` bilan va usiz katta to'plamni `IN OUT` parametr sifatida 1000 marta uzatib, vaqtni `DBMS_UTILITY.GET_TIME` bilan taqqoslang. | `NOCOPY` nusxalashni oldini oladi, lekin xatoda parametr qisman o'zgargan holda qolishi mumkin.
+
+=== ch18
+1 | `kitob_api` paketini yarating: spetsifikatsiyada `qosh` va `ol` dasturlari, tanada ularning amalga oshirilishi bo'lsin. | Spetsifikatsiya va tana alohida `CREATE PACKAGE` va `CREATE PACKAGE BODY` bilan yaratiladi.
+1 | Paket spetsifikatsiyasida konstanta (`c_max_sahifa`) e'lon qilib, uni boshqa blokdan ishlating. | `kitob_api.c_max_sahifa`. Literallarni kod bo'ylab takrorlash o'rniga bitta joyda saqlang.
+1 | Paket tanasida yopiq (private) funksiya yozing va uni tashqaridan chaqirishga urinib ko'ring. | Spetsifikatsiyada e'lon qilinmagan element tashqaridan ko'rinmaydi.
+1 | Paket o'zgaruvchisi sessiya davomida qiymatini saqlashini ko'rsating: hisoblagichni oshiruvchi protsedurani bir necha marta chaqiring. | Paket holati har bir sessiyaga alohida va sessiya tugaguncha yashaydi.
+2 | Paket initsializatsiya qismida ma'lumotlarni keshlang (masalan, tez-tez kerak bo'ladigan sozlamalarni jadvaldan o'qing). | Initsializatsiya qismi paket tanasi oxiridagi `BEGIN ... END;` va u sessiyada birinchi murojaatda bir marta bajariladi.
+2 | Ikki sessiyada paket o'zgaruvchisini o'zgartirib, ular bir-biriga ta'sir qilmasligini ko'rsating. | Paket ma'lumotlari sessiya xotirasida (UGA) saqlanadi.
+2 | Paket kursorini e'lon qilib, uni bir protsedurada ochib, boshqasida o'qing. Yopishni unutsangiz nima bo'ladi? | Kursor sessiya davomida ochiq qoladi. Keyingi `OPEN` ORA-06511 beradi.
+2 | Paket tanasini qayta kompilyatsiya qilib, boshqa sessiyada ORA-04068 xatosini kuzating. | Holatga ega paket o'zgarsa, sessiyadagi eski holat tashlab yuboriladi va keyingi chaqiruvda xato chiqadi.
+3 | `PRAGMA SERIALLY_REUSABLE` bilan va usiz paket o'zgaruvchisining xatti-harakatini taqqoslang. | `SERIALLY_REUSABLE` paketda holat faqat bitta server chaqiruvi davomida yashaydi.
+3 | Kitoblar jadvali uchun to'liq API paketi yozing: qo'shish, yangilash, o'chirish, `id` bo'yicha olish va xatolar uchun nomli istisnolar. Jadvalga to'g'ridan-to'g'ri DML o'rniga faqat shu paketdan foydalaning. | Istisnolarni spetsifikatsiyada e'lon qiling, `RAISE_APPLICATION_ERROR` kodlarini konstantalarda saqlang.
+
+=== ch19
+1 | `kitoblar` jadvaliga `BEFORE INSERT` qator triggeri yozing: nom bo'sh bo'lsa xato bersin. | `IF :NEW.nomi IS NULL THEN RAISE_APPLICATION_ERROR(-20010, '...'); END IF;`
+1 | `BEFORE INSERT OR UPDATE` triggerida nomni avtomatik `TRIM` va `INITCAP` qiling. | `:NEW.nomi := INITCAP(TRIM(:NEW.nomi));` — `:NEW` faqat `BEFORE` triggerda o'zgartiriladi.
+1 | `INSERTING`, `UPDATING`, `DELETING` predikatlari bilan bitta trigger uchta amalni alohida jurnalga yozsin. | `IF INSERTING THEN ... ELSIF UPDATING THEN ... END IF;`
+1 | `WHEN` bandi bilan trigger faqat balans 1 000 000 dan oshganda ishlasin. | `WHEN (NEW.balans > 1000000)` — `WHEN` ichida ikki nuqtasiz `NEW` yoziladi.
+2 | `hisoblar` uchun audit jadvali va `AFTER UPDATE` triggerini yarating: eski va yangi balans, kim va qachon o'zgartirgani yozilsin. | `USER` yoki `SYS_CONTEXT('USERENV', 'SESSION_USER')` va `SYSTIMESTAMP`.
+2 | Qator triggeri ichida o'sha jadvalni o'qib, mutatsiya xatosini (ORA-04091) chiqaring. Keyin uni birikma (compound) trigger bilan tuzating. | Birikma triggerda qatorlarni `AFTER EACH ROW`da to'plamga yig'ib, `AFTER STATEMENT`da tekshiring.
+2 | Bir jadvalga ikki trigger yozing va `FOLLOWS` bilan ularning tartibini belgilang. | `CREATE TRIGGER t2 ... FOLLOWS t1 ...`
+2 | `LOGON` triggeri bilan foydalanuvchi kirishlarini jadvalga yozing. | `AFTER LOGON ON DATABASE` (`ADMINISTER DATABASE TRIGGER` huquqi kerak) yoki `ON SCHEMA`.
+3 | Ikki jadvaldan tuzilgan ko'rinishga `INSTEAD OF INSERT` triggeri yozing: ma'lumot ikkala jadvalga to'g'ri taqsimlansin. | Masalan, `mualliflar` va `kitoblar` jadvallari. Muallif yo'q bo'lsa avval uni qo'shing, keyin kitobni.
+3 | DDL triggeri bilan sxemada jadval o'chirilishini (`DROP TABLE`) taqiqlang, lekin vaqtinchalik `tmp_` bilan boshlanuvchi jadvallarga ruxsat bering. | `BEFORE DROP ON SCHEMA`, `ORA_DICT_OBJ_TYPE` va `ORA_DICT_OBJ_NAME` atributlaridan foydalaning.

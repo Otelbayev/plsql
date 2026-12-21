@@ -152,6 +152,22 @@
 <li>Boshqalar: <code>| ( ) \n \ ^ $</code>, 10g R2'dan <code>\A \Z \z</code>.</li>
 <li>Funksiyalar: <code>REGEXP_COUNT</code> (11g), <code>REGEXP_INSTR</code>, <code>REGEXP_LIKE</code>, <code>REGEXP_REPLACE</code>, <code>REGEXP_SUBSTR</code>. Bayroqlar: <code>c i n m</code>.</li>
 </ul></div>
+<!-- topshiriqlar -->
+<div class="tasks-wrap"><h3 id="topshiriqlar">Topshiriqlar</h3>
+<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (bosh sahifaga qarang).</p>
+<ol class="tasks">
+<li class="task"><div class="task-head"><span class="task-n">1</span><span class="lvl oson">Oson</span></div><p><code>REGEXP_LIKE</code> bilan faqat raqamlardan iborat satrlarni toping.</p><details><summary>Maslahat</summary><p><code>REGEXP_LIKE(s, '^[0-9]+$')</code> yoki <code>'^[[:digit:]]+$'</code>.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">2</span><span class="lvl oson">Oson</span></div><p><code>REGEXP_COUNT</code> bilan matndagi "a" harflari sonini (katta-kichik farqsiz) sanang.</p><details><summary>Maslahat</summary><p>Moslik parametri: <code>REGEXP_COUNT(s, 'a', 1, 'i')</code>.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">3</span><span class="lvl oson">Oson</span></div><p><code>REGEXP_SUBSTR</code> bilan matndagi birinchi to'rt xonali sonni (yilni) ajrating.</p><details><summary>Maslahat</summary><p><code>REGEXP_SUBSTR(s, '[0-9]{4}')</code>.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">4</span><span class="lvl oson">Oson</span></div><p><code>.</code>, <code>*</code>, <code>+</code>, <code>?</code> metabelgilari farqini kichik misollarda ko'rsating.</p><details><summary>Maslahat</summary><p><code>*</code> — 0 yoki ko'p, <code>+</code> — 1 yoki ko'p, <code>?</code> — 0 yoki 1, <code>.</code> — istalgan bitta belgi.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">5</span><span class="lvl orta">O'rta</span></div><p>O'zbekiston telefon raqamini (+998 XX XXX-XX-XX) tekshiruvchi muntazam ifoda yozing.</p><details><summary>Maslahat</summary><p><code>'^\+998 [0-9]{2} [0-9]{3}-[0-9]{2}-[0-9]{2}$'</code>.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">6</span><span class="lvl orta">O'rta</span></div><p>Elektron pochta manzilini oddiy tekshiruvchi <code>REGEXP_LIKE</code> sharti yozing.</p><details><summary>Maslahat</summary><p><code>'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'</code>. To'liq tekshirish muntazam ifoda bilan juda murakkab.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">7</span><span class="lvl orta">O'rta</span></div><p><code>REGEXP_REPLACE</code> va orqa havolalar (<code>\1</code>, <code>\2</code>) bilan "Familiya, Ism" ni "Ism Familiya" ga aylantiring.</p><details><summary>Maslahat</summary><p><code>REGEXP_REPLACE(s, '^([^,]+), *(.+)$', '\2 \1')</code>.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">8</span><span class="lvl orta">O'rta</span></div><p>Ko'p qatorli matnda <code>m</code> parametri bilan har qator boshidagi so'zlarni toping.</p><details><summary>Maslahat</summary><p><code>REGEXP_SUBSTR(s, '^\w+', 1, n, 'm')</code> — <code>m</code> bilan <code>^</code> har qator boshiga mos keladi.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">9</span><span class="lvl qiyin">Qiyin</span></div><p>Vergul bilan ajratilgan satrni <code>REGEXP_SUBSTR</code> va <code>CONNECT BY</code> (yoki PL/SQL sikli) bilan qatorlarga bo'ling, bo'sh elementlarni ham saqlang.</p><details><summary>Maslahat</summary><p><code>'([^,]*)(,|$)'</code> naqshi va <code>REGEXP_SUBSTR(s, naqsh, 1, LEVEL, NULL, 1)</code>. Elementlar soni <code>REGEXP_COUNT(s, ',') + 1</code>.</p></details></li>
+<li class="task"><div class="task-head"><span class="task-n">10</span><span class="lvl qiyin">Qiyin</span></div><p>Matndagi takrorlangan qo'shni so'zlarni (masalan, "va va") topib, bittasini qoldiruvchi funksiya yozing.</p><details><summary>Maslahat</summary><p><code>REGEXP_REPLACE(s, '(\w+)( \1)+', '\1', 1, 0, 'i')</code> — orqa havola takrorlarni topadi.</p></details></li>
+</ol></div>
+<!-- /topshiriqlar -->
 </section>
 <div class="pager" id="pager"></div>
 </main>

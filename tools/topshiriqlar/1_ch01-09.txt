@@ -1,0 +1,109 @@
+# 1–9-boblar. Format: daraja | topshiriq | maslahat
+
+=== ch01
+1 | PL/SQL'ni bir-ikki gap bilan ta'riflang: u qanday til va SQL'dan nimasi bilan farq qiladi? | PL/SQL — Oracle bazasi ichida ishlaydigan protsedurali til. SQL "nima kerak"ligini aytadi, PL/SQL esa o'zgaruvchilar, shartlar, sikllar va xatolarni boshqarish bilan "qanday bajarish"ni yozish imkonini beradi.
+1 | `kitoblar` jadvalidagi qatorlar sonini sanab, natijani `DBMS_OUTPUT.PUT_LINE` bilan chiqaradigan anonim blok yozing. | `DECLARE l_soni PLS_INTEGER; BEGIN SELECT COUNT(*) INTO l_soni FROM kitoblar; DBMS_OUTPUT.PUT_LINE(l_soni); END;` Natijani ko'rish uchun avval `SET SERVEROUTPUT ON`.
+1 | `SELECT banner FROM v$version` (yoki `SELECT * FROM product_component_version`) bilan o'z bazangiz versiyasini aniqlang va bob jadvalidagi qaysi PL/SQL versiyasiga to'g'ri kelishini yozing. | `v$version`ni ko'rishga huquq bo'lmasa, `DBMS_DB_VERSION.VERSION` va `DBMS_DB_VERSION.RELEASE` konstantalarini blok ichida chiqaring.
+1 | Bobda aytilgan PL/SQL'ning uchta asosiy afzalligini sanab, har biriga kutubxona tizimidan bittadan misol keltiring. | Masalan: SQL bilan zich integratsiya (kitob qo'shish va tekshirish bitta blokda), xatolarni boshqarish (kitob topilmasa tushunarli xabar), kodni bazada saqlash (hamma ilovalar bitta qoidadan foydalanadi).
+2 | Berilgan `id` bo'yicha kitob nomini chiqaradigan blok yozing. Kitob topilmasa, "Kitob topilmadi" degan xabar chiqsin. | `SELECT nomi INTO l_nomi FROM kitoblar WHERE id = l_id;` va `EXCEPTION WHEN NO_DATA_FOUND THEN DBMS_OUTPUT.PUT_LINE('Kitob topilmadi');`
+2 | Kursorli `FOR` sikli bilan barcha kitoblarni nomi bo'yicha tartiblab, "nomi — muallif" ko'rinishida chiqaring. | `FOR r IN (SELECT nomi, muallif FROM kitoblar ORDER BY nomi) LOOP ... END LOOP;` Kursorni ochish va yopish shart emas.
+2 | `hisoblar` jadvalidagi balansi 0 dan kichik hisoblar sonini topib, agar ular bo'lsa ogohlantirish, bo'lmasa "Hammasi joyida" deb chiqaradigan blok yozing. | `SELECT COUNT(*) INTO ... WHERE balans < 0;` keyin `IF l_soni > 0 THEN ... ELSE ... END IF;`
+2 | 12c'da qo'shilgan bitta PL/SQL imkoniyatini tanlang (masalan, `UTL_CALL_STACK` yoki SQL ichida `WITH FUNCTION`) va uni ishlatadigan kichik misol yozing. | `WITH FUNCTION ikki_baravar(n NUMBER) RETURN NUMBER IS BEGIN RETURN n * 2; END; SELECT ikki_baravar(sahifalar) FROM kitoblar;` (SQL*Plus'da oxiriga `/` qo'ying).
+3 | Bitta blokda: yangi hisob qo'shing, unga 100 000 so'm o'tkazing, natijani tekshiring va xato bo'lsa hamma o'zgarishni bekor qiling. | `INSERT`, `UPDATE`, so'ng `SELECT ... INTO` bilan tekshiring. `EXCEPTION WHEN OTHERS THEN ROLLBACK; RAISE;`. Muvaffaqiyatli bo'lsa `COMMIT`.
+3 | Bobdagi "Bir necha maslahat" qismidan kelib chiqib, o'z jamoangiz uchun 5 banddan iborat kod yozish qoidalari ro'yxatini tuzing. | Shoshilmaslik, yordam so'rash, kodni ko'rib chiqish (code review), sinovlar yozish va muammoga yangicha yondashishni qoida shakliga keltiring: har biriga aniq amal yozing.
+
+=== ch02
+1 | SQL*Plus'ni ishga tushirib, o'z sxemangizga ulaning va `SELECT USER, SYSDATE FROM dual;` so'rovini bajaring. | `sqlplus foydalanuvchi@xizmat` yoki ishga tushgach `CONNECT foydalanuvchi@xizmat`. Parolni buyruq satriga yozmaslik xavfsizroq.
+1 | `SET SERVEROUTPUT ON` bilan va usiz bir xil `DBMS_OUTPUT.PUT_LINE` blokini bajaring va farqni tushuntiring. | Busiz SQL*Plus buferni o'qimaydi, shuning uchun hech narsa ko'rinmaydi. Blok baribir bajariladi.
+1 | `salom.sql` faylini yarating, ichiga kichik anonim blok yozing va uni `@salom` bilan ishga tushiring. | Fayl oxirida blokdan keyin alohida qatorda `/` bo'lishi kerak. Fayl joriy katalogda yoki `SQLPATH`da bo'lsin.
+1 | `EXEC DBMS_OUTPUT.PUT_LINE('Salom')` buyrug'i aslida qanday blokka aylanishini yozing. | SQL*Plus uni `BEGIN DBMS_OUTPUT.PUT_LINE('Salom'); END;` ko'rinishiga keltirib yuboradi.
+2 | `kitoblar_soni` nomli saqlanadigan funksiya yarating, uni SQL*Plus'dan chaqiring va `USER_SOURCE`dan matnini o'qing. | `CREATE OR REPLACE FUNCTION kitoblar_soni RETURN NUMBER IS ...`; chaqirish: `SELECT kitoblar_soni FROM dual;`; matn: `SELECT text FROM user_source WHERE name = 'KITOBLAR_SONI' ORDER BY line;`
+2 | Ataylab xatoli protsedura yarating, `SHOW ERRORS` va `USER_ERRORS` orqali xatoni toping va tuzating. | Masalan, `END` oldidagi nuqtali vergulni olib tashlang. `SELECT line, position, text FROM user_errors WHERE name = '...';`
+2 | `login.sql` faylini yarating: `SET SERVEROUTPUT ON SIZE UNLIMITED`, `SET LINESIZE 200` va foydalanuvchi nomini ko'rsatuvchi taklif (`SQLPROMPT`) qo'shing. SQL*Plus uni qayerdan topishini tekshiring. | 12.2'dan SQL*Plus `login.sql`ni joriy katalogdan o'qimaydi: `ORACLE_PATH` yoki `SQLPATH`ni sozlang. `SET SQLPROMPT "_USER> "`.
+2 | `WHENEVER SQLERROR EXIT FAILURE ROLLBACK` buyrug'ini skriptga qo'shib, xato bo'lganda skript to'xtashini sinab ko'ring. | Skriptda ataylab mavjud bo'lmagan jadvalga `INSERT` yozing. Busiz SQL*Plus keyingi buyruqlarga o'tib ketadi.
+3 | Boshqa foydalanuvchiga funksiyangizni `GRANT EXECUTE` bilan bering, unga sinonim yarating va u tomondan chaqiruvni sinang. Keyin huquqni qaytarib oling. | `GRANT EXECUTE ON kitoblar_soni TO boshqa_user;`, u tomonda `CREATE SYNONYM kitoblar_soni FOR siz.kitoblar_soni;`. `REVOKE EXECUTE ...` dan keyin chaqiruv xato beradi.
+3 | Kichik paketni `wrap` yoki `DBMS_DDL.CREATE_WRAPPED` bilan yashiring va `USER_SOURCE`da nima ko'rinishini tekshiring. Asl kodni qayerda saqlash kerakligini yozing. | `BEGIN DBMS_DDL.CREATE_WRAPPED('CREATE OR REPLACE PACKAGE ...'); END;`. `USER_SOURCE`da o'qib bo'lmaydigan matn turadi, shuning uchun asl kod versiyalarni boshqarish tizimida bo'lishi kerak.
+
+=== ch03
+1 | Uch qismli (`DECLARE`, `BEGIN`, `EXCEPTION`) blok yozing va har qismda nima bo'lishini izohda tushuntiring. | Faqat `BEGIN ... END;` majburiy. E'lonlar `DECLARE`da, bajariladigan kod `BEGIN`da, xatolarga ishlov `EXCEPTION`da.
+1 | Quyidagi identifikatorlardan qaysilari to'g'ri: `l_soni`, `2oy`, `jami$`, `umumiy-summa`, `"Kitob nomi"`, `hisob#`? Sababini yozing. | To'g'ri: `l_soni`, `jami$`, `hisob#` va qo'shtirnoqli `"Kitob nomi"`. Raqam bilan boshlanish va chiziqcha mumkin emas.
+1 | Ichida apostrof bor satrni ikki usulda yozing: qo'sh apostrof bilan va `q'[...]'` literali bilan. Masalan, O'zbekiston. | `'O''zbekiston'` va `q'[O'zbekiston]'`.
+1 | Bir qatorli va ko'p qatorli izohlarni ishlating. Ko'p qatorli izohni ichma-ich yozib bo'lmasligini sinab ko'ring. | `-- ...` va `/* ... */`. `/* tashqi /* ichki */ */` da birinchi `*/` izohni yopadi.
+2 | Tashqi va ichki blokda bir xil nomli o'zgaruvchi e'lon qiling. Ichki blokdan tashqi o'zgaruvchiga blok belgisi orqali murojaat qiling. | Tashqi blokka `<<tashqi>>` belgisi qo'ying va ichkarida `tashqi.l_qiymat` deb yozing.
+2 | `kitoblar` jadvalida `nomi` ustuni bor. Lokal o'zgaruvchiga ham `nomi` deb nom berib `WHERE nomi = nomi` yozsangiz nima bo'lishini sinang va xavfini tushuntiring. | SQL ustun nomini afzal ko'radi, shuning uchun shart har doim rost (NULL bo'lmagan qatorlar uchun). O'zgaruvchilarga `l_` prefiksi bering yoki blok nomi bilan aniqlashtiring.
+2 | `NULL`ning turli joylardagi xatti-harakatini ko'rsatuvchi blok yozing: `NULL = NULL`, `NULL || 'a'`, `5 + NULL`. | Taqqoslash NULL (na TRUE, na FALSE) beradi, birlashtirish `'a'`, arifmetika NULL. Tekshirish uchun `IS NULL` ishlating.
+2 | `PRAGMA EXCEPTION_INIT` bilan `-2292` xato kodiga nom bering va uni ushlab ko'ring. | `e_bolalar_bor EXCEPTION; PRAGMA EXCEPTION_INIT(e_bolalar_bor, -2292);` Bog'liq qatorlari bor ota qatorni o'chirganda chiqadi.
+3 | Uch darajali ichma-ich blok yozing, har darajada belgili o'zgaruvchi e'lon qiling va eng ichki blokdan uchalasini ham chiqaring. Ko'rinish sohasi qoidalarini izohda yozing. | Har blokka belgi bering (`<<a>>`, `<<b>>`, `<<c>>`) va `a.x`, `b.x`, `c.x` deb murojaat qiling.
+3 | Bitta satr literalida yangi qator, tab va Unicode belgisini (masalan, № belgisi, kodi U+2116) qanday hosil qilishni ko'rsating. | `CHR(10)`, `CHR(9)` va `UNISTR('\2116')`. Satrlarni `||` bilan birlashtiring.
+
+=== ch04
+1 | Kitob sahifalari soniga qarab "kichik" (< 100), "o'rta" (100–400), "katta" (> 400) deb chiqaruvchi `IF-ELSIF` yozing. | `IF l_s < 100 THEN ... ELSIF l_s <= 400 THEN ... ELSE ... END IF;` NULL holatini ham alohida tekshiring.
+1 | Xuddi shu vazifani qidiruvli `CASE` operatori bilan yozing. | `CASE WHEN l_s < 100 THEN ... WHEN l_s <= 400 THEN ... ELSE ... END CASE;`
+1 | Hafta kuni raqamiga (1–7) qarab nomini qaytaradigan `CASE` ifodasini yozing. | Oddiy `CASE`: `l_nom := CASE l_kun WHEN 1 THEN 'Dushanba' ... END;` Ifoda `END` bilan, operator `END CASE` bilan tugaydi.
+1 | Hech bir `WHEN` mos kelmaydigan `CASE` operatori va `CASE` ifodasini bajaring. Natijalar qanday farq qiladi? | Operator `CASE_NOT_FOUND` (ORA-06592) ko'taradi, ifoda esa NULL qaytaradi.
+2 | Hisob balansi va so'ralgan summaga qarab "ruxsat", "yetarli emas" yoki "hisob bloklangan" deb qaror qiladigan ichma-ich `IF` yozing, so'ng uni bitta tekis `IF-ELSIF`ga aylantiring. | Avval eng muhim shartni (bloklangan) tekshiring. Tekis variant o'qishga osonroq.
+2 | Qisqa tutashuvli hisoblashni isbotlang: `IF FALSE AND sekin_funksiya() THEN` da funksiya chaqirilmasligini ko'rsating. | Funksiya ichida `DBMS_OUTPUT.PUT_LINE` qiling. `AND`da birinchi operand FALSE bo'lsa, ikkinchisi hisoblanmaydi.
+2 | `IF l_a = l_b THEN ... ELSE ... END IF;` da ikkala qiymat NULL bo'lsa qaysi tarmoq bajariladi? NULL'ni hisobga oluvchi to'g'ri shartni yozing. | `ELSE` bajariladi. To'g'ri shart: `l_a = l_b OR (l_a IS NULL AND l_b IS NULL)`.
+2 | `NULL;` operatoridan ikki joyda foydalaning: `CASE`dagi "hech narsa qilmaslik" tarmog'ida va `GOTO` belgisidan keyin. | Belgidan keyin kamida bitta bajariladigan operator kerak, shuning uchun `<<oxiri>> NULL;`.
+3 | Kitob qarzdorlik kunlariga qarab jarima hisoblang: 7 kungacha 0, 8–30 kun kuniga 1000 so'm, 30 dan ortiq bo'lsa 30 000 dan oshmasin. Ham `IF`, ham `CASE` ifodasi bilan yozing. | `CASE` ifodasida `LEAST((l_kun - 7) * 1000, 30000)` dan foydalaning.
+3 | `GOTO` ishlatilgan kodni yozing, so'ng uni `GOTO`siz (sikl, `EXIT` yoki ichki protsedura bilan) qayta yozing va qaysi biri o'qishga osonligini tushuntiring. | `GOTO` sikl yoki `IF` ichiga kira olmaydi. Odatda uning o'rnini `EXIT`, `CONTINUE` yoki lokal protsedura bosadi.
+
+=== ch05
+1 | 1 dan 10 gacha sonlarni oddiy `LOOP`, `WHILE` va sonli `FOR` sikllari bilan alohida chiqaring. | Oddiy siklda `EXIT WHEN i > 10;`, `WHILE`da shart boshida, `FOR`da indeks o'zi e'lon qilinadi.
+1 | 10 dan 1 gacha teskari tartibda chiqaring. `REVERSE` bilan chegaralar qanday yoziladi? | `FOR i IN REVERSE 1 .. 10 LOOP`. Chegaralar baribir kichikdan kattaga yoziladi.
+1 | Kursorli `FOR` sikli bilan sahifalari 300 dan ko'p kitoblarni chiqaring. | `FOR r IN (SELECT nomi FROM kitoblar WHERE sahifalar > 300) LOOP DBMS_OUTPUT.PUT_LINE(r.nomi); END LOOP;`
+1 | 1 dan 20 gacha juft sonlarni ikki usulda chiqaring: `MOD` bilan va 1..10 sikli indeksini 2 ga ko'paytirib. | `IF MOD(i, 2) = 0 THEN` yoki `FOR i IN 1..10 LOOP ... i * 2 ...`. 21c'da `FOR i IN 2 .. 20 BY 2` ham ishlaydi.
+2 | `CONTINUE WHEN` bilan 1–30 oralig'idagi 3 ga bo'linadigan sonlarni o'tkazib yuboring. | `CONTINUE WHEN MOD(i, 3) = 0;` dan keyingi kod faqat qolgan sonlar uchun bajariladi.
+2 | Ikki ichma-ich sikl bilan 1–9 ko'paytirish jadvalini chiqaring. Ichki sikldan tashqi siklni belgi orqali to'xtating (masalan, ko'paytma 50 dan oshsa). | Tashqi siklga `<<tashqi>>` belgisi bering va `EXIT tashqi WHEN i * j > 50;`.
+2 | `REPEAT UNTIL` siklini PL/SQL'da imitatsiya qiling: tana kamida bir marta bajarilsin, shart oxirida tekshirilsin. | `LOOP ... EXIT WHEN shart; END LOOP;` — `EXIT WHEN` sikl oxirida.
+2 | Siklda har bir kitobni alohida `UPDATE` qilish o'rniga bitta `UPDATE` bilan bir xil natijaga erishing va farqni tushuntiring. | Bitta SQL kontekst almashinuvini kamaytiradi va tezroq ishlaydi. Masalan, `UPDATE kitoblar SET nomi = INITCAP(nomi);`
+3 | Ataylab cheksiz sikl yozing: u har 5 soniyada navbat jadvalini tekshirsin va maxsus "to'xta" yozuvi paydo bo'lsa chiqsin. Kutish uchun `DBMS_SESSION.SLEEP` ishlating. | `LOOP SELECT COUNT(*) INTO ...; EXIT WHEN l_toxta > 0; DBMS_SESSION.SLEEP(5); END LOOP;` Kutishsiz sikl protsessorni to'liq band qiladi.
+3 | Sonli `FOR` siklidan keyin uning qancha marta aylanganini bilish kerak. Indeksni sikldan tashqarida ishlatib bo'lmasligini ko'rsating va to'g'ri yechim yozing. | Indeks faqat sikl ichida mavjud. Alohida hisoblagich o'zgaruvchisini e'lon qilib, har aylanishda oshiring.
+
+=== ch06
+1 | Nolga bo'lishni ataylab chaqirib, `ZERO_DIVIDE` istisnosini ushlang va tushunarli xabar chiqaring. | `l_x := 10 / 0;` va `EXCEPTION WHEN ZERO_DIVIDE THEN ...`
+1 | `SELECT INTO` uchun `NO_DATA_FOUND` va `TOO_MANY_ROWS` istisnolarini alohida ushlang. | Mavjud bo'lmagan `id` bilan birinchisini, `WHERE` shartisiz ikkinchisini chaqiring.
+1 | O'z istisnongizni (`e_balans_yetarli_emas`) e'lon qiling, uni `RAISE` bilan ko'taring va ushlang. | `e_balans_yetarli_emas EXCEPTION;` ... `RAISE e_balans_yetarli_emas;` ... `WHEN e_balans_yetarli_emas THEN`.
+1 | `WHEN OTHERS` ichida `SQLCODE` va `SQLERRM` qiymatlarini chiqaring. | Ularni avval o'zgaruvchiga oling: `SQLERRM`ni SQL ichida to'g'ridan-to'g'ri ishlatib bo'lmaydi.
+2 | `hisobdan_yechish(p_id, p_summa)` protsedurasini yozing: balans yetmasa `RAISE_APPLICATION_ERROR(-20001, ...)` bilan xato bersin. | Kod -20000 dan -20999 gacha bo'lishi kerak. Chaqiruvchi uni `SQLCODE = -20001` bilan aniqlay oladi.
+2 | Istisno tarqalishini ko'rsating: ichki blokda ko'tarilgan istisno ichki blokda ushlanmasa, tashqi blokda ushlansin. | Ichki blokda faqat `ZERO_DIVIDE`ni ushlang, `NO_DATA_FOUND`ni esa tashqi blokda.
+2 | Uch darajali chaqiruvda xato bo'lsin va eng tashqi blokda `DBMS_UTILITY.FORMAT_ERROR_BACKTRACE` bilan xato qaysi qatorda chiqqanini ko'rsating. | Backtrace xato ko'tarilgan qatorni ko'rsatadi, `FORMAT_ERROR_STACK` esa xabarlarni.
+2 | Bitta ishlovchida bir nechta istisnoni birlashtiring: `WHEN NO_DATA_FOUND OR TOO_MANY_ROWS THEN`. Qachon bunday qilish o'rinli? | Ikkala holatga bir xil javob berilsa qulay. Har biri boshqacha ishlansa, alohida yozing.
+3 | Xatolarni jurnalga yozuvchi `xato_jurnali` jadvalini va avtonom tranzaksiyali `jurnalga_yoz` protsedurasini yarating. Uni `WHEN OTHERS` ichida chaqirib, keyin `RAISE` qiling. | `PRAGMA AUTONOMOUS_TRANSACTION;` protsedura ichida `COMMIT` qiling. Shunda asosiy tranzaksiya bekor bo'lsa ham jurnal yozuvi qoladi.
+3 | `FORALL ... SAVE EXCEPTIONS` yoki `LOG ERRORS` dan foydalanmasdan, ko'p qatorli ishlovda xato bo'lgan qatorni o'tkazib, qolganlarini davom ettiruvchi sikl yozing. Har bir xatoni alohida yozib boring. | Har bir aylanishni ichki `BEGIN ... EXCEPTION ... END;` blokiga o'rang. Istisno ushlangach, sikl keyingi qatordan davom etadi.
+
+=== ch07
+1 | `kitoblar.nomi%TYPE` bilan o'zgaruvchi e'lon qilib, unga kitob nomini o'qing. Bunday e'lonning afzalligi nimada? | Ustun turi yoki uzunligi o'zgarsa, kod avtomatik moslashadi.
+1 | `kitoblar%ROWTYPE` yozuvini e'lon qilib, bitta qatorni to'liq o'qing va maydonlarini chiqaring. | `SELECT * INTO r FROM kitoblar WHERE id = 1;` keyin `r.nomi`, `r.muallif`.
+1 | `CONSTANT` bilan QQS stavkasini (masalan, 0.12) e'lon qiling va uni o'zgartirishga urinib ko'ring. | Konstantaga e'londa qiymat berish majburiy. O'zgartirishga urinish kompilyatsiya xatosini beradi.
+1 | `NOT NULL` o'zgaruvchini boshlang'ich qiymatsiz e'lon qilishga urinib ko'ring. Xato nima deydi? | `NOT NULL` o'zgaruvchiga e'londa qiymat berish majburiy: `l_soni PLS_INTEGER NOT NULL := 0;`
+2 | `SUBTYPE` bilan `ism_t` (VARCHAR2(100)) va `musbat_son_t` (`POSITIVE`) subtiplarini yarating va ishlatib ko'ring. `musbat_son_t`ga 0 berilsa nima bo'ladi? | `SUBTYPE ism_t IS VARCHAR2(100);` `POSITIVE` 1 dan katta yoki teng qiymatlarni qabul qiladi, 0 xato beradi.
+2 | Yashirin aylantirishga uchta misol yozing (satr → son, son → satr, satr → sana) va har birini `TO_NUMBER`, `TO_CHAR`, `TO_DATE` bilan aniq aylantirishga almashtiring. | Yashirin aylantirish NLS sozlamalariga bog'liq va kutilmagan natija beradi, aniq aylantirishda format beriladi.
+2 | `TO_NUMBER('12a3' DEFAULT 0 ON CONVERSION ERROR)` va `VALIDATE_CONVERSION('12a3' AS NUMBER)` natijalarini tekshiring (12.2+). | Birinchisi 0 qaytaradi, ikkinchisi 0 (aylantirib bo'lmaydi).
+2 | Kursorga langarlangan yozuv e'lon qiling: `CURSOR c IS SELECT nomi, sahifalar FROM kitoblar;` va `r c%ROWTYPE;`. | Yozuvda faqat kursordagi ustunlar bo'ladi, bu `kitoblar%ROWTYPE`dan ixchamroq.
+3 | Bitta paketda loyiha uchun umumiy turlarni (`pul_t NUMBER(14,2)`, `kod_t VARCHAR2(20)` va h.k.) e'lon qiling va boshqa protseduralarda ulardan foydalaning. Afzalligini tushuntiring. | `CREATE PACKAGE turlar IS SUBTYPE pul_t IS NUMBER(14,2); ... END;` Ishlatish: `l_summa turlar.pul_t;`. Turni bir joyda o'zgartirish kifoya.
+3 | `NLS_NUMERIC_CHARACTERS`ni `', '` ga o'zgartirib, `TO_NUMBER('1.5')` va yashirin aylantirish qanday o'zgarishini ko'rsating. Mustahkam kod yozish qoidasini chiqaring. | `ALTER SESSION SET NLS_NUMERIC_CHARACTERS = ', ';` Shunda `'1.5'` xato beradi. Formatni va NLS parametrini `TO_NUMBER`ga aniq bering.
+
+=== ch08
+1 | Kitob nomi va muallifini `" — "` bilan birlashtirib chiqaring: `||` va `CONCAT` bilan. | `CONCAT` faqat ikki argument oladi, shuning uchun ichma-ich chaqirish kerak bo'ladi.
+1 | `UPPER`, `LOWER`, `INITCAP` funksiyalarini "toshkent shahri" satriga qo'llang. | `INITCAP` har so'zning bosh harfini katta qiladi: "Toshkent Shahri".
+1 | `LENGTH`, `SUBSTR`, `INSTR` bilan "Alisher Navoiy" satridan familiyani ajrating. | `SUBSTR(s, INSTR(s, ' ') + 1)`.
+1 | `LPAD` bilan kitob `id`sini 6 xonali ko'rinishga keltiring (masalan, `000042`). | `LPAD(TO_CHAR(id), 6, '0')`.
+2 | `CHAR(10)` va `VARCHAR2(10)` o'zgaruvchilariga 'abc' yozib, uzunliklari va ularni taqqoslash natijasini tekshiring. | `CHAR` bo'shliq bilan to'ldiriladi, uzunlik 10 bo'ladi. Taqqoslashda bo'shliq bilan to'ldirish qoidasi ishlaydi.
+2 | Telefon raqamlari ro'yxatidan (masalan, '+998 90 123-45-67') faqat raqamlarni `REGEXP_REPLACE` bilan ajrating. | `REGEXP_REPLACE(tel, '[^0-9]', '')`.
+2 | `REGEXP_SUBSTR` bilan vergul bilan ajratilgan satrning 3-elementini oling: 'olma,nok,uzum,anor'. | `REGEXP_SUBSTR(s, '[^,]+', 1, 3)` → 'uzum'.
+2 | Bo'sh satr `''` va NULL'ni PL/SQL'da taqqoslang: `IF '' IS NULL THEN` nima beradi? | Oracle'da `VARCHAR2` uchun bo'sh satr NULL hisoblanadi. `CHAR` o'zgaruvchiga `''` berilsa esa bo'shliqlar bilan to'ldiriladi.
+3 | Matndagi so'zlar sonini sanaydigan funksiya yozing: bir nechta bo'shliq va bosh/oxirgi bo'shliqlar to'g'ri hisoblansin. | `REGEXP_COUNT(TRIM(s), '\S+')` yoki `REGEXP_COUNT(s, '[^[:space:]]+')`.
+3 | Lotin yozuvidagi o'zbekcha matnda o' va g' harflaridan keyingi har xil apostroflarni (oddiy apostrof, teskari urg'u belgisi, `’`) to'g'ri `ʻ` belgisiga almashtiradigan funksiya yozing. | `REGEXP_REPLACE(s, '([oOgG])[''’' || CHR(96) || ']', '\1' || UNISTR('\02BB'))`. `CHR(96)` — teskari urg'u belgisi. So'z ichidagi ayiruv belgisi uchun esa `UNISTR('\02BC')` (ʼ) ishlatiladi.
+
+=== ch09
+1 | `NUMBER(5,2)` o'zgaruvchiga 123.456 va 1234.5 qiymatlarini bering. Natijalarni tushuntiring. | 123.456 → 123.46 (yaxlitlanadi). 1234.5 butun qismi 3 raqamdan oshgani uchun `VALUE_ERROR` beradi.
+1 | `ROUND`, `TRUNC`, `CEIL`, `FLOOR` funksiyalarini 7.5 va -7.5 ga qo'llang va natijalarni jadval qilib yozing. | Manfiy sonlarda `CEIL` va `FLOOR` "nolga" emas, son o'qi bo'yicha yuqoriga va pastga yaxlitlaydi.
+1 | `MOD(18, 5)` va `REMAINDER(18, 5)` natijalarini taqqoslang. | `MOD` 3 qaytaradi. `REMAINDER` esa 18/5 = 3.6 ni eng yaqin butun 4 ga yaxlitlaydi va 18 - 20 = -2 qaytaradi.
+1 | Balansni `TO_CHAR(balans, '999G999G990D00')` bilan formatlang va `NLS_NUMERIC_CHARACTERS`ni o'zgartirib ko'ring. | `G` guruh, `D` kasr ajratuvchisi: ular NLS sozlamasidan olinadi, `,` va `.` esa qat'iy.
+2 | `PLS_INTEGER` o'zgaruvchiga 2147483647 berib, unga 1 qo'shing. Xato nima? Uni qanday oldini olish mumkin? | ORA-01426 numeric overflow. Katta qiymatlar uchun `NUMBER` yoki `INTEGER` ishlating.
+2 | `0.1 + 0.2 = 0.3` tengligini `NUMBER` va `BINARY_DOUBLE` bilan tekshiring. Nima uchun natija farq qiladi? | `NUMBER` o'nlik tizimda aniq, `BINARY_DOUBLE` ikkilik tizimda va 0.1 ni aniq ifodalay olmaydi. Pul uchun `NUMBER` ishlating.
+2 | `SIMPLE_INTEGER` o'zgaruvchiga NULL berishga urinib ko'ring va uning `PLS_INTEGER`dan farqini yozing. | `SIMPLE_INTEGER` NOT NULL va to'lib ketganda xato bermay aylanib ketadi. Native kompilyatsiyada tezroq ishlaydi.
+2 | `TO_NUMBER('1 234,50', '9G999D99', 'NLS_NUMERIC_CHARACTERS='', ''')` misolini ishlating. | Uchinchi parametr sessiya sozlamasidan qat'i nazar ajratuvchilarni belgilaydi.
+3 | Kredit bo'yicha oylik to'lovni (annuitet) hisoblovchi funksiya yozing: summa, yillik foiz va oylar soni berilsin. Natija tiyingacha yaxlitlansin. | Formula: `S * r / (1 - POWER(1 + r, -n))`, bu yerda `r = yillik / 12 / 100`. Foiz 0 bo'lsa, `S / n`.
+3 | Berilgan sonni so'z bilan yozuvchi funksiya yozing (1 dan 999 gacha, masalan 215 → "ikki yuz o'n besh"). | Yuzlar, o'nlar va birlar uchun alohida massiv yoki `CASE` ishlating. `TRUNC(n / 100)`, `MOD(TRUNC(n / 10), 10)`, `MOD(n, 10)`.
