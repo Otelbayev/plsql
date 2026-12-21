@@ -537,7 +537,7 @@ wrap iname=kitob_api.pkb oname=kitob_api.plb</code></pre>
 </ul></div>
 <!-- topshiriqlar -->
 <div class="tasks-wrap"><h3 id="topshiriqlar">Topshiriqlar</h3>
-<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (bosh sahifaga qarang).</p>
+<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang).</p>
 <ol class="tasks">
 <li class="task"><div class="task-head"><span class="task-n">1</span><span class="lvl oson">Oson</span></div><p><code>USER_OBJECTS</code>dan sxemangizdagi barcha PL/SQL obyektlari, ularning turi va holatini (<code>STATUS</code>) chiqaring.</p><details><summary>Maslahat</summary><p><code>WHERE object_type IN ('PACKAGE', 'PACKAGE BODY', 'PROCEDURE', 'FUNCTION', 'TRIGGER', 'TYPE')</code>.</p></details></li>
 <li class="task"><div class="task-head"><span class="task-n">2</span><span class="lvl oson">Oson</span></div><p><code>USER_SOURCE</code> bo'yicha qaysi dasturlarda <code>kitoblar</code> so'zi uchrashini toping.</p><details><summary>Maslahat</summary><p><code>WHERE UPPER(text) LIKE '%KITOBLAR%'</code>. Natijada <code>name</code>, <code>type</code> va <code>line</code>ni chiqaring.</p></details></li>

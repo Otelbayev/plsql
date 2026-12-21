@@ -441,7 +441,7 @@ ORA-00942: table or view does not exist</code></pre>
 </ul></div>
 <!-- topshiriqlar -->
 <div class="tasks-wrap"><h3 id="topshiriqlar">Topshiriqlar</h3>
-<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (bosh sahifaga qarang).</p>
+<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang).</p>
 <ol class="tasks">
 <li class="task"><div class="task-head"><span class="task-n">1</span><span class="lvl oson">Oson</span></div><p>Bazangizda Java o'rnatilganini va uning versiyasini tekshiring.</p><details><summary>Maslahat</summary><p><code>SELECT comp_name, version, status FROM dba_registry WHERE comp_name LIKE '%JAVA%';</code> (huquq kerak).</p></details></li>
 <li class="task"><div class="task-head"><span class="task-n">2</span><span class="lvl oson">Oson</span></div><p>Bitta statik metodli <code>Salom.java</code> klassini yozing va <code>loadjava</code> bilan bazaga yuklang.</p><details><summary>Maslahat</summary><p><code>loadjava -user foydalanuvchi -resolve Salom.java</code>. Yoki <code>CREATE AND COMPILE JAVA SOURCE</code> bilan to'g'ridan-to'g'ri SQL'da.</p></details></li>

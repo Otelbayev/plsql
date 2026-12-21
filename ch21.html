@@ -532,7 +532,7 @@ l_natija := kvadrat(l_x) + 1;
 </ul></div>
 <!-- topshiriqlar -->
 <div class="tasks-wrap"><h3 id="topshiriqlar">Topshiriqlar</h3>
-<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (bosh sahifaga qarang).</p>
+<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang).</p>
 <ol class="tasks">
 <li class="task"><div class="task-head"><span class="task-n">1</span><span class="lvl oson">Oson</span></div><p><code>DBMS_UTILITY.GET_TIME</code> bilan biror blokning bajarilish vaqtini soniyaning yuzdan bir qismigacha o'lchang.</p><details><summary>Maslahat</summary><p>Vaqt farqini 100 ga bo'ling. Bir martalik o'lchov aldashi mumkin, bir necha marta takrorlang.</p></details></li>
 <li class="task"><div class="task-head"><span class="task-n">2</span><span class="lvl oson">Oson</span></div><p>10 000 qatorni siklda alohida <code>INSERT</code> bilan va <code>FORALL</code> bilan qo'shib, vaqtni taqqoslang.</p><details><summary>Maslahat</summary><p><code>FORALL i IN 1..l.COUNT INSERT INTO ... VALUES (l(i));</code> — kontekst almashinuvi bitta bo'ladi.</p></details></li>

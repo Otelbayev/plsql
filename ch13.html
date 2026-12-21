@@ -398,7 +398,7 @@ l_c := <span class="kw">UPPER</span>(l_c);  l_c := <span class="kw">REGEXP_REPLA
 </ul></div>
 <!-- topshiriqlar -->
 <div class="tasks-wrap"><h3 id="topshiriqlar">Topshiriqlar</h3>
-<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (bosh sahifaga qarang).</p>
+<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang).</p>
 <ol class="tasks">
 <li class="task"><div class="task-head"><span class="task-n">1</span><span class="lvl oson">Oson</span></div><p><code>BOOLEAN</code> qiymatni <code>DBMS_OUTPUT.PUT_LINE</code> bilan chiqaradigan yordamchi protsedura yozing (TRUE, FALSE va NULL uchun).</p><details><summary>Maslahat</summary><p>23ai'gacha <code>PUT_LINE</code> BOOLEAN qabul qilmaydi: <code>CASE WHEN b THEN 'TRUE' WHEN NOT b THEN 'FALSE' ELSE 'NULL' END</code>.</p></details></li>
 <li class="task"><div class="task-head"><span class="task-n">2</span><span class="lvl oson">Oson</span></div><p><code>kitoblar</code> jadvalidan bitta qatorning <code>ROWID</code>ini oling va u orqali qatorni qayta o'qing.</p><details><summary>Maslahat</summary><p><code>SELECT ROWID INTO l_rid FROM kitoblar WHERE id = 1;</code> keyin <code>WHERE ROWID = l_rid</code>.</p></details></li>

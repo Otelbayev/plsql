@@ -327,7 +327,7 @@ l_ts   := <span class="kw">CAST</span>(<span class="kw">SYSDATE</span> <span cla
 </ul></div>
 <!-- topshiriqlar -->
 <div class="tasks-wrap"><h3 id="topshiriqlar">Topshiriqlar</h3>
-<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (bosh sahifaga qarang).</p>
+<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang).</p>
 <ol class="tasks">
 <li class="task"><div class="task-head"><span class="task-n">1</span><span class="lvl oson">Oson</span></div><p><code>kitoblar.nomi%TYPE</code> bilan o'zgaruvchi e'lon qilib, unga kitob nomini o'qing. Bunday e'lonning afzalligi nimada?</p><details><summary>Maslahat</summary><p>Ustun turi yoki uzunligi o'zgarsa, kod avtomatik moslashadi.</p></details></li>
 <li class="task"><div class="task-head"><span class="task-n">2</span><span class="lvl oson">Oson</span></div><p><code>kitoblar%ROWTYPE</code> yozuvini e'lon qilib, bitta qatorni to'liq o'qing va maydonlarini chiqaring.</p><details><summary>Maslahat</summary><p><code>SELECT * INTO r FROM kitoblar WHERE id = 1;</code> keyin <code>r.nomi</code>, <code>r.muallif</code>.</p></details></li>

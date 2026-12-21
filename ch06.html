@@ -637,7 +637,7 @@ yakuniy_ishlar;</code></pre>
 </ul></div>
 <!-- topshiriqlar -->
 <div class="tasks-wrap"><h3 id="topshiriqlar">Topshiriqlar</h3>
-<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (bosh sahifaga qarang).</p>
+<p class="tasks-intro">Bob mavzularini mustahkamlash uchun 10 ta topshiriq: avval o'zingiz yeching, keyin maslahatga qarang. Misollar <code>kitoblar</code> va <code>hisoblar</code> jadvallariga tayanadi (tayyor baza: <a href="sql/baza.sql" download><code>sql/baza.sql</code></a>, bosh sahifaga qarang).</p>
 <ol class="tasks">
 <li class="task"><div class="task-head"><span class="task-n">1</span><span class="lvl oson">Oson</span></div><p>Nolga bo'lishni ataylab chaqirib, <code>ZERO_DIVIDE</code> istisnosini ushlang va tushunarli xabar chiqaring.</p><details><summary>Maslahat</summary><p><code>l_x := 10 / 0;</code> va <code>EXCEPTION WHEN ZERO_DIVIDE THEN ...</code></p></details></li>
 <li class="task"><div class="task-head"><span class="task-n">2</span><span class="lvl oson">Oson</span></div><p><code>SELECT INTO</code> uchun <code>NO_DATA_FOUND</code> va <code>TOO_MANY_ROWS</code> istisnolarini alohida ushlang.</p><details><summary>Maslahat</summary><p>Mavjud bo'lmagan <code>id</code> bilan birinchisini, <code>WHERE</code> shartisiz ikkinchisini chaqiring.</p></details></li>
